@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react"
-import { BarChart3, BookOpen, Brain, Coins, Flame, Sparkles, Volume2, VolumeX, X } from "lucide-react"
+import { BarChart3, BookOpen, Brain, Coins, Flame, Sparkles, X } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Label } from "@/components/ui/label"
@@ -35,8 +35,9 @@ import { CHANCE_DOREE, PALIERS, VALEURS_JETONS, composerPile, serieEnCours } fro
 import { creerMoteurSon, type MoteurSon } from "../lib/sons"
 import type { EtatVisuel } from "../render/scene-trou-noir"
 import type { JeuProps, PhaseManche } from "../types"
-import { CompteurGain, JetonsJetes, PluieJetons, type LotJete } from "./effets-gain"
-import { Jeton, PileJetons } from "./jeton"
+import { JetonsJetes, type LotJete } from "../../components/jetons-jetes"
+import { CompteurGain, PluieJetons } from "./effets-gain"
+import { Jeton, PileJetons } from "../../components/jeton"
 import { SceneTrouNoir } from "./scene-trou-noir"
 
 type MancheEnCours = Manche & { mise: number; debut: number; reglee: boolean }
@@ -88,7 +89,6 @@ export function TrouNoir({ className, onPartieTerminee, onQuitter }: JeuProps) {
   const [autoTxt, setAutoTxt] = useState("")
   const [erreur, setErreur] = useState<string | null>(null)
   const [resultat, setResultat] = useState<ResultatAffiche | null>(null)
-  const [sonActif, setSonActif] = useState(false)
   const [annonce, setAnnonce] = useState("")
   const [popup, setPopup] = useState<Popup>("regles")
   const [doree, setDoree] = useState(false)
@@ -238,7 +238,7 @@ export function TrouNoir({ className, onPartieTerminee, onQuitter }: JeuProps) {
         ? `Encaissé à ${formaterMultiplicateur(multiplicateur)} : ${formaterVariation(variation)} jetons.`
         : `Effondrement à ${formaterMultiplicateur(manche.effondrement)} : mise de ${formaterJetons(manche.mise)} jetons perdue.`
     )
-    if (gagne) sonRef.current?.encaisser()
+    if (gagne) sonRef.current?.encaisser(multiplicateur >= 5, fantomeRef.current !== null)
     else sonRef.current?.effondrer()
     rappelRef.current?.({ jeu: "trou-noir", gagne, variationJetons: variation })
   }
@@ -257,9 +257,18 @@ export function TrouNoir({ className, onPartieTerminee, onQuitter }: JeuProps) {
       return
     }
     const m = multiplicateurA(t)
+    const tension = Math.pow(Math.log(Math.max(1, m)) / Math.log(MULTIPLICATEUR_MAX), 0.7)
     etatRef.current.phase = "en-cours"
     etatRef.current.multiplicateur = m
-    afficherMultiplicateur(m, Math.pow(Math.log(Math.max(1, m)) / Math.log(MULTIPLICATEUR_MAX), 0.7), true)
+    afficherMultiplicateur(m, tension, true)
+    // Le son continue : grondement et battement de cœur suivent la course fantôme.
+    sonRef.current?.majMultiplicateur(m)
+    const maintenant = performance.now()
+    if (maintenant - dernierBattementRef.current > 1000 / (0.8 + 2 * tension)) {
+      dernierBattementRef.current = maintenant
+      etatRef.current.battement += 1
+      sonRef.current?.battement(tension)
+    }
   }
 
   function suivreManche(maintenant: number) {
@@ -349,6 +358,7 @@ export function TrouNoir({ className, onPartieTerminee, onQuitter }: JeuProps) {
     etatRef.current.multiplicateur = 1
     afficherMultiplicateur(1, 0)
     setAnnonce(`Manche lancée, mise de ${formaterJetons(mise)} jetons.`)
+    sonRef.current?.arreterGrondement() // course fantôme en cours : on repart de zéro
     sonRef.current?.lancer()
     setPhase("en-cours")
   }
@@ -443,15 +453,11 @@ export function TrouNoir({ className, onPartieTerminee, onQuitter }: JeuProps) {
     }
   }
 
-  function basculerSon() {
-    if (sonActif) {
-      sonRef.current?.couper()
-      setSonActif(false)
-    } else {
-      sonRef.current ??= creerMoteurSon()
-      sonRef.current.activer()
-      setSonActif(true)
-    }
+  /** Le son est toujours actif : les navigateurs exigent un geste, il démarre donc au premier clic ou à la première touche. */
+  function amorcerSon() {
+    if (sonRef.current) return
+    sonRef.current = creerMoteurSon()
+    sonRef.current.activer()
   }
 
   function basculerPopup(p: Exclude<Popup, null>) {
@@ -481,6 +487,8 @@ export function TrouNoir({ className, onPartieTerminee, onQuitter }: JeuProps) {
       aria-label="Black Hole Crash"
       tabIndex={-1}
       onKeyDown={surClavier}
+      onPointerDownCapture={amorcerSon}
+      onKeyDownCapture={amorcerSon}
       className={cn("@container relative isolate h-full min-h-[36rem] w-full overflow-hidden text-white", className)}
     >
       <SceneTrouNoir
@@ -494,6 +502,9 @@ export function TrouNoir({ className, onPartieTerminee, onQuitter }: JeuProps) {
 
       {/* Barre du haut */}
       <header className="absolute inset-x-0 top-0 z-10 flex flex-wrap items-center gap-2 p-3">
+        <h2 className={cn("mr-1 font-heading text-xl font-black uppercase italic text-amber-300 @xl:text-2xl", OMBRE)}>
+          Black Hole Crash
+        </h2>
         <span
           className={cn("flex items-center gap-1.5 font-mono text-lg font-bold tabular-nums", OMBRE)}
           aria-label={`Solde : ${formaterJetons(solde)} jetons fictifs, aucun argent réel`}
@@ -514,10 +525,6 @@ export function TrouNoir({ className, onPartieTerminee, onQuitter }: JeuProps) {
           </span>
         )}
         <span className="ml-auto flex flex-wrap items-center gap-1.5">
-          <Button type="button" size="sm" variant="outline" aria-pressed={sonActif} onClick={basculerSon} className={BOUTON_ICONE}>
-            {sonActif ? <Volume2 aria-hidden /> : <VolumeX aria-hidden />}
-            <span className="sr-only @xl:not-sr-only">Sons {sonActif ? "activés" : "désactivés"}</span>
-          </Button>
           <Button type="button" size="sm" variant="outline" aria-pressed={popup === "coach"} onClick={() => basculerPopup("coach")} className={BOUTON_ICONE}>
             <Brain aria-hidden />
             <span className="sr-only @xl:not-sr-only">Coach</span>

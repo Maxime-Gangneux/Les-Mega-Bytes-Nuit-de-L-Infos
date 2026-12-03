@@ -2,6 +2,8 @@ import { useSyncExternalStore } from "react"
 
 /** Solde de jetons fictifs, partagé entre les jeux via la même clé de stockage. */
 const CLE = "ndi:defi-1:jetons"
+/** Même événement que les autres jeux du défi 1 : le solde reste synchronisé dans la page. */
+const EVENEMENT = "ndi:defi-1:change"
 
 export const SOLDE_DEPART = 1000
 export const RECHARGE = 500
@@ -32,6 +34,7 @@ function ecrireSolde(valeur: number): void {
     // stockage plein ou bloqué : le repli mémoire suffit
   }
   ecouteurs.forEach((ecouteur) => ecouteur())
+  window.dispatchEvent(new Event(EVENEMENT))
 }
 
 function abonner(ecouteur: () => void): () => void {
@@ -40,9 +43,11 @@ function abonner(ecouteur: () => void): () => void {
     if (e.key === CLE || e.key === null) ecouteur()
   }
   window.addEventListener("storage", surStorage)
+  window.addEventListener(EVENEMENT, ecouteur)
   return () => {
     ecouteurs.delete(ecouteur)
     window.removeEventListener("storage", surStorage)
+    window.removeEventListener(EVENEMENT, ecouteur)
   }
 }
 

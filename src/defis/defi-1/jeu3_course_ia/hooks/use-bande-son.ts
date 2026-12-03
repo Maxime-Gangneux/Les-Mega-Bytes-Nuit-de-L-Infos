@@ -8,25 +8,25 @@ import type { Manche, Phase } from "./use-course"
 
 type Etat = { phase: Phase; temps: number; manche: Manche | null; reglement: Reglement | null; visible: boolean }
 
-/** Relie le déroulement de la course au son. Désactivé par défaut. */
+/**
+ * Relie le déroulement de la course au son. Toujours actif : les navigateurs exigent un geste,
+ * donc le son démarre au premier clic ou à la première touche dans le jeu (`amorcer`).
+ */
 export function useBandeSon({ phase, temps, manche, reglement, visible }: Etat) {
-  const [actif, setActif] = useState(false)
+  const [pret, setPret] = useState(false)
   const audio = useRef<Audio3 | null>(null)
 
-  const basculer = useCallback(() => {
-    if (audio.current) {
-      audio.current.fermer()
-      audio.current = null
-      setActif(false)
-    } else {
-      try {
-        audio.current = creerAudio()
-        setActif(true)
-      } catch {
-        // Audio indisponible : le jeu reste silencieux.
-      }
+  const ouvrir = useCallback(() => {
+    if (audio.current) return
+    try {
+      audio.current = creerAudio()
+      setPret(true)
+    } catch {
+      // Audio indisponible : le jeu reste silencieux.
     }
   }, [])
+
+  const amorcer = ouvrir
 
   useEffect(
     () => () => {
@@ -41,7 +41,7 @@ export function useBandeSon({ phase, temps, manche, reglement, visible }: Etat) 
   useEffect(() => {
     const apres = phase === "resultat" && visible
     audio.current?.ambiance(court ? 0.55 + ferveur * 0.45 : apres ? 0.2 : 0, apres ? 0.35 : ferveur)
-  }, [court, ferveur, actif, phase, visible])
+  }, [court, ferveur, pret, phase, visible])
 
   const decompte = phase === "en-cours" && temps <= 0 ? Math.ceil(-temps / 0.7) : null
   useEffect(() => {
@@ -61,8 +61,8 @@ export function useBandeSon({ phase, temps, manche, reglement, visible }: Etat) 
   }, [reglement])
 
   return {
-    actif,
-    basculer,
+    amorcer,
+    pose: () => audio.current?.pose(),
     mise: () => audio.current?.mise(),
     choix: () => audio.current?.choix(),
   }

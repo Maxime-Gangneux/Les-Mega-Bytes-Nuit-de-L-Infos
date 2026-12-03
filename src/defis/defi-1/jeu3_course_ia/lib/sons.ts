@@ -3,7 +3,14 @@
  * réverbération, et jetons CC0 de Kenney. Rien n'est joué tant que le son est coupé.
  */
 const DOSSIER = "/defi-1/jeu3-course-ia/sons"
-const ECHANTILLONS = ["mise", "victoire", "piece-1", "piece-2", "piece-3", "choix"] as const
+const ECHANTILLONS = [
+  "mise", "victoire", "piece-1", "piece-2", "piece-3", "choix",
+  // Mêmes jetons que le jeu 1 (Black Hole Crash).
+  "chip-lay-1", "chip-lay-2", "chip-lay-3",
+  "chips-stack-1", "chips-stack-2", "chips-stack-3", "chips-stack-4", "chips-stack-5", "chips-stack-6",
+  "chips-handle-1", "chips-handle-2", "chips-handle-3", "chips-handle-4", "chips-handle-5", "chips-handle-6",
+  "chips-collide-1", "chips-collide-2", "chips-collide-3", "chips-collide-4",
+] as const
 
 type Echantillon = (typeof ECHANTILLONS)[number]
 
@@ -116,6 +123,7 @@ export function creerAudio() {
       // Fichier ou format indisponible : le jeu continue sans cet échantillon.
       .catch(() => {})
   }
+  const hasard = (prefixe: string, n: number) => `${prefixe}-${1 + Math.floor(Math.random() * n)}` as Echantillon
   const echantillon = (nom: Echantillon, debut = 0, vitesse = 1, force = 0.9) => {
     const tampon = tampons.get(nom)
     if (!tampon) return
@@ -197,9 +205,14 @@ export function creerAudio() {
       const base = galop > 0 ? 0.05 + ferveur * ferveur * 0.3 : 0.025
       for (const c of foule) c.gain.setTargetAtTime(base * c.part, ctx.currentTime, 0.35)
     },
+    /** Jeton posé sur la table (même son que le jeu 1). */
+    pose() {
+      echantillon(hasard("chip-lay", 3), 0, 1, 0.8)
+    },
     mise() {
-      echantillon("mise")
-      echantillon("piece-3", 0.08, 1.1, 0.6)
+      // Les jetons sont jetés : même son que dans le jeu 1.
+      for (let i = 0; i < 3; i++) echantillon(hasard("chips-stack", 6), i * 0.12, 1, 0.8)
+      echantillon(hasard("chips-handle", 6), 0.05, 1, 0.6)
       // Sonnerie d'appel des partants.
       ;[392, 523, 659, 523, 784].forEach((f, i) => cuivre(f, 0.12 + i * 0.15, i === 4 ? 0.5 : 0.14))
       hennir(0.9, -0.5)
@@ -226,6 +239,10 @@ export function creerAudio() {
       souffle("bandpass", 1000, 0.05, 0.4, 1.6, 0.35)
     },
     victoire(gros: boolean) {
+      // Jetons du gain, comme dans le jeu 1.
+      echantillon(hasard("chips-collide", 4), 0, 1, 0.9)
+      echantillon(hasard("chips-collide", 4), 0.12, 1, 0.7)
+      echantillon(hasard("chips-handle", 6), 0.25, 1, 0.8)
       souffle("bandpass", 1100, 0, 0.35, gros ? 3.2 : 2.2, 0.5, -0.3)
       souffle("bandpass", 1700, 0.1, 0.5, gros ? 3 : 2, 0.35, 0.3)
       const arpege = [523.25, 659.25, 783.99, 1046.5, 1318.5]

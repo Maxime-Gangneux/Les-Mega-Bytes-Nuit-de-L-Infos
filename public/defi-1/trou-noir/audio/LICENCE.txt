@@ -1,4 +1,5 @@
-Sons de jetons (chip-lay, chips-stack, chips-handle, chips-collide).
-Fournis par l'équipe (dossier Téléchargements/Audio). Les noms de fichiers correspondent au pack
-« Casino Audio » de Kenney (kenney.nl), publié en CC0 (domaine public). A CONFIRMER par l'équipe
-avant la republication du site.
+Sons de jetons, de pièces et de victoire (chip-lay, chips-stack, chips-handle, chips-collide, piece-N, victoire).
+Source : pack « Casino Audio » de Kenney (kenney.nl), via
+https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips
+Licence : CC0 1.0 (domaine public), usage libre, même commercial. Voir aussi
+../../jeu3-course-ia/CREDITS.md.

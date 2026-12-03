@@ -1,6 +1,6 @@
 /**
- * Sons générés en direct avec la Web Audio API : aucun fichier audio,
- * donc aucune licence à respecter. Désactivés par défaut (activés par un bouton).
+ * Sons : échantillons de casino CC0 (Kenney, public/defi-1/trou-noir/audio/) et sons synthétisés
+ * avec la Web Audio API (grondement, explosion, paliers). Désactivés par défaut (activés par un bouton).
  */
 
 export type MoteurSon = {
@@ -9,7 +9,10 @@ export type MoteurSon = {
   couper: () => void
   lancer: () => void
   majMultiplicateur: (m: number) => void
-  encaisser: () => void
+  /** `gros` : gain important (≥ ×5), le jingle de victoire s'ajoute aux pièces. */
+  encaisser: (gros?: boolean, garderGrondement?: boolean) => void
+  /** Coupe le grondement seul (nouvelle manche pendant la course fantôme). */
+  arreterGrondement: () => void
   effondrer: () => void
   /** Battement de cœur qui s'accélère avec la tension (intensité 0 → 1). */
   battement: (intensite: number) => void
@@ -30,6 +33,8 @@ const ECHANTILLONS = {
   jete: ["chips-stack-1", "chips-stack-2", "chips-stack-3", "chips-stack-4", "chips-stack-5", "chips-stack-6"],
   manipule: ["chips-handle-1", "chips-handle-2", "chips-handle-3", "chips-handle-4", "chips-handle-5", "chips-handle-6"],
   gain: ["chips-collide-1", "chips-collide-2", "chips-collide-3", "chips-collide-4"],
+  pieces: ["piece-1", "piece-2", "piece-3"],
+  victoire: ["victoire"],
 } as const
 type Famille = keyof typeof ECHANTILLONS
 
@@ -162,7 +167,6 @@ export function creerMoteurSon(): MoteurSon {
       actif = true
       void c.resume()
       charger()
-      note(440, 0, 0.12, "sine", 0.08)
     },
     couper() {
       actif = false
@@ -221,12 +225,15 @@ export function creerMoteurSon(): MoteurSon {
       bourdon.lfo.frequency.setTargetAtTime(5 + 14 * t, maintenant, 0.08)
       bourdon.profondeur.gain.setTargetAtTime(0.04 + 0.06 * t, maintenant, 0.08)
     },
-    encaisser() {
-      arreterBourdon()
+    encaisser(gros = false, garderGrondement = false) {
+      if (!garderGrondement) arreterBourdon()
       if (!actif) return
       echantillon("gain", 0.9)
       echantillon("gain", 0.7, 0.12)
       echantillon("manipule", 0.8, 0.25)
+      echantillon("pieces", 0.8, 0.1)
+      echantillon("pieces", 0.6, 0.3)
+      if (gros) echantillon("victoire", 0.9, 0.2)
       note(660, 0, 0.15, "triangle", 0.12)
       note(880, 0.12, 0.15, "triangle", 0.12)
       note(1320, 0.24, 0.3, "triangle", 0.12)
@@ -283,6 +290,9 @@ export function creerMoteurSon(): MoteurSon {
     clac() {
       if (!actif) return
       if (!echantillon("pose", 0.8)) note(1800, 0, 0.05, "square", 0.04, 600)
+    },
+    arreterGrondement() {
+      arreterBourdon()
     },
     jeter() {
       if (!actif) return

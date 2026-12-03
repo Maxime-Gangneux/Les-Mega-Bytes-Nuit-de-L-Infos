@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 import styles from "../course.module.css"
 import type { Preparation } from "../hooks/use-course"
 import { calculerGain, miseValide } from "../lib/jetons"
+import { Jeton } from "../../components/jeton"
 import { Casaque } from "./casaque"
 import { decimal, pourcent } from "./formes"
 
@@ -60,8 +61,8 @@ export function Guichet({ preparation, solde, pari, mise, surPari, surMise, surL
       <div className="flex flex-wrap items-center gap-2">
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Mise">
           {MISES.map((v) => (
-            <button key={v} type="button" disabled={v > solde} aria-pressed={mise === v} onClick={() => surMise(v)} className={cn(pastille, mise === v && "border-amber-300 bg-amber-300 text-black hover:bg-amber-200")}>
-              {v}
+            <button key={v} type="button" disabled={v > solde} aria-pressed={mise === v} aria-label={`Miser ${v} jetons`} onClick={() => surMise(v)} className={cn("rounded-full transition hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-white focus-visible:outline-none disabled:opacity-30", mise === v ? "ring-4 ring-amber-300" : "opacity-80")}>
+              <Jeton valeur={v} taille={2.75} />
             </button>
           ))}
           <button type="button" disabled={solde < 10} aria-pressed={mise === solde} onClick={() => surMise(solde)} className={cn(pastille, "border-red-400 text-red-200", mise === solde && "bg-red-600 text-white")}>

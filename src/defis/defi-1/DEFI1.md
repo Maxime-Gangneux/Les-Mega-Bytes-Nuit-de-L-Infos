@@ -618,3 +618,6 @@ npm run build
 - 03/12 : bibliothèque 3D : `three` + `@react-three/fiber` (accord d'équipe confirmé par le développeur du jeu 3) ; assets CC0 uniquement.
 - 03/12 : solde partagé : `localStorage["ndi:defi-1:jetons"]` (entier, 1000 par défaut), événement `ndi:defi-1:change` après écriture.
 - 03/12 : à la demande du développeur du jeu 3, la Course de l'IA devient une course hippique (6 chevaux, pari sur le vainqueur, jockeys rivaux adaptatifs) ; la fiche 4.4 est remplacée par `jeu3_course_ia/NOTES.md`.
+- 03/12 : page `/defis/defi-1` unifiée : barre de solde commune (`components/barre-casino.tsx`), jeton de casino partagé (`components/jeton.tsx`, utilisé par le jeu 1 et le guichet du jeu 3), sons Kenney CC0 dans les deux jeux, solde synchronisé par l'événement `ndi:defi-1:change`.
+- 03/12 : jeu 3 : son activé par défaut (démarre au premier clic dans le jeu, coupable par le bouton) à la demande des développeurs, ce qui déroge à la section 11 ; jetons et sons de jetons identiques au jeu 1 (`components/jetons-jetes.tsx`, `components/pile.ts`).
+- 03/12 : sons des jeux 1 et 3 : toujours actifs, sans bouton pour les couper (décision des développeurs, déroge à la section 11) ; ils démarrent au premier clic ou à la première touche dans le jeu, condition imposée par les navigateurs.

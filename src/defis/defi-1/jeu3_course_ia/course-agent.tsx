@@ -1,9 +1,12 @@
 "use client"
 
 /** Jeu 3 — Course de l'IA (`course-agent`) : composant autonome, remplit son conteneur. */
-import { useMemo, useRef, useState } from "react"
+import { useCallback, useMemo, useRef, useState } from "react"
 
 import { cn } from "@/lib/utils"
+
+import { JetonsJetes, type LotJete } from "../components/jetons-jetes"
+import { composerPile } from "../components/pile"
 
 import { Direct } from "./components/direct"
 import { decimal, pourcent } from "./components/formes"
@@ -32,6 +35,9 @@ export function CourseAgent({ className, onPartieTerminee, onQuitter }: JeuProps
   const [mise, setMise] = useState(50)
 
   const racine = useRef<HTMLDivElement>(null)
+  const contenu = useRef<HTMLDivElement>(null)
+  const [lot, setLot] = useState<LotJete | null>(null)
+  const finLot = useCallback(() => setLot(null), [])
   const zone = useRef<HTMLDivElement>(null)
   const visible = useVisible(zone)
   const mouvementReduit = useMouvementReduit()
@@ -57,7 +63,22 @@ export function CourseAgent({ className, onPartieTerminee, onQuitter }: JeuProps
   const montrerPiste = () => racine.current?.scrollTo({ top: 0 })
 
   const lancer = () => {
-    if (pari === null || !course.lancer(pari, miseJouee)) return
+    if (pari === null) return
+    // Positions mesurées avant le lancement, pendant que le guichet est encore affiché.
+    const depart = contenu.current?.querySelector<HTMLElement>('[aria-label="Mise"] [aria-pressed="true"]')
+    const ancre = contenu.current?.getBoundingClientRect()
+    const arrivee = zone.current?.getBoundingClientRect()
+    if (!course.lancer(pari, miseJouee)) return
+    if (depart && ancre && arrivee) {
+      const d = depart.getBoundingClientRect()
+      // Les jetons sont jetés vers la piste, comme ils le sont dans le trou noir du jeu 1.
+      setLot({
+        id: Date.now(),
+        valeurs: composerPile(miseJouee),
+        depart: { x: d.left + d.width / 2 - ancre.left, y: d.top + d.height / 2 - ancre.top },
+        arrivee: { x: arrivee.left + arrivee.width / 2 - ancre.left, y: arrivee.top + arrivee.height / 2 - ancre.top },
+      })
+    }
     son.mise()
     montrerPiste()
   }
@@ -68,8 +89,9 @@ export function CourseAgent({ className, onPartieTerminee, onQuitter }: JeuProps
   }
 
   return (
-    <div ref={racine} className={cn("@container dark relative h-full w-full overflow-auto text-white", styles.racine, className)}>
-      <div className="mx-auto flex max-w-5xl flex-col gap-2.5 p-3">
+    <div ref={racine} onPointerDownCapture={son.amorcer} onKeyDownCapture={son.amorcer} className={cn("@container dark relative h-full w-full overflow-auto text-white", styles.racine, className)}>
+      <div ref={contenu} className="relative mx-auto flex max-w-5xl flex-col gap-2.5 p-3">
+        <JetonsJetes lot={lot} onFini={finLot} />
         <header className="flex flex-wrap items-center gap-2">
           <h2 className={cn("font-heading mr-auto text-2xl font-black uppercase italic @2xl:text-3xl", styles.or)}>Course de l&apos;IA</h2>
           {!!donnees?.serie && <p className="rounded-full bg-orange-600 px-3 py-1 text-sm font-black">🔥 {donnees.serie}</p>}
@@ -77,9 +99,6 @@ export function CourseAgent({ className, onPartieTerminee, onQuitter }: JeuProps
             🪙 {solde === null ? "…" : soldeAffiche}
             <span className="sr-only"> jetons</span>
           </p>
-          <button type="button" className={bouton} aria-pressed={son.actif} onClick={son.basculer} aria-label={son.actif ? "Couper le son" : "Activer le son"}>
-            {son.actif ? "🔊" : "🔇 Son"}
-          </button>
           {onQuitter && (
             <button type="button" className={bouton} onClick={onQuitter}>
               Quitter
@@ -144,7 +163,7 @@ export function CourseAgent({ className, onPartieTerminee, onQuitter }: JeuProps
           </button>
         ) : (
           phase === "mise" && preparation && solde !== null && (
-            <Guichet preparation={preparation} solde={solde} pari={pari} mise={miseJouee} surPari={(i) => { setChoix(preparation.partants[i].id); son.choix() }} surMise={setMise} surLancer={lancer} />
+            <Guichet preparation={preparation} solde={solde} pari={pari} mise={miseJouee} surPari={(i) => { setChoix(preparation.partants[i].id); son.choix() }} surMise={(v) => { setMise(v); son.pose() }} surLancer={lancer} />
           )
         )}
 
