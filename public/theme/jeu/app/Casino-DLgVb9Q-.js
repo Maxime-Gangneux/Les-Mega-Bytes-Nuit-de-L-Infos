@@ -1,2 +1,0 @@
-/* eslint-disable */
-import{a as e}from"./elements-dAIEvHpW.js";import{t}from"./salle-provisoire-DpbjinAc.js";var n=class extends e{static modeles=[];constructor(e){super(e),this.nom=`Casino`}async construire(){t(this,{couleur:`#ff5a6e`,sol:`#5a1a2a`,ciel:{haut:`#2a0b1a`,horizon:`#7a2350`,nebuleuseA:`#ff5a6e`},message:`Casino : ouverture à l'étape 2`,retour:`retourCasino`})}};export{n as default};
