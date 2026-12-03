@@ -5,7 +5,7 @@
 const SALLES = {
   musee: () => import("./rooms/Museum.js"),
   casino: () => import("./rooms/Casino.js"),
-  laser: () => import("./rooms/LaserGame.js"),
+  surveillance: () => import("./rooms/Surveillance.js"),
   bonus: () => import("./rooms/Bonus.js"),
 }
 

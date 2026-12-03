@@ -6,7 +6,7 @@ import { Room } from "./Room.js"
 import { creerHorloge, creerOndeTemporelle, creerPoussiere, creerSolTemporel, TempsFige } from "./casino/temps-fige.js"
 
 const PROPS = "models/casino/props.glb"
-const PERSO = (nom) => `models/casino/perso-${nom}.glb`
+const PERSONNAGES = "models/casino/personnages.glb"
 
 /** Rayon intérieur (apothème) de la salle octogonale. */
 const RAYON = 15
@@ -29,10 +29,7 @@ function regarder(x, z, cx = 0, cz = 0) {
  * Le temps a des hoquets : tout avance un instant, puis rembobine.
  */
 export default class Casino extends Room {
-  static modeles = [
-    PROPS,
-    ...["caissiere", "vigile", "showgirl", "joueur", "joueuse", "joueur-fort"].map(PERSO),
-  ]
+  static modeles = [PROPS, PERSONNAGES]
 
   constructor(ctx) {
     super(ctx)
@@ -40,8 +37,6 @@ export default class Casino extends Room {
     this.temps = new TempsFige()
     /** Effets qui suivent le temps figé : (temps, tempsFige) => void */
     this.effets = []
-    /** Personnages figés : mixer, action, instant de pose */
-    this.figes = []
     this.instances = []
     this.prototypes = new Map()
     this.apparitions.depart = { position: new THREE.Vector3(0, 0, 10.8), orientation: Math.PI }
@@ -97,18 +92,25 @@ export default class Casino extends Room {
   }
 
   /**
-   * Copie d'un prop du pack, posée au sol et centrée sur (x, z).
+   * Copie d'un objet du pack posée en (x, z).
+   * Par défaut l'objet est centré et posé au sol ; avec `centrer: false` on garde son origine
+   * (les personnages : origine aux pieds, sous les hanches, même assis).
    * @returns {THREE.Group}
    */
-  poser(nom, x, z, { rot = 0, y = 0, echelle = 1, collision = false, marge = 0 } = {}) {
-    let proto = this.prototypes.get(nom)
+  poser(nom, x, z, { rot = 0, y = 0, echelle = 1, collision = false, marge = 0, fichier = PROPS, centrer = true } = {}) {
+    const cle = `${fichier}#${nom}`
+    let proto = this.prototypes.get(cle)
     if (!proto) {
-      const source = this.ctx.loader.cache.get(PROPS).scene.getObjectByName(nom)
-      if (!source) throw new Error(`Prop introuvable dans le pack casino : ${nom}`)
-      const boite = new THREE.Box3().setFromObject(source)
-      const centre = boite.getCenter(new THREE.Vector3())
-      proto = { source, decalage: new THREE.Vector3(-centre.x, -boite.min.y, -centre.z) }
-      this.prototypes.set(nom, proto)
+      const source = this.ctx.loader.cache.get(fichier).scene.getObjectByName(nom)
+      if (!source) throw new Error(`Objet introuvable dans ${fichier} : ${nom}`)
+      const decalage = new THREE.Vector3()
+      if (centrer) {
+        const boite = new THREE.Box3().setFromObject(source)
+        const centre = boite.getCenter(new THREE.Vector3())
+        decalage.set(-centre.x, -boite.min.y, -centre.z)
+      }
+      proto = { source, decalage }
+      this.prototypes.set(cle, proto)
     }
     const copie = proto.source.clone(true)
     copie.position.copy(proto.decalage)
@@ -128,26 +130,12 @@ export default class Casino extends Room {
   }
 
   /**
-   * Personnage figé dans une pose : l'animation est arrêtée à `instant` (0 → 1 de la durée)
-   * et ne bouge que pendant les hoquets temporels.
+   * Personnage figé : sa pose est cuite dans le modèle (voir outils/export-casino.py).
+   * Le temps est arrêté, il ne bouge donc jamais.
+   * @param {string} pose nom de la pose dans personnages.glb (jackpot, caissiere, vigile…)
    */
-  personnage(nom, animation, x, z, rot, { instant = 0.4, y = 0, vitesse = 1 } = {}) {
-    const chemin = PERSO(nom)
-    const objet = this.ctx.loader.instance(chemin)
-    objet.position.set(x, y, z)
-    objet.rotation.y = rot
-    objet.traverse((o) => {
-      if (o.isSkinnedMesh) o.frustumCulled = false
-    })
-    this.ajouter(objet)
-    const mixer = new THREE.AnimationMixer(objet)
-    const clip = THREE.AnimationClip.findByName(this.ctx.loader.animations(chemin), animation)
-    const action = mixer.clipAction(clip).play()
-    const fige = { mixer, action, base: clip.duration * instant, duree: clip.duration, vitesse }
-    action.time = fige.base
-    mixer.update(0)
-    this.figes.push(fige)
-    return objet
+  personnage(pose, x, z, rot, options = {}) {
+    return this.poser(pose, x, z, { rot, ...options, fichier: PERSONNAGES, centrer: false })
   }
 
   // ---------- Architecture ----------
@@ -339,10 +327,10 @@ export default class Casino extends Room {
 
     // Quatre machines tournées vers l'extérieur. La machine sud (angle 0) est celle du jackpot figé.
     const machines = [
-      ["Slot_Machine_Aquarium_01", ["joueur", "Adult_Slot_Win", 0.42]],
-      ["Slot_Machine_02", ["joueuse", "Adult_Slot_Sitting", 0.5]],
+      ["Slot_Machine_Aquarium_01", ["jackpot", "joueur"]],
+      ["Slot_Machine_02", ["joueuse-assise", "joueuse"]],
       ["Slot_Machine_01", null],
-      ["Slot_Machine_02", ["joueur-fort", "Plus-size_Slot_Lose", 0.55]],
+      ["Slot_Machine_02", ["fort-perdu", "joueur-fort"]],
     ]
     machines.forEach(([nom, occupant], i) => {
       this.#machine(nom, (i * Math.PI) / 2, 2.9, { versCentre: false, occupant })
@@ -352,7 +340,7 @@ export default class Casino extends Room {
   /**
    * Machine à sous + chaise + éventuel joueur figé. Sans joueur, la machine est jouable.
    * @param {boolean} versCentre true : la machine regarde le centre (rangées du bord)
-   * @param {[string, string, number] | null} occupant [personnage, animation, instant de pose]
+   * @param {[string, keyof typeof FICHES] | null} occupant [pose dans personnages.glb, fiche affichée]
    */
   #machine(nom, angle, distance, { versCentre = true, occupant = null } = {}) {
     const { x, z } = polaire(angle, distance)
@@ -363,9 +351,9 @@ export default class Casino extends Room {
     this.poser("Chair_06", chaise.x, chaise.z, { rot: rot + Math.PI, collision: true })
 
     if (occupant) {
-      const [perso, anim, instant] = occupant
-      this.personnage(perso, anim, chaise.x - avant.x * 0.05, chaise.z - avant.z * 0.05, rot + Math.PI, { instant })
-      const fiche = FICHES[perso]
+      const [pose, cleFiche] = occupant
+      this.personnage(pose, chaise.x - avant.x * 0.05, chaise.z - avant.z * 0.05, rot + Math.PI)
+      const fiche = FICHES[cleFiche]
       this.interactifs.push({
         position: new THREE.Vector3(chaise.x + avant.x * 0.6, 0, chaise.z + avant.z * 0.6),
         rayon: 1.5,
@@ -396,8 +384,8 @@ export default class Casino extends Room {
       noms.forEach((nom, i) => {
         const angle = centre + (i - 1.5) * 0.105
         let occupant = null
-        if (cote === 1 && i === 2) occupant = ["joueur-fort", "Plus-size_Slot_Sitting", 0.3]
-        if (cote === -1 && i === 1) occupant = ["joueuse", "Adult_Slot_Lose", 0.4]
+        if (cote === 1 && i === 2) occupant = ["fort-assis", "joueur-fort"]
+        if (cote === -1 && i === 1) occupant = ["joueuse-perdu", "joueuse"]
         this.#machine(nom, angle, 12.3, { occupant })
       })
       // Plantes aux extrémités des rangées
@@ -422,8 +410,9 @@ export default class Casino extends Room {
     this.poser("Cash_Machine_01", 0.75, z - 0.1, { y: 0.8 })
     this.poser("Gold_Ingot_01", 0.35, z + 0.35, { y: 0.8, rot: 0.4 })
     this.poser("Cash_10", 1.05, z + 0.4, { y: 0.8, rot: -0.3 })
-    this.poser("Chair_Office_01", -0.4, z - 1.1, { rot: 0.2 })
-    this.personnage("caissiere", "Adult_ComputerWork", -0.4, z - 0.85, 0, { instant: 0.5 })
+    // La caissière est assise sur la chaise de bureau, face à son écran
+    this.poser("Chair_Office_01", -0.5, z - 1.05)
+    this.personnage("caissiere", -0.5, z - 1.0, 0)
     const coffre = this.poser("SafeBox_01", 2.6, z - 1.2, { rot: -0.5, collision: true })
     const dessus = new THREE.Box3().setFromObject(coffre).max.y
     this.poser("Gold_Ingot_01", 2.5, z - 1.25, { rot: 0.6, y: dessus })
@@ -501,7 +490,7 @@ export default class Casino extends Room {
     }
 
     const vigile = polaire(0.2, RAYON - 2.6)
-    this.personnage("vigile", "Adult_Security_Idle_1", vigile.x, vigile.z, Math.PI + 0.3, { instant: 0.3 })
+    this.personnage("vigile", vigile.x, vigile.z, Math.PI + 0.3)
     this.ajouterObstacle(vigile.x, vigile.z, 0.6, 0.6)
     this.interactifs.push({
       position: new THREE.Vector3(vigile.x, 0, vigile.z),
@@ -528,7 +517,7 @@ export default class Casino extends Room {
    */
   #jackpotFige() {
     const { x, z } = polaire(0, 2.9)
-    this.personnage("showgirl", "Adult_Clap", -2.2, 6.4, regarder(-2.2, 6.4, x, z), { instant: 0.35 })
+    this.personnage("showgirl", -2.2, 6.4, regarder(-2.2, 6.4, x, z))
     this.ajouterObstacle(-2.2, 6.4, 0.6, 0.6)
     this.interactifs.push({
       position: new THREE.Vector3(-2.2, 0, 6.4),
@@ -657,17 +646,10 @@ export default class Casino extends Room {
     this.temps.update(temps)
     const tf = this.temps
     for (const effet of this.effets) effet(temps, tf)
-    for (const f of this.figes) {
-      // Pose figée, plus un micro-tremblement ; pendant un hoquet le personnage avance puis rembobine
-      const t = f.base + tf.decalage * f.vitesse + Math.sin(temps * 0.7 + f.base) * 0.01
-      f.action.time = THREE.MathUtils.euclideanModulo(t, f.duree)
-      f.mixer.update(0)
-    }
     if (this.eclair.intensity > 0) this.eclair.intensity = Math.max(0, this.eclair.intensity - dt * 25)
   }
 
   dispose() {
-    for (const f of this.figes) f.mixer.stopAllAction()
     for (const i of this.instances) i.dispose()
     super.dispose()
   }

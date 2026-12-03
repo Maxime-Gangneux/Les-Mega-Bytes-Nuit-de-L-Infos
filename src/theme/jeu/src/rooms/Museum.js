@@ -67,7 +67,7 @@ export default class Museum extends Room {
     this.apparitions = {
       depart: { position: new THREE.Vector3(0, 0, 8), orientation: Math.PI },
       retourCasino: { position: new THREE.Vector3(-10.8, 0, 0), orientation: Math.PI / 2 },
-      retourLaser: { position: new THREE.Vector3(10.8, 0, 0), orientation: -Math.PI / 2 },
+      retourSurveillance: { position: new THREE.Vector3(10.8, 0, 0), orientation: -Math.PI / 2 },
       retourBonus: { position: new THREE.Vector3(0, 0, -7.9), orientation: 0 },
     }
   }
@@ -304,7 +304,7 @@ export default class Museum extends Room {
     const lz = PROFONDEUR / 2 - EPAISSEUR / 2 - 0.25
     const liste = [
       { texte: "Casino", couleur: "#ff5a6e", vers: "casino", x: -lx, z: 0, rot: Math.PI / 2 },
-      { texte: "Laser Game", couleur: "#59d6ff", vers: "laser", x: lx, z: 0, rot: -Math.PI / 2 },
+      { texte: "Surveillance", couleur: "#59d6ff", vers: "surveillance", x: lx, z: 0, rot: -Math.PI / 2 },
       { texte: "Salle bonus", couleur: "#9dff7a", vers: "bonus", x: 0, z: -lz, rot: 0 },
     ]
     for (const p of liste) {
