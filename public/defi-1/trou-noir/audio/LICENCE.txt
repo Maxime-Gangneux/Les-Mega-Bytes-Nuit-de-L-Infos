@@ -1,0 +1,5 @@
+Sons de jetons, de pièces et de victoire (chip-lay, chips-stack, chips-handle, chips-collide, piece-N, victoire).
+Source : pack « Casino Audio » de Kenney (kenney.nl), via
+https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips
+Licence : CC0 1.0 (domaine public), usage libre, même commercial. Voir aussi
+../../jeu3-course-ia/CREDITS.md.
