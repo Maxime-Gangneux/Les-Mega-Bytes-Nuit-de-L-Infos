@@ -141,30 +141,183 @@ Le jury note ce qu'il voit et étudie dans le rendu, et le respect des consignes
 
 ## 4. LES JEUX
 
-**Statut : liste à valider par les deux développeurs.** Tant qu'elle ne l'est pas, Claude **ne code aucune mécanique de jeu**.
+**Statut : trois jeux proposés, fiches à valider par les deux développeurs.** Tant qu'un jeu n'est pas validé, Claude **ne code pas sa mécanique**.
 
-Contraintes : quelques jeux, tous pleinement fonctionnels, **au moins un en 3D**. Mieux vaut un jeu fini que trois ébauches.
+**Décidé** : les trois jeux sont en 3D · le « comportement intelligent » est un algorithme, sans modèle d'IA externe · nous ne livrons que les jeux et leurs assets, aucun décor de musée.
 
-| Idée (non validée) | Principe | Mécanique | Rôle de l'IA |
-|---|---|---|---|
-| **Le Faussaire** (proposé en premier) | Un guide raconte une anecdote sur une œuvre ; on mise sur « Vrai » ou « Bluff », puis la vérité est expliquée | Bluff, mise, jetons | Invente des mensonges crédibles, explique |
-| **Booster d'œuvres** | On ouvre des paquets de cartes d'œuvres avec raretés | Cartes, tirage, collection | Adapte le texte des cartes au visiteur |
-| **Roue de la visite** (candidate 3D) | La roue tire une salle ou une œuvre à découvrir | Roulette, probabilités | Pondère et commente selon les goûts |
+**Valeurs chiffrées** ci-dessous : points de départ proposés, à ajuster en testant. Les noms sont provisoires.
 
-### Fiche à remplir pour chaque jeu validé, avant de coder
+**Principe commun** : le visiteur observe une entité qui évolue (agent, population, trou noir), mise des jetons sur son évolution, puis gagne ou perd selon le résultat.
+
+| Jeu | Identifiant | Mécanique casino | Comportement intelligent | Ordre conseillé |
+|---|---|---|---|---|
+| Black Hole Crash | `trou-noir` | Crash : encaisser à temps | Coach qui analyse les habitudes du joueur | 1 (le plus simple) |
+| Simulation de population | `population` | Pari sur une tranche | Cotes par simulation et explication | 2 |
+| Course de l'IA | `course-agent` | Course hippique à cotes | Agent autonome et adaptatif | 3 (le plus complexe) |
+
+Mieux vaut un jeu fini que trois ébauches : un jeu est terminé (section 13) avant de commencer le suivant.
+
+### 4.1 Règles communes aux trois jeux
+
+**Jetons** (entiers, fictifs, solde partagé, jamais négatif) :
+
+| Paramètre | Valeur proposée |
+|---|---|
+| Solde de départ | 1000 |
+| Mise minimale / maximale | 10 / solde disponible |
+| Recharge gratuite | 500, proposée quand le solde est sous 10 |
+| Retour théorique au joueur (`RETOUR`) | 0,95, affiché dans les règles |
+| Gain versé | `Math.floor(mise × cote)`, mise comprise |
+| `variationJetons` | gain − mise |
+
+**Déroulement d'une manche** : `attente` → `mise` → `en-cours` → `resultat` → `attente`.
+
+1. La mise est débitée au lancement ; aucune mise n'est modifiable ensuite.
+2. Le tirage est fait dans la **logique** (`lib/`) avant l'animation, qui ne fait que l'illustrer.
+3. Le gain est crédité à la fin, une seule fois (protéger contre le double clic et le double montage).
+4. Jeu démonté en pleine manche (`course-agent`, `population`) : la manche en cours est enregistrée et réglée au montage suivant. Pour `trou-noir`, voir 4.2.
+5. Quitter ne permet jamais d'annuler une mise perdante.
+
+**Aléa** : un générateur à graine (ex. mulberry32) dans `lib/aleatoire.ts`, de type `type Alea = () => number` (valeur dans [0, 1[). La graine de chaque manche vient de `crypto.getRandomValues`. La logique reçoit l'`Alea` en paramètre. Tout est côté client, donc trichable : acceptable avec des jetons fictifs.
+
+**Cotes par simulation de Monte-Carlo** (`course-agent` et `population`, dans `lib/cotes.ts`) :
+
+- Simuler `N = 5000` manches depuis le même état initial, avec des graines différentes de celle de la vraie manche (marge d'environ ±1,4 point à 95 %).
+- Probabilité estimée de l'issue `i` parmi `k` : `p = (n_i + 1) / (N + k)`.
+- Cote : `max(1, min(20, RETOUR / p))`, arrondie à l'inférieur à deux décimales.
+- La vraie manche utilise **exactement le même simulateur et les mêmes paramètres**.
+- Afficher « probabilités estimées par simulation ».
+- Calculer par lots ou dans un Web Worker, sans bloquer l'affichage ; montrer un état de chargement.
+
+### 4.2 Jeu 1 : Black Hole Crash (`trou-noir`)
+
+**Objectif visiteur** : comprendre qu'attendre rapporte plus mais réussit moins souvent.
+
+**Déroulement**
+1. Le joueur mise et peut fixer un encaissement automatique (de 1,01 à 100).
+2. Le trou noir absorbe de la matière ; énergie et multiplicateur montent.
+3. L'instabilité devient visible : vibrations, lumière, déformation.
+4. Effondrement à l'instant tiré avant la manche : la mise est perdue si le joueur n'a pas encaissé.
+5. « Encaisser » avant l'effondrement : gain selon le multiplicateur du moment.
+
+**Mathématiques**
+- Tirage : `u` uniforme dans ]0, 1] (`1 - alea()`), puis `M = clamp(floor2(RETOUR / u), 1, 100)`, où `floor2` arrondit à l'inférieur à deux décimales.
+- Pour `1 < m ≤ 100` : `P(M ≥ m) = 0,95 / m`. L'espérance de retour vaut 0,95 quel que soit le seuil.
+- `M = 1,00` : effondrement immédiat (environ 6 % des manches, arrondi compris), aucun encaissement possible.
+- Multiplicateur au temps `t` en secondes : `m(t) = exp(0,15 × t)` (×2 vers 4,6 s, ×10 vers 15 s, ×100 vers 31 s).
+- Encaissement valide si `m ≤ M` (avec `m > 1`). À 100, encaissement automatique.
+- Le temps vient de `performance.now()`, pas du nombre d'images : un onglet en arrière-plan ne change pas le résultat.
+- `M` n'est jamais affiché ni annoncé avant la fin.
+- Démontage en pleine manche : mise perdue, sauf encaissement automatique `≤ M`, qui est alors crédité.
+
+| Seuil visé | Chance d'y arriver |
+|---|---|
+| ×1,5 | 63 % |
+| ×2 | 47,5 % |
+| ×5 | 19 % |
+| ×10 | 9,5 % |
+
+**Comportement intelligent** : un coach local analyse les dernières manches (seuil moyen d'encaissement, prises de risque après une perte) et l'explique avec les vraies probabilités. Il ne prétend **jamais** prédire l'effondrement.
+
+**3D** : sphère noire, disque d'accrétion en particules, déformation croissante. **Aucun clignotement de plus de 3 par seconde.**
+
+**Contrôles** : « Miser », « Encaisser » (gros bouton, touche Espace quand le jeu a le focus), historique des 10 dernières manches.
+
+### 4.3 Jeu 2 : Simulation de population (`population`)
+
+Image : un petit écosystème sous cloche.
+
+**Objectif visiteur** : comprendre l'effet de la natalité, des ressources, des prédateurs et de la maladie sur une population.
+
+**Déroulement**
+1. La population et ses paramètres sont affichés.
+2. Le joueur peut modifier **un** paramètre avant de miser ; les cotes sont recalculées.
+3. Il mise sur une tranche.
+4. La simulation tourne en accéléré (environ 20 s).
+5. L'effectif final désigne la tranche gagnante ; une phrase explique le facteur dominant.
+
+**Paramètres**
+
+| Paramètre | Défaut | Plage |
+|---|---|---|
+| Population initiale | 30 | fixe |
+| Générations `T` | 50 | fixe |
+| Natalité `b` | 0,20 | 0,10 à 0,30 |
+| Mortalité naturelle `d` | 0,05 | 0,02 à 0,10 |
+| Prédation `q` | 0,04 | 0 à 0,10 |
+| Ressources (capacité `K`) | 60 | 30 à 100 |
+| Maladie : chance d'épidémie par génération | 0,02 | 0 à 0,10 |
+| Épidémie : mortalité ajoutée / durée | 0,15 / 3 générations | fixe |
+
+**Une génération** (effectif `N` en début de tour) :
+1. Tirer le déclenchement éventuel d'une épidémie (jamais deux en même temps).
+2. Chaque individu meurt avec la probabilité `min(1, d + q + épidémie)`.
+3. Chaque survivant donne un descendant avec la probabilité `b × max(0, 1 − N / K)`.
+4. `N = 0` : extinction, la simulation s'arrête.
+
+**Issues** (exclusives et complètes, sur l'effectif final) :
+
+| Tranche | Effectif final |
+|---|---|
+| Extinction | 0 |
+| Déclin | 1 à 19 |
+| Stabilité | 20 à 45 |
+| Essor | 46 et plus |
+
+Mesuré sur 5000 simulations avec les réglages par défaut : Stabilité environ 79 %, Déclin 21 %, Extinction et Essor sous 1 %. Les paramètres modifiés doivent rendre ces deux dernières tranches atteignables : à vérifier et calibrer. Une tranche dont la probabilité estimée est sous 1 % n'est pas proposée à la mise.
+
+**Comportement intelligent** : cotes issues de la simulation, et explication de ce que le paramètre modifié a changé (probabilités avant / après).
+
+**Changer un paramètre pendant la partie** : non dans la première version.
+
+**3D** : une cloche, des individus instanciés (un seul maillage répété), ressources visibles ; courbe d'effectif en HTML ou SVG avec équivalent texte.
+
+### 4.4 Jeu 3 : Course de l'IA (`course-agent`)
+
+Image : une course de chevaux, où le « cheval » est un agent autonome dans un espace 3D.
+
+**Objectif visiteur** : deviner la destination finale de l'agent.
+
+**Déroulement**
+1. Cinq balises (destinations) sont placées, avec quelques obstacles.
+2. Chaque balise affiche sa probabilité estimée et sa cote.
+3. Le joueur mise sur **une** balise.
+4. L'agent part ; sa trajectoire se dessine en direct et il peut changer d'avis en route (tension).
+5. Arrivée : gain si la balise est la bonne.
+
+**Algorithme** (déplacement sur un plan, à pas de temps fixes)
+- Direction = inertie + attraction vers la cible actuelle + évitement des obstacles et des bords + bruit aléatoire, puis normalisation.
+- Cible choisie par tirage pondéré (softmax) selon la préférence pour chaque balise et sa distance.
+- À chaque pas, 2 % de chance de reconsidérer sa cible.
+- Arrivée quand la distance à une balise passe sous un rayon donné.
+- Terminaison garantie : au-delà de 600 pas, l'attraction devient dominante ; à 900 pas, la balise la plus proche gagne.
+- La logique produit la liste complète des positions ; la 3D ne fait que la rejouer (environ 20 s).
+
+**Comportement intelligent** : l'agent adapte ses préférences d'après les paris **passés** du joueur (par exemple, il délaisse un peu la balise sur laquelle on mise toujours). Conditions d'équité :
+- l'adaptation est appliquée **avant** le calcul des cotes ;
+- le pari de la manche en cours n'influence **jamais** le déplacement ;
+- le jeu explique à l'écran que l'agent s'adapte.
+
+**Mise en cours de route avec cotes en direct** : non dans la première version.
+
+**3D** : piste vue de trois quarts, balises distinguées par couleur **et** forme ou numéro, traînée derrière l'agent, caméra stable.
+
+### 4.5 Questions ouvertes
+
+1. Les trois jeux, ou deux très bien finis ?
+2. Noms définitifs ?
+3. Qui fait quel jeu ?
+4. Bibliothèque 3D (à convenir avec l'équipe musée).
+5. Algorithme seul, ou commentaire par LLM en plus (section 9) ?
+6. Lien avec le musée : tels quels, les jeux n'utilisent aucun contenu du musée (risque sur E1 et la pertinence). Piste : habiller les balises de la course avec des œuvres, présenter population et trou noir comme des expositions scientifiques.
+
+### Fiche à remplir pour tout nouveau jeu, avant de coder
 
 ```
 Nom · objectif pour le visiteur · règles (mise, tirage, gain, perte)
-Probabilités et gains chiffrés · rôle de l'IA · repli sans IA
-2D ou 3D · données nécessaires · développeur responsable
+Probabilités et gains chiffrés · comportement intelligent · repli
+3D · données nécessaires · développeur responsable
 ```
-
-### Règles communes
-
-- Jetons fictifs, solde partagé entre les jeux, jamais négatif.
-- Un visiteur sans jetons peut en recevoir de nouveaux ; rien ne pousse à jouer sans fin.
-- Le résultat d'un tirage est calculé dans la **logique**, avant l'animation, qui ne fait que l'illustrer.
-- Les probabilités affichées correspondent aux probabilités réelles du code.
 
 ---
 
@@ -181,11 +334,13 @@ src/defis/defi-1/
 ├── widget.tsx                # composant global (retourne null pour l'instant)
 ├── types.ts                  # à créer : types partagés
 ├── components/
-│   ├── <nom-du-jeu>/         # à créer : un dossier par jeu
+│   ├── trou-noir/            # à créer
+│   ├── population/           # à créer
+│   ├── course-agent/         # à créer
 │   └── shared/               # à créer : jetons, résultat, boutons communs aux jeux
-├── lib/                      # à créer : logique pure, stockage, prompts
-└── data/                     # à créer : données de test et repli sans IA
-src/app/api/defi-1/<nom>/route.ts   # à créer : appels IA
+├── lib/                      # à créer : aleatoire.ts, jetons.ts, cotes.ts, un fichier de logique par jeu
+└── data/                     # à créer : réglages des jeux et données de test
+src/app/api/defi-1/<nom>/route.ts   # seulement si un LLM est ajouté (section 9)
 public/defi-1/                      # à créer : images, sons, modèles 3D
 ```
 
@@ -249,8 +404,10 @@ Dans `index.ts`, modifier seulement les valeurs :
 ### 7.2 Props communes (à créer dans `types.ts`)
 
 ```ts
+export type JeuId = "trou-noir" | "population" | "course-agent"
+
 export type ResultatPartie = {
-  jeu: string
+  jeu: JeuId
   gagne: boolean
   /** Variation du solde de jetons (négative en cas de perte). */
   variationJetons: number
@@ -292,7 +449,7 @@ Le musée doit rester **entièrement fonctionnel quand le défi est désactivé*
 
 ## 8. 3D
 
-- **Au moins un jeu en 3D**, destiné à un environnement 3D.
+- **Les trois jeux sont en 3D**, destinés à un environnement 3D. La logique de chaque jeu reste indépendante du rendu et se développe sans attendre la bibliothèque.
 - Aucune bibliothèque 3D n'est installée à ce jour. `three` / `@react-three/fiber` sont des dépendances npm : **accord de l'équipe obligatoire**, installation par **une seule personne**, même choix que l'équipe musée. Vérifier la compatibilité avec React 19.
 - Alternative sans dépendance : transformations CSS 3D (dés, cartes, roue). À ne retenir que si elle convient au musée.
 - Charger la 3D à la demande (`next/dynamic` avec `ssr: false`, depuis un composant client).
@@ -304,16 +461,35 @@ Le musée doit rester **entièrement fonctionnel quand le défi est désactivé*
 
 ---
 
-## 9. IA
+## 9. IA ET COMPORTEMENT INTELLIGENT
 
-- Fournisseur et modèle : **à choisir** (noter en section 15).
+### 9.1 Décidé : un algorithme local
+
+Aucun modèle d'IA externe, aucune clé, aucune route API : les jeux fonctionnent hors ligne.
+
+⚠️ **Risque** : l'exigence E4 demande une composante « IA intelligente ». De simples tirages au hasard risquent d'être jugés insuffisants. Pour être crédible, le comportement doit être :
+
+| Qualité | Application |
+|---|---|
+| Adaptatif | L'agent de la course et le coach du trou noir réagissent à l'historique du joueur |
+| Calculé | Cotes obtenues par simulation de Monte-Carlo |
+| Visible | Une explication à l'écran dit ce que l'algorithme a observé et changé |
+| Honnête | Ne triche jamais, n'utilise pas la mise en cours, ne prétend pas être un grand modèle de langage |
+
+L'historique du joueur reste dans son navigateur.
+
+### 9.2 Option non décidée : commentaire par LLM
+
+Les règles ci-dessous ne s'appliquent **que si les deux développeurs retiennent cette option**.
+
+- Fournisseur et modèle : à choisir (noter en section 15).
 - Appels **uniquement côté serveur**, dans `src/app/api/defi-1/<nom>/route.ts` (export `POST`).
 - Clé lue dans `process.env`, placée dans `.env.local` à la racine (ignoré par Git), transmise hors du dépôt. **Jamais de préfixe `NEXT_PUBLIC_`**, jamais dans le code, les journaux ou une réponse.
 - Utiliser `fetch`, sans SDK.
 - La route : valide le corps reçu, limite sa taille, impose un délai maximal (`AbortSignal.timeout`), vérifie la forme de la réponse de l'IA, ne renvoie pas d'erreur brute.
 - Types de requête et de réponse dans `types.ts`, partagés avec l'interface.
-- **Repli obligatoire** : sans clé, sans réseau ou en cas d'erreur, le jeu continue avec le contenu de `data/`. La démo doit toujours fonctionner.
-- Contenu inventé par l'IA : toujours révélé comme faux à la fin de la manche.
+- **Repli obligatoire** : sans clé, sans réseau ou en cas d'erreur, le jeu affiche l'explication de l'algorithme local. La démo doit toujours fonctionner.
+- Le LLM commente seulement : il ne décide ni du tirage ni des cotes.
 - Faits sur les œuvres : fournis à l'IA depuis des données vérifiées, jamais supposés.
 - Ne jamais envoyer de donnée personnelle du visiteur.
 
@@ -384,7 +560,8 @@ npm run build
 - [ ] `npm run lint` et `npm run build` passent ; sinon, l'erreur est rapportée telle quelle.
 - [ ] Jeu essayé dans le navigateur sur `/defis/defi-1`, défi activé **et** désactivé.
 - [ ] Jeu essayé dans un conteneur de petite taille (contrat, section 7).
-- [ ] Clavier, mobile et repli sans IA vérifiés si concernés.
+- [ ] Clavier, mobile et repli sans WebGL vérifiés si concernés (et repli sans LLM si l'option 9.2 est retenue).
+- [ ] Probabilités affichées comparées à un grand nombre de manches simulées.
 - [ ] Ce qui n'a pas pu être vérifié est dit clairement.
 - [ ] Liste des fichiers touchés donnée au développeur.
 - [ ] **Aucune commande Git exécutée.**
@@ -413,17 +590,16 @@ npm run build
 
 ### Avancement
 
-- [ ] Valider la liste des jeux et remplir leurs fiches (section 4)
+- [ ] Valider les fiches des trois jeux et trancher les questions ouvertes (4.5)
 - [ ] Répartir les rôles (section 14)
-- [ ] Choisir le fournisseur d'IA
+- [ ] Décider de l'option LLM (9.2)
 - [ ] Convenir des points 7.4 avec l'équipe musée
 - [ ] Remplir le manifeste
 - [ ] Écrire `types.ts` et les données de test
-- [ ] Jetons et stockage
-- [ ] Logique des jeux
-- [ ] Visuel des jeux
-- [ ] Au moins un jeu en 3D
-- [ ] Route IA et repli
+- [ ] Aléa, jetons, stockage et cotes
+- [ ] Black Hole Crash : logique, 3D, coach
+- [ ] Simulation de population : logique, 3D, explication
+- [ ] Course de l'IA : logique, 3D, adaptation
 - [ ] Page de démonstration `/defis/defi-1`
 - [ ] Livraison à l'équipe musée (qui intègre)
 - [ ] Passe accessibilité et mobile
@@ -435,3 +611,5 @@ npm run build
 - 03/12 : Claude Code n'utilise jamais Git ; gestion manuelle avec GitHub Desktop.
 - 03/12 : `README.md` n'est jamais modifié ; Claude ne touche qu'aux fichiers du défi 1.
 - 03/12 : nous ne faisons que la mécanique et le visuel des jeux de casino, dont au moins un en 3D ; l'équipe musée les intègre dans son environnement 3D.
+- 03/12 : trois jeux proposés (Black Hole Crash, Simulation de population, Course de l'IA), tous en 3D.
+- 03/12 : le comportement intelligent est un algorithme local, sans modèle externe ; commentaire par LLM à trancher.
