@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#1a1033" />
+    <title>Bip et le Musée des Étoiles</title>
+    <script type="module" crossorigin src="./app/index-BDwP3Kxk.js"></script>
+    <link rel="modulepreload" crossorigin href="./app/three-Do0lqHhk.js">
+    <link rel="stylesheet" crossorigin href="./app/index-DDU-Lj9h.css">
+  </head>
+  <body>
+    <canvas id="jeu" aria-label="Jeu 3D : Bip et le Musée des Étoiles"></canvas>
+
+    <!-- Écran de chargement -->
+    <section id="ecran-chargement" class="ecran visible" aria-live="polite">
+      <div class="logo-robot" aria-hidden="true"><span></span><span></span></div>
+      <p class="chargement-titre">Chargement…</p>
+      <div class="barre" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="barre-remplissage"></div>
+      </div>
+      <p class="chargement-detail">Préparation du musée</p>
+    </section>
+
+    <!-- Écran titre -->
+    <section id="ecran-titre" class="ecran">
+      <div class="titre-carte">
+        <p class="sur-titre">Une aventure cosmique</p>
+        <h1>Bip <span>et le</span> Musée des Étoiles</h1>
+        <p class="titre-texte">Explore le musée flottant, tente ta chance au casino et affronte les robots du laser game.</p>
+        <button id="bouton-jouer" class="bouton-principal" type="button">Jouer</button>
+        <p class="aide-controles" data-pc>ZQSD / flèches pour bouger · souris pour la caméra · E pour interagir</p>
+        <p class="aide-controles" data-mobile>Joystick à gauche · glisse à droite pour la caméra</p>
+      </div>
+    </section>
+
+    <!-- HUD -->
+    <div id="hud" hidden>
+      <div class="hud-salle"><span class="hud-etiquette">Salle</span><span id="hud-salle">Musée</span></div>
+      <div class="hud-stats">
+        <div class="hud-pastille" title="Jetons"><span class="jeton" aria-hidden="true"></span><span id="hud-jetons">100</span></div>
+        <div class="hud-pastille" title="Score"><span aria-hidden="true">★</span><span id="hud-score">0</span></div>
+      </div>
+    </div>
+
+    <!-- Bulle d'interaction (positionnée au-dessus de l'objet) -->
+    <div id="bulle-interaction" hidden><kbd>E</kbd><span>Interagir</span></div>
+
+    <!-- Panneau d'information d'un objet du musée -->
+    <aside id="panneau-info" hidden role="dialog" aria-labelledby="info-titre">
+      <p class="info-categorie" id="info-categorie">Pièce de collection</p>
+      <h2 id="info-titre">Titre</h2>
+      <p id="info-texte">Description</p>
+      <button id="info-fermer" class="bouton-secondaire" type="button">Fermer <kbd data-pc>E</kbd></button>
+    </aside>
+
+    <!-- Message temporaire -->
+    <div id="toast" hidden></div>
+
+    <!-- Contrôles tactiles -->
+    <div id="tactile" hidden>
+      <div id="joystick-zone"></div>
+      <div id="joystick" hidden><div id="joystick-bouton"></div></div>
+      <div class="boutons-action">
+        <button id="bouton-tirer" class="bouton-rond" type="button" hidden aria-label="Tirer">⚡</button>
+        <button id="bouton-interagir" class="bouton-rond" type="button" aria-label="Interagir">E</button>
+      </div>
+    </div>
+
+    <!-- Fondu entre les salles -->
+    <div id="fondu"></div>
+
+  </body>
+</html>
