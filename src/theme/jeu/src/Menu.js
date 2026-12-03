@@ -4,6 +4,7 @@ const FORMATS = {
   sensibilite: (v) => `×${Number(v).toFixed(2)}`,
   champVision: (v) => `${v}°`,
   volume: (v) => `${Math.round(v * 100)} %`,
+  distanceBip: (v) => `${Number(v).toFixed(1).replace(".", ",")} m`,
 }
 
 const DEFAUTS = {
@@ -15,6 +16,7 @@ const DEFAUTS = {
   volume: 0.7,
   muet: false,
   guideBavard: true,
+  distanceBip: 2,
 }
 
 /**

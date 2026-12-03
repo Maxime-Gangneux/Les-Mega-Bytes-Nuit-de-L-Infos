@@ -4,7 +4,7 @@ import { creerPanneau, creerPortail } from "./elements.js"
 
 /**
  * Construit une salle « en construction » : île, sol coloré, panneau et portail de retour.
- * Utilisée par le Casino, le Laser Game et la Salle bonus jusqu'à leur étape.
+ * Utilisée par les salles qui ne sont pas encore développées (ex. la Salle bonus).
  * @param {import("./Room.js").Room} salle
  */
 export function construireSalleProvisoire(salle, { couleur, sol, ciel, message, retour }) {

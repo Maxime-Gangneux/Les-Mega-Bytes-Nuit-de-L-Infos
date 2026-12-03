@@ -2,7 +2,38 @@
  * Interface HTML par-dessus le canvas : chargement, titre, HUD, bulles, dialogue de Bip, fondu.
  */
 const $ = (id) => document.getElementById(id)
-const VITESSE_ECRITURE = 45 // caractères par seconde
+const VITESSE_ECRITURE = 48 // caractères par seconde
+const PAUSES = { ".": 280, "!": 280, "?": 280, "…": 360, ",": 110, ";": 140, ":": 140 }
+
+const echapper = (c) => (c === "<" ? "&lt;" : c === ">" ? "&gt;" : c === "&" ? "&amp;" : c)
+
+/** Espaces insécables de la typographie française : « titre », « ! », « ? »… ne se coupent pas. */
+const typographier = (texte) => texte.replace(/« /g, "«\u00a0").replace(/ ([»!?:;])/g, "\u00a0$1")
+
+/** Les `n` premiers caractères de `texte`, avec les « titres » mis en valeur. */
+function rendreTexte(texte, n = texte.length) {
+  let html = ""
+  let dansTitre = false
+  for (let i = 0; i < n; i++) {
+    const c = texte[i]
+    if (c === "«") {
+      html += '<span class="mot-cle">«'
+      dansTitre = true
+    } else if (c === "»" && dansTitre) {
+      html += "»</span>"
+      dansTitre = false
+    } else html += echapper(c)
+  }
+  return dansTitre ? `${html}</span>` : html
+}
+
+/** Délai avant le caractère suivant : pause naturelle après la ponctuation. */
+function delaiApres(texte, i) {
+  const c = texte[i]
+  const suivant = texte[i + 1]
+  if (PAUSES[c] && (suivant === " " || suivant === undefined || suivant === "»")) return PAUSES[c]
+  return 1000 / VITESSE_ECRITURE
+}
 
 export class UI {
   constructor({ mobile }) {
@@ -24,6 +55,10 @@ export class UI {
       bulle: $("bulle-interaction"),
       bulleTexte: document.querySelector("#bulle-interaction span"),
       bulleBip: $("bulle-bip"),
+      bulleBipTexte: document.querySelector("#bulle-bip .bulle-bip-texte"),
+      dialogueTag: document.querySelector(".dialogue-tag"),
+      dialogueProgression: document.querySelector(".dialogue-progression"),
+      dialogueSuite: document.querySelector(".dialogue-suite b"),
       dialogue: $("dialogue"),
       dialogueTexte: $("dialogue-texte"),
       toast: $("toast"),
@@ -102,17 +137,40 @@ export class UI {
   }
 
   // ---------- Bulle de remarque de Bip ----------
-  bulleBip(texte, duree, surFin) {
+  /**
+   * Remarque courte au-dessus de Bip, écrite comme une machine à écrire.
+   * @param {string} texte
+   * @param {number} duree temps d'affichage après la fin de l'écriture (ms)
+   * @param {() => void} [surFin] appelée quand Bip a fini de « parler »
+   * @param {(c: string, i: number) => void} [surCaractere]
+   */
+  bulleBip(texte, duree, surFin, surCaractere) {
+    texte = typographier(texte)
     const el = this.el.bulleBip
-    el.textContent = texte
+    const zone = this.el.bulleBipTexte
+    this.cacherBulleBip()
+    zone.innerHTML = ""
     el.hidden = false
-    clearTimeout(this.minuteurBulleBip)
-    this.minuteurBulleBip = setTimeout(() => {
-      el.hidden = true
-      surFin?.()
-    }, duree)
-    // La bouche s'arrête un peu avant la fin
-    setTimeout(() => surFin?.(), Math.min(duree, 400 + texte.length * 35))
+    // Relance l'animation d'apparition
+    el.style.animation = "none"
+    void el.offsetWidth
+    el.style.animation = ""
+    let n = 0
+    const ecrire = () => {
+      n += 1
+      zone.innerHTML = rendreTexte(texte, n)
+      surCaractere?.(texte[n - 1], n)
+      if (n < texte.length) {
+        this.minuteurBulleBip = setTimeout(ecrire, delaiApres(texte, n - 1))
+      } else {
+        surFin?.()
+        const lecture = Math.max(1400, duree - texte.length * 20)
+        this.minuteurBulleBip = setTimeout(() => {
+          el.hidden = true
+        }, lecture)
+      }
+    }
+    ecrire()
   }
 
   cacherBulleBip() {
@@ -126,8 +184,12 @@ export class UI {
     if (el.hidden) return
     el.classList.toggle("hors-ecran", !position)
     if (position) {
-      el.style.left = `${position.x}px`
-      el.style.top = `${position.y}px`
+      // La bulle reste entièrement dans l'écran, même si Bip est tout au bord
+      const demi = el.offsetWidth / 2 + 10
+      const x = Math.min(Math.max(position.x, demi), window.innerWidth - demi)
+      const y = Math.max(position.y, el.offsetHeight + 24)
+      el.style.left = `${x}px`
+      el.style.top = `${y}px`
     }
   }
 
@@ -138,11 +200,15 @@ export class UI {
 
   /**
    * @param {string[]} lignes
-   * @param {{ surEcriture?: (actif: boolean) => void, surCaractere?: (c: string, i: number) => void, surFin?: () => void }} options
+   * @param {{ tag?: string, surEcriture?: (actif: boolean) => void, surCaractere?: (c: string, i: number) => void, surFin?: () => void }} options
    */
-  ouvrirDialogue(lignes, { surEcriture, surCaractere, surFin } = {}) {
+  ouvrirDialogue(lignes, { tag, surEcriture, surCaractere, surFin } = {}) {
     this.fermerDialogue(false)
+    lignes = lignes.map(typographier)
     this.dialogueEtat = { lignes, index: 0, surEcriture, surCaractere, surFin, minuteur: 0, visible: 0 }
+    this.el.dialogueTag.hidden = !tag
+    this.el.dialogueTag.textContent = tag ?? ""
+    this.el.dialogueProgression.innerHTML = lignes.length > 1 ? "<i></i>".repeat(lignes.length) : ""
     this.el.dialogue.hidden = false
     this.#ecrireLigne()
   }
@@ -152,23 +218,31 @@ export class UI {
     const texte = etat.lignes[etat.index]
     etat.visible = 0
     this.el.dialogue.classList.remove("complet")
-    this.el.dialogueTexte.textContent = ""
+    this.el.dialogue.classList.add("parle")
+    this.el.dialogueTexte.innerHTML = ""
+    this.el.dialogueSuite.textContent = etat.index < etat.lignes.length - 1 ? "Suite" : "Fermer"
+    this.el.dialogueProgression.querySelectorAll("i").forEach((point, i) => {
+      point.className = i < etat.index ? "fait" : i === etat.index ? "actuel" : ""
+    })
     etat.surEcriture?.(true)
-    clearInterval(etat.minuteur)
-    etat.minuteur = setInterval(() => {
+    clearTimeout(etat.minuteur)
+    const ecrire = () => {
       etat.visible += 1
-      this.el.dialogueTexte.textContent = texte.slice(0, etat.visible)
+      this.el.dialogueTexte.innerHTML = rendreTexte(texte, etat.visible)
       etat.surCaractere?.(texte[etat.visible - 1], etat.visible)
       if (etat.visible >= texte.length) this.#ligneComplete()
-    }, 1000 / VITESSE_ECRITURE)
+      else etat.minuteur = setTimeout(ecrire, delaiApres(texte, etat.visible - 1))
+    }
+    etat.minuteur = setTimeout(ecrire, 60)
   }
 
   #ligneComplete() {
     const etat = this.dialogueEtat
-    clearInterval(etat.minuteur)
-    this.el.dialogueTexte.textContent = etat.lignes[etat.index]
+    clearTimeout(etat.minuteur)
+    this.el.dialogueTexte.innerHTML = rendreTexte(etat.lignes[etat.index])
     etat.visible = etat.lignes[etat.index].length
     this.el.dialogue.classList.add("complet")
+    this.el.dialogue.classList.remove("parle")
     etat.surEcriture?.(false)
   }
 
@@ -185,8 +259,9 @@ export class UI {
   fermerDialogue(appelerFin = true) {
     const etat = this.dialogueEtat
     this.el.dialogue.hidden = true
+    this.el.dialogue.classList.remove("parle")
     if (!etat) return
-    clearInterval(etat.minuteur)
+    clearTimeout(etat.minuteur)
     this.dialogueEtat = null
     etat.surEcriture?.(false)
     if (appelerFin) etat.surFin?.()

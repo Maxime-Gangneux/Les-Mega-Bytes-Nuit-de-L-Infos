@@ -1,2 +1,0 @@
-/* eslint-disable */
-import{a as e}from"./elements-CNkwYT_G.js";import{t}from"./salle-provisoire-BW9CVIPf.js";var n=class extends e{static modeles=[];constructor(e){super(e),this.nom=`Laser Game`}async construire(){t(this,{couleur:`#59d6ff`,sol:`#16163a`,ciel:{haut:`#0a0b26`,horizon:`#2a2a7a`,nebuleuseA:`#59d6ff`},message:`Laser Game : ouverture à l'étape 3`,retour:`retourLaser`})}};export{n as default};

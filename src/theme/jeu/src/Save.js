@@ -15,6 +15,7 @@ const DEFAUT = {
     qualite: null, // null = automatique
     afficherFps: false,
     guideBavard: true,
+    distanceBip: 2,
   },
 }
 

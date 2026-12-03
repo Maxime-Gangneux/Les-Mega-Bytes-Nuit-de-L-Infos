@@ -185,6 +185,15 @@ export class Audio {
     source.stop(t + 0.1)
   }
 
+  /** Petit pas métallique de Bip (plus discret quand il est loin). */
+  pasBip(distance = 2) {
+    if (!this.pret) return
+    const t = this.ac.currentTime
+    const volume = 0.05 * Math.max(0.15, 1 - distance / 8)
+    this.#note(t, 1400 + Math.random() * 300, 0.05, volume, "triangle")
+    this.#note(t, 700 + Math.random() * 100, 0.04, volume * 0.6, "sine")
+  }
+
   /** @param {"ouvrir"|"fermer"|"clic"|"interaction"|"portail"|"pop"|"decouverte"} type */
   ui(type) {
     if (!this.pret) return
