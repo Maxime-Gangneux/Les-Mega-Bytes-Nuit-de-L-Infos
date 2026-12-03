@@ -1,0 +1,4 @@
+Sons de jetons (chip-lay, chips-stack, chips-handle, chips-collide).
+Fournis par l'équipe (dossier Téléchargements/Audio). Les noms de fichiers correspondent au pack
+« Casino Audio » de Kenney (kenney.nl), publié en CC0 (domaine public). A CONFIRMER par l'équipe
+avant la republication du site.

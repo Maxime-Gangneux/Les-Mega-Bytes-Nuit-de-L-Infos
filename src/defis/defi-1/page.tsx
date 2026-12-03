@@ -1,5 +1,6 @@
 /** Page du défi, servie sur /defis/defi-1 (Server Component par défaut). */
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { TrouNoir } from "./jeu1_black_hole"
 
 export default function Page() {
   return (
@@ -12,6 +13,9 @@ export default function Page() {
         </CardHeader>
         <CardContent>Les composants propres au défi vont dans ./components/.</CardContent>
       </Card>
+      <div className="h-[44rem] overflow-hidden rounded-xl bg-neutral-950">
+        <TrouNoir />
+      </div>
     </section>
   )
 }

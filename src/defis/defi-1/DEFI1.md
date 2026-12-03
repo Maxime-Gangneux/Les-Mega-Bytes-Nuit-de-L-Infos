@@ -597,7 +597,7 @@ npm run build
 - [ ] Remplir le manifeste
 - [ ] Écrire `types.ts` et les données de test
 - [ ] Aléa, jetons, stockage et cotes
-- [ ] Black Hole Crash : logique, 3D, coach
+- [x] Black Hole Crash : logique, 3D, coach (dossier `jeu1_black_hole/`)
 - [ ] Simulation de population : logique, 3D, explication
 - [ ] Course de l'IA : logique, 3D, adaptation
 - [ ] Page de démonstration `/defis/defi-1`
@@ -613,3 +613,4 @@ npm run build
 - 03/12 : nous ne faisons que la mécanique et le visuel des jeux de casino, dont au moins un en 3D ; l'équipe musée les intègre dans son environnement 3D.
 - 03/12 : trois jeux proposés (Black Hole Crash, Simulation de population, Course de l'IA), tous en 3D.
 - 03/12 : le comportement intelligent est un algorithme local, sans modèle externe ; commentaire par LLM à trancher.
+- 03/12 : Black Hole Crash vit entièrement dans `src/defis/defi-1/jeu1_black_hole/` (types, jetons et historique locaux, mêmes clés `ndi:defi-1:*`). 3D sans dépendance (projection en perspective sur canvas 2D), sons générés par Web Audio : aucun asset externe. Seul `page.tsx` a reçu 2 lignes pour afficher le jeu.
