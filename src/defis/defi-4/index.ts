@@ -5,15 +5,15 @@ import Widget from "./widget"
 
 /** Manifeste du défi : c'est tout ce que le reste du site connaît de vous. */
 const defi: DefiManifest = {
-  id: "defi-4", // = nom du dossier
-  nom: "Défi 4",
-  description: "Description courte du défi (affichée dans le panneau).",
-  entreprise: "À compléter",
-  responsable: "À compléter",
+  id: "defi-4",
+  nom: "Mnémo, la mascotte",
+  description: "Une constellation de souvenirs qui connaît le contexte, aide pour de vrai et se tait sur demande.",
+  entreprise: "CESI Arras",
+  responsable: "Julien",
   activeParDefaut: true,
-  lienNav: "Défi 4", // supprimer pour ne pas avoir de lien dans le header
-  Page, // supprimer si le défi n'a pas de page dédiée
-  Widget, // supprimer si le défi n'injecte rien sur les autres pages
+  lienNav: "Mascotte",
+  Page,
+  Widget,
 }
 
 export default defi

@@ -1,10 +1,8 @@
 "use client"
 
-/**
- * Widget global : rendu sur TOUTES les pages quand le défi est actif.
- * Idéal pour un bouton flottant, un effet visuel, un easter egg…
- * Retournez `null` (ou supprimez ce fichier + la ligne `Widget` du manifeste) si inutile.
- */
+/** Widget global du défi 4 : Mnémo, rendu sur toutes les pages quand le défi est actif. */
+import { MnemoWidget } from "./components/widget"
+
 export default function Widget() {
-  return null
+  return <MnemoWidget />
 }
