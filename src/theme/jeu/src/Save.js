@@ -6,7 +6,16 @@ const CLE = "bip-musee-des-etoiles:v1"
 const DEFAUT = {
   jetons: 100,
   meilleursScores: {},
-  reglages: { volume: 0.7, sensibilite: 1, qualite: null, muet: false },
+  reglages: {
+    volume: 0.7,
+    muet: false,
+    sensibilite: 1,
+    inverserY: false,
+    champVision: 70,
+    qualite: null, // null = automatique
+    afficherFps: false,
+    guideBavard: true,
+  },
 }
 
 function lire() {

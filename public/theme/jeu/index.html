@@ -5,9 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#1a1033" />
     <title>Bip et le Musée des Étoiles</title>
-    <script type="module" crossorigin src="./app/index-CtDs_MMC.js"></script>
-    <link rel="modulepreload" crossorigin href="./app/three-Do_zJqY3.js">
-    <link rel="stylesheet" crossorigin href="./app/index-DDU-Lj9h.css">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E🤖%3C/text%3E%3C/svg%3E" />
+    <script type="module" crossorigin src="./app/index-Fgm4nWE-.js"></script>
+    <link rel="modulepreload" crossorigin href="./app/three-D6mBnu1w.js">
+    <link rel="stylesheet" crossorigin href="./app/index-ggIUXN6i.css">
   </head>
   <body>
     <canvas id="jeu" aria-label="Jeu 3D : Bip et le Musée des Étoiles"></canvas>
@@ -29,7 +30,7 @@
         <h1>Bip <span>et le</span> Musée des Étoiles</h1>
         <p class="titre-texte">Explore le musée flottant, tente ta chance au casino et garde un œil sur la station depuis la salle de surveillance.</p>
         <button id="bouton-jouer" class="bouton-principal" type="button">Jouer</button>
-        <p class="aide-controles" data-pc>ZQSD / flèches pour bouger · souris pour la caméra · E pour interagir</p>
+        <p class="aide-controles" data-pc>ZQSD / flèches pour bouger · souris pour regarder · E pour parler à Bip · Échap pour les réglages</p>
         <p class="aide-controles" data-mobile>Joystick à gauche · glisse à droite pour la caméra</p>
       </div>
     </section>
@@ -40,19 +41,92 @@
       <div class="hud-stats">
         <div class="hud-pastille" title="Jetons"><span class="jeton" aria-hidden="true"></span><span id="hud-jetons">100</span></div>
         <div class="hud-pastille" title="Score"><span aria-hidden="true">★</span><span id="hud-score">0</span></div>
+        <div class="hud-pastille" id="hud-fps" title="Images par seconde" hidden>-- ips</div>
+        <button id="bouton-pause" class="hud-bouton" type="button" aria-label="Pause et réglages">❚❚</button>
       </div>
     </div>
 
     <!-- Bulle d'interaction (positionnée au-dessus de l'objet) -->
     <div id="bulle-interaction" hidden><kbd>E</kbd><span>Interagir</span></div>
 
-    <!-- Panneau d'information d'un objet du musée -->
-    <aside id="panneau-info" hidden role="dialog" aria-labelledby="info-titre">
-      <p class="info-categorie" id="info-categorie">Pièce de collection</p>
-      <h2 id="info-titre">Titre</h2>
-      <p id="info-texte">Description</p>
-      <button id="info-fermer" class="bouton-secondaire" type="button">Fermer <kbd data-pc>E</kbd></button>
-    </aside>
+    <!-- Bulle de remarque au-dessus de Bip -->
+    <div id="bulle-bip" hidden></div>
+
+    <!-- Dialogue avec Bip -->
+    <section id="dialogue" hidden aria-live="polite">
+      <div class="dialogue-avatar" aria-hidden="true"><span></span><span></span></div>
+      <div class="dialogue-corps">
+        <p class="dialogue-nom">Bip</p>
+        <p id="dialogue-texte"></p>
+      </div>
+      <span class="dialogue-suite" aria-hidden="true"><kbd data-pc>E</kbd><span data-mobile>Touche</span> ▸</span>
+    </section>
+
+    <!-- Menu pause et réglages -->
+    <section id="menu-pause" class="ecran" aria-labelledby="pause-titre">
+      <div class="pause-carte" role="dialog">
+        <div class="pause-entete">
+          <h2 id="pause-titre">Pause</h2>
+          <button id="pause-reprendre" class="bouton-principal petit" type="button">Reprendre</button>
+        </div>
+        <form id="reglages" class="reglages" onsubmit="return false">
+          <fieldset>
+            <legend>Contrôles</legend>
+            <label class="reglage">
+              <span>Sensibilité de la caméra</span>
+              <input type="range" name="sensibilite" min="0.2" max="3" step="0.05" />
+              <output data-pour="sensibilite"></output>
+            </label>
+            <label class="reglage interrupteur">
+              <span>Inverser l'axe vertical</span>
+              <input type="checkbox" name="inverserY" />
+            </label>
+            <label class="reglage">
+              <span>Champ de vision</span>
+              <input type="range" name="champVision" min="50" max="100" step="1" />
+              <output data-pour="champVision"></output>
+            </label>
+          </fieldset>
+          <fieldset>
+            <legend>Image</legend>
+            <label class="reglage">
+              <span>Qualité graphique</span>
+              <select name="qualite">
+                <option value="auto">Automatique</option>
+                <option value="basse">Basse</option>
+                <option value="moyenne">Moyenne</option>
+                <option value="haute">Haute</option>
+              </select>
+            </label>
+            <label class="reglage interrupteur">
+              <span>Afficher les images par seconde</span>
+              <input type="checkbox" name="afficherFps" />
+            </label>
+          </fieldset>
+          <fieldset>
+            <legend>Son et guide</legend>
+            <label class="reglage">
+              <span>Volume</span>
+              <input type="range" name="volume" min="0" max="1" step="0.05" />
+              <output data-pour="volume"></output>
+            </label>
+            <label class="reglage interrupteur">
+              <span>Couper le son</span>
+              <input type="checkbox" name="muet" />
+            </label>
+            <label class="reglage interrupteur">
+              <span>Commentaires spontanés de Bip</span>
+              <input type="checkbox" name="guideBavard" />
+            </label>
+          </fieldset>
+        </form>
+        <div class="pause-pied">
+          <button id="reglages-defaut" class="bouton-secondaire" type="button">Réglages par défaut</button>
+          <p class="aide-controles" data-pc>ZQSD / flèches · souris · E parler · clic tirer · Échap pause</p>
+          <p class="aide-controles" data-mobile>Joystick à gauche · glisser pour regarder · bouton E pour parler</p>
+        </div>
+      </div>
+    </section>
 
     <!-- Message temporaire -->
     <div id="toast" hidden></div>

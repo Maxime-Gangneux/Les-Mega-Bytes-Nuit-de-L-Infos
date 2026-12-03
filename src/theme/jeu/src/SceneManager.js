@@ -49,6 +49,8 @@ export class SceneManager {
     ctx.ui.afficherBoutonTirer(salle.tireur)
     ctx.ui.fermerInfo()
 
+    ctx.surNouvelleSalle?.(salle, point)
+
     // Compile les shaders maintenant pour éviter une saccade à la première image
     await ctx.renderer.compileAsync(ctx.scene, ctx.camera)
     surProgression?.(1)
