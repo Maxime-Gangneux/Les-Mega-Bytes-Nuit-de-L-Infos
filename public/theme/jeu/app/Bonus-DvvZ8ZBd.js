@@ -1,0 +1,2 @@
+/* eslint-disable */
+import{a as e}from"./elements-CNkwYT_G.js";import{t}from"./salle-provisoire-BW9CVIPf.js";var n=class extends e{static modeles=[];constructor(e){super(e),this.nom=`Salle bonus`}async construire(){t(this,{couleur:`#9dff7a`,sol:`#2f5a3a`,ciel:{haut:`#0f2a2a`,horizon:`#2f7a6a`,nebuleuseA:`#9dff7a`},message:`Salle bonus : ouverture à l'étape 4`,retour:`retourBonus`})}};export{n as default};

@@ -2,10 +2,10 @@ import * as THREE from "three"
 
 /**
  * Écran du visage du robot : deux yeux lumineux dessinés dans un canvas, qui clignent
- * et changent d'expression. Réutilisable sur le futur modèle GLB (mesh « Ecran »).
+ * et changent d'expression. Appliqué sur le mesh « Ecran » du modèle GLB.
  */
 export class FaceScreen {
-  constructor({ couleur = "#7be0ff", largeur = 256, hauteur = 160 } = {}) {
+  constructor({ couleur = "#7be0ff", largeur = 256, hauteur = 160, flipY = true } = {}) {
     this.canvas = document.createElement("canvas")
     this.canvas.width = largeur
     this.canvas.height = hauteur
@@ -13,11 +13,23 @@ export class FaceScreen {
     this.couleur = couleur
     this.texture = new THREE.CanvasTexture(this.canvas)
     this.texture.colorSpace = THREE.SRGBColorSpace
+    this.texture.flipY = flipY // false pour les UV d'un modèle glTF
     this.expression = "normal"
     this.ouverture = 1
     this.prochainClignement = 1.5 + Math.random() * 2
     this.tempsClignement = -1
     this.regardX = 0
+    this.parle = false
+    this.bouche = 0
+    this.tempsParole = 0
+    this.dessiner()
+  }
+
+  /** Active l'animation de bouche (quand Bip parle). */
+  parler(actif) {
+    if (this.parle === actif) return
+    this.parle = actif
+    if (!actif) this.bouche = 0
     this.dessiner()
   }
 
@@ -42,9 +54,19 @@ export class FaceScreen {
       if (t >= 1) this.tempsClignement = -1
     }
     const regard = THREE.MathUtils.clamp(regardX, -1, 1)
-    if (Math.abs(ouverture - this.ouverture) > 0.04 || Math.abs(regard - this.regardX) > 0.03) {
+    let bouche = 0
+    if (this.parle) {
+      this.tempsParole += dt
+      bouche = Math.abs(Math.sin(this.tempsParole * 14) * Math.sin(this.tempsParole * 5.3))
+    }
+    if (
+      Math.abs(ouverture - this.ouverture) > 0.04 ||
+      Math.abs(regard - this.regardX) > 0.03 ||
+      Math.abs(bouche - this.bouche) > 0.08
+    ) {
       this.ouverture = ouverture
       this.regardX = regard
+      this.bouche = bouche
       this.dessiner()
     }
   }
@@ -62,8 +84,8 @@ export class FaceScreen {
     const decalage = this.regardX * w * 0.06
     const ecart = w * 0.19
     const largeurOeil = w * 0.15
-    const hauteurOeil = h * 0.42 * Math.max(0.08, this.ouverture)
-    const cy = h * 0.5
+    const hauteurOeil = h * (this.parle ? 0.34 : 0.42) * Math.max(0.08, this.ouverture)
+    const cy = h * (this.parle ? 0.42 : 0.5)
 
     for (const cote of [-1, 1]) {
       const cx = w / 2 + cote * ecart + decalage
@@ -83,6 +105,14 @@ export class FaceScreen {
         ctx.roundRect(cx - lw / 2, cy - lh / 2, lw, lh, Math.min(lw, lh) / 2)
         ctx.fill()
       }
+    }
+    if (this.parle) {
+      // Petite bouche qui s'ouvre et se ferme
+      const lb = w * 0.16
+      const hb = h * (0.04 + this.bouche * 0.14)
+      ctx.beginPath()
+      ctx.roundRect(w / 2 - lb / 2 + decalage, h * 0.74 - hb / 2, lb, hb, hb / 2)
+      ctx.fill()
     }
     ctx.shadowBlur = 0
     this.texture.needsUpdate = true

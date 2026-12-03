@@ -1,77 +1,62 @@
 import * as THREE from "three"
 
-const DISTANCE = 5.2
-const HAUTEUR_CIBLE = 1.15
-const TANGAGE_MIN = -0.15
-const TANGAGE_MAX = 1.15
+const HAUTEUR_YEUX = 1.6
+const TANGAGE_MAX = 1.35
 
 /**
- * Caméra à la troisième personne : orbite autour du robot, suit en douceur
- * et se rapproche quand un mur se trouve entre elle et le joueur.
+ * Caméra à la première personne : le regard du visiteur.
+ * `lacet` = angle horizontal, `tangage` = regard vers le bas (positif) ou le haut (négatif).
  */
 export class CameraRig {
   /** @param {THREE.PerspectiveCamera} camera */
   constructor(camera) {
     this.camera = camera
+    this.camera.rotation.order = "YXZ"
     this.lacet = 0
-    this.tangage = 0.38
-    this.distance = DISTANCE
-    this.cible = new THREE.Vector3()
-    this.raycaster = new THREE.Raycaster()
-    this.direction = new THREE.Vector3()
-    this.voulue = new THREE.Vector3()
+    this.tangage = 0.08
+    this.phasePas = 0
+    this.balancement = 0
+    /** Appelée à chaque pas (pour le son de pas). */
+    this.surPas = null
   }
 
   tourner(dx, dy) {
     this.lacet -= dx
-    this.tangage = THREE.MathUtils.clamp(this.tangage + dy, TANGAGE_MIN, TANGAGE_MAX)
+    this.tangage = THREE.MathUtils.clamp(this.tangage + dy, -TANGAGE_MAX, TANGAGE_MAX)
   }
 
-  /** Place la caméra immédiatement derrière le joueur (après un changement de salle). */
-  recaler(position, orientation, bloqueurs = []) {
+  /** Oriente le regard selon l'orientation d'arrivée (le visiteur regarde vers +Z local tourné de `orientation`). */
+  recaler(position, orientation) {
     this.lacet = orientation + Math.PI
-    this.tangage = 0.38
-    this.cible.copy(position).y += HAUTEUR_CIBLE
-    this.distance = this.#distanceLibre(bloqueurs)
-    this.#calculer(this.distance)
-    this.camera.position.copy(this.voulue)
-    this.camera.lookAt(this.cible)
+    this.tangage = 0.08
+    this.balancement = 0
+    this.#appliquer(position)
   }
 
   /**
    * @param {number} dt
-   * @param {THREE.Vector3} positionJoueur
-   * @param {THREE.Object3D[]} bloqueurs murs que la caméra ne doit pas traverser
+   * @param {THREE.Vector3} position position du visiteur (au sol)
+   * @param {unknown} _bloqueurs inutilisé en première personne (compatibilité)
+   * @param {number} [allure] 0..1, vitesse de marche pour le balancement
    */
-  update(dt, positionJoueur, bloqueurs) {
-    const k = 1 - Math.exp(-10 * dt)
-    this.cible.x += (positionJoueur.x - this.cible.x) * k
-    this.cible.z += (positionJoueur.z - this.cible.z) * k
-    this.cible.y += (positionJoueur.y + HAUTEUR_CIBLE - this.cible.y) * k
-
-    const libre = this.#distanceLibre(bloqueurs)
-    // On se rapproche vite, on s'éloigne doucement
-    const vitesse = libre < this.distance ? 25 : 4
-    this.distance += (libre - this.distance) * (1 - Math.exp(-vitesse * dt))
-
-    this.#calculer(this.distance)
-    this.camera.position.lerp(this.voulue, 1 - Math.exp(-18 * dt))
-    this.camera.lookAt(this.cible)
+  update(dt, position, _bloqueurs, allure = 0) {
+    if (allure > 0.1) {
+      const avant = Math.sin(this.phasePas)
+      this.phasePas += dt * (6 + allure * 5)
+      if (avant < 0 && Math.sin(this.phasePas) >= 0) this.surPas?.()
+    }
+    const cible = allure > 0.1 ? 1 : 0
+    this.balancement += (cible - this.balancement) * (1 - Math.exp(-8 * dt))
+    this.#appliquer(position)
   }
 
-  /** Distance jusqu'au premier mur derrière le joueur (ou distance normale). */
-  #distanceLibre(bloqueurs) {
-    this.#calculer(1)
-    if (!bloqueurs.length) return DISTANCE
-    this.raycaster.set(this.cible, this.direction)
-    this.raycaster.far = DISTANCE + 0.3
-    const touche = this.raycaster.intersectObjects(bloqueurs, false)[0]
-    return touche ? Math.max(0.8, touche.distance - 0.3) : DISTANCE
-  }
-
-  #calculer(distance) {
-    const cosT = Math.cos(this.tangage)
-    this.direction.set(Math.sin(this.lacet) * cosT, Math.sin(this.tangage), Math.cos(this.lacet) * cosT).normalize()
-    this.voulue.copy(this.cible).addScaledVector(this.direction, distance)
+  #appliquer(position) {
+    const b = this.balancement
+    this.camera.position.set(
+      position.x + Math.cos(this.lacet) * Math.sin(this.phasePas * 0.5) * 0.03 * b,
+      position.y + HAUTEUR_YEUX + Math.abs(Math.sin(this.phasePas)) * 0.045 * b,
+      position.z - Math.sin(this.lacet) * Math.sin(this.phasePas * 0.5) * 0.03 * b,
+    )
+    this.camera.rotation.set(-this.tangage, this.lacet, 0)
   }
 }

@@ -2,7 +2,7 @@ import * as THREE from "three"
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
 
 import { creerConeLumiere, creerPortail, textureParquet } from "./elements.js"
-import { exposerProvisoire } from "./museum-pieces.js"
+import { exposer, MODELES_PIECES } from "./museum-pieces.js"
 import { Room } from "./Room.js"
 
 const LARGEUR = 30
@@ -16,13 +16,15 @@ const RAYON_ANNEAU = 5.5
 const PIECES = [
   {
     id: "statue",
+    remarque: "Oh, les galets ! Chut… pas un bruit, sinon tout tombe.",
     titre: "Équilibre",
     categorie: "Sculpture abstraite",
     texte:
-      "Sculptée en apesanteur par un robot artiste, cette boucle infinie ne touche jamais tout à fait son socle. Personne ne sait vraiment où elle commence.",
+      "Cinq galets de marbre tiennent en équilibre depuis des siècles, sans colle ni magie. Le robot sculpteur qui les a posés n'a jamais osé éternuer depuis.",
   },
   {
     id: "planete",
+    remarque: "Une planète entière sur un socle ! Viens voir de plus près.",
     titre: "Planète Doucéane",
     categorie: "Corps céleste miniature",
     texte:
@@ -30,6 +32,7 @@ const PIECES = [
   },
   {
     id: "vieux-robot",
+    remarque: "C'est mon arrière-arrière-grand-robot ! Approche, je te le présente.",
     titre: "Rouillé, modèle 1",
     categorie: "Archives robotiques",
     texte:
@@ -37,6 +40,7 @@ const PIECES = [
   },
   {
     id: "cristal",
+    remarque: "Tu entends ? Le cristal chante. Approche-toi !",
     titre: "Cristal d'aurore",
     categorie: "Minéral stellaire",
     texte:
@@ -44,6 +48,7 @@ const PIECES = [
   },
   {
     id: "fusee",
+    remarque: "La Pionnière ! Elle ronronne encore. Viens, je te raconte.",
     titre: "La Pionnière",
     categorie: "Histoire de l'exploration",
     texte:
@@ -51,6 +56,7 @@ const PIECES = [
   },
   {
     id: "tableau",
+    remarque: "Mon tableau préféré ! Regarde toutes ces étoiles.",
     titre: "La Nuit des Circuits",
     categorie: "Peinture numérique",
     texte:
@@ -58,12 +64,31 @@ const PIECES = [
   },
 ]
 
+/** Mobilier Kenney Furniture Kit (CC0). */
+const MOBILIER = {
+  banc: "models/kenney/loungeDesignSofa.glb",
+  plante: "models/kenney/pottedPlant.glb",
+  petitePlante: "models/kenney/plantSmall1.glb",
+  lampe: "models/kenney/lampRoundFloor.glb",
+}
+
 export default class Museum extends Room {
-  static modeles = []
+  static modeles = [...MODELES_PIECES, ...Object.values(MOBILIER)]
 
   constructor(ctx) {
     super(ctx)
     this.nom = "Musée des Étoiles"
+    this.accueil = [
+      "Bip bip ! Bienvenue au Musée des Étoiles ! Moi, c'est Bip, ton guide.",
+      "Je vais te suivre partout. Approche-toi d'un objet et appuie sur E : je te raconterai son histoire.",
+      "Et ces portails lumineux mènent au Casino, au Laser Game et à la salle bonus. On commence par où ?",
+    ]
+    this.retour = "Ah, on est de retour au musée ! Il nous reste des choses à voir ?"
+    this.astuces = [
+      "Il y a six trésors dans ce musée. Tu les as tous vus ?",
+      "Le portail rouge, c'est le casino. Le bleu, le laser game. Le vert… surprise !",
+      "Si tu veux changer la sensibilité de la caméra, appuie sur Échap.",
+    ]
     this.apparitions = {
       depart: { position: new THREE.Vector3(0, 0, 8), orientation: Math.PI },
       retourCasino: { position: new THREE.Vector3(-10.8, 0, 0), orientation: Math.PI / 2 },
@@ -81,7 +106,39 @@ export default class Museum extends Room {
     this.#colonnes()
     this.#centre()
     this.#socles()
+    this.#mobilier()
     this.#portails()
+  }
+
+  /** Bancs, plantes et lampes le long des murs. */
+  #mobilier() {
+    const lx = LARGEUR / 2 - EPAISSEUR / 2
+    const lz = PROFONDEUR / 2 - EPAISSEUR / 2
+    const poser = (chemin, x, z, rotation, echelle, collision) => {
+      const o = this.ctx.loader.instance(chemin)
+      o.scale.setScalar(echelle)
+      o.position.set(x, 0, z)
+      o.rotation.y = rotation
+      this.ajouter(o)
+      if (collision) this.ajouterObstacle(x, z, collision[0], collision[1])
+      return o
+    }
+    // Canapés face au centre, le long des murs latéraux
+    for (const z of [-5.5, 5]) {
+      poser(MOBILIER.banc, -lx + 0.75, z, Math.PI / 2, 2.4, [1.1, 2.8])
+      poser(MOBILIER.banc, lx - 0.75, z, -Math.PI / 2, 2.4, [1.1, 2.8])
+    }
+    // Grandes plantes dans les coins et de chaque côté des portails
+    const plantes = [
+      [-lx + 0.7, -lz + 0.7], [lx - 0.7, -lz + 0.7], [-lx + 0.7, lz - 0.7], [lx - 0.7, lz - 0.7],
+      [-lx + 0.6, -2.4], [-lx + 0.6, 2.4], [lx - 0.6, -2.4], [lx - 0.6, 2.4],
+      [-2.5, -lz + 0.6], [2.5, -lz + 0.6],
+    ]
+    plantes.forEach(([x, z], i) => poser(MOBILIER.plante, x, z, i * 1.3, 2.8, [0.8, 0.8]))
+    // Lampes près du mur d'entrée
+    for (const x of [-9, 9]) poser(MOBILIER.lampe, x, lz - 0.6, 0, 2.4, [0.5, 0.5])
+    // Petites plantes au pied des colonnes de l'entrée
+    for (const x of [-4.5, 4.5]) poser(MOBILIER.petitePlante, x + (x > 0 ? 0.75 : -0.75), 8.5, 0, 3, null)
   }
 
   #sol() {
@@ -267,8 +324,8 @@ export default class Museum extends Room {
       this.ajouter(socle)
       this.ajouterObstacle(x, z, 1.5, 1.5)
 
-      // Objet exposé (provisoire, remplacé ensuite par un modèle GLB)
-      const { objet, animer } = exposerProvisoire(piece.id)
+      // Objet exposé (modèle GLB)
+      const { objet, animer } = exposer(piece.id, this.ctx.loader)
       objet.position.set(x, 1.2, z)
       objet.lookAt(CENTRE_ANNEAU.x, 1.2, CENTRE_ANNEAU.z)
       objet.rotateY(Math.PI)
@@ -290,7 +347,9 @@ export default class Museum extends Room {
         position: new THREE.Vector3(x, 0, z),
         rayon: 2.1,
         hauteur: 2.9,
-        texte: "Observer",
+        texte: "Demander à Bip",
+        nom: piece.titre,
+        remarque: piece.remarque,
         action: () => {
           this.ctx.ui.ouvrirInfo(piece)
           this.ctx.reagir?.("content")
@@ -314,7 +373,7 @@ export default class Museum extends Room {
       this.ajouter(objet)
       this.animations.push(animer)
       const devant = new THREE.Vector3(Math.sin(p.rot), 0, Math.cos(p.rot)).multiplyScalar(0.5)
-      this.portails.push({ position: new THREE.Vector3(p.x, 0, p.z).add(devant), rayon: 1.1, vers: p.vers })
+      this.portails.push({ position: new THREE.Vector3(p.x, 0, p.z).add(devant), rayon: 1.1, vers: p.vers, nom: p.texte })
     }
   }
 }

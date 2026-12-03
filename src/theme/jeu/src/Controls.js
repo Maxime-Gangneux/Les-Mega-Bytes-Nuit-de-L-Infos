@@ -20,10 +20,11 @@ export class Controls {
     this.mobile = mobile
     this.actif = false
     this.sensibilite = 1
+    this.inverserY = false
     this.touches = new Set()
     this.joystick = { x: 0, y: 0 }
     this.regard = { x: 0, y: 0 }
-    this.ecouteurs = { interagir: new Set(), tirer: new Set(), echap: new Set() }
+    this.ecouteurs = { interagir: new Set(), tirer: new Set(), echap: new Set(), verrouPerdu: new Set() }
 
     this.#clavier()
     if (mobile) this.#tactile()
@@ -49,7 +50,7 @@ export class Controls {
 
   /** Rotation de caméra accumulée depuis le dernier appel (en radians). */
   consommerRegard() {
-    const r = { x: this.regard.x * this.sensibilite, y: this.regard.y * this.sensibilite }
+    const r = { x: this.regard.x * this.sensibilite, y: this.regard.y * this.sensibilite * (this.inverserY ? -1 : 1) }
     this.regard.x = 0
     this.regard.y = 0
     return r
@@ -61,8 +62,12 @@ export class Controls {
   }
 
   #emettre(evenement) {
-    if (!this.actif && evenement !== "echap") return
+    if (!this.actif && evenement !== "echap" && evenement !== "verrouPerdu") return
     for (const fn of this.ecouteurs[evenement]) fn()
+  }
+
+  libererSouris() {
+    if (document.pointerLockElement === this.canvas) document.exitPointerLock()
   }
 
   verrouillerSouris() {
@@ -91,6 +96,10 @@ export class Controls {
   }
 
   #souris() {
+    // Échap en plein jeu : le navigateur libère la souris sans transmettre la touche
+    document.addEventListener("pointerlockchange", () => {
+      if (!document.pointerLockElement && this.actif) this.#emettre("verrouPerdu")
+    })
     let glisser = false
     this.canvas.addEventListener("mousedown", (e) => {
       if (!this.actif) return

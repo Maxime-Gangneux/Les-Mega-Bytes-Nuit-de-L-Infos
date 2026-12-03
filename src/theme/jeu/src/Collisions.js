@@ -55,3 +55,35 @@ export function resoudreCollisions(position, rayon, boites) {
     }
   }
 }
+
+/**
+ * Part libre d'un segment sur le plan XZ (0 à 1) avant de toucher la première boîte.
+ * @param {{x:number,z:number}} depart
+ * @param {{x:number,z:number}} arrivee
+ * @param {THREE.Box3[]} boites
+ */
+export function fractionLibre(depart, arrivee, boites) {
+  const dx = arrivee.x - depart.x
+  const dz = arrivee.z - depart.z
+  let tMin = 1
+  for (const b of boites) {
+    let t0 = 0
+    let t1 = 1
+    for (const [p, d, min, max] of [
+      [depart.x, dx, b.min.x, b.max.x],
+      [depart.z, dz, b.min.z, b.max.z],
+    ]) {
+      if (Math.abs(d) < 1e-9) {
+        if (p < min || p > max) t0 = 2
+        continue
+      }
+      let a = (min - p) / d
+      let c = (max - p) / d
+      if (a > c) [a, c] = [c, a]
+      t0 = Math.max(t0, a)
+      t1 = Math.min(t1, c)
+    }
+    if (t0 <= t1 && t0 < tMin) tMin = t0
+  }
+  return tMin
+}

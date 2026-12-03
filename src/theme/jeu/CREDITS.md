@@ -4,7 +4,11 @@
 |---|---|---|
 | Moteur 3D | [three.js](https://threejs.org) | MIT |
 | Outil de build | [Vite](https://vite.dev) | MIT |
-| Robot joueur, objets du musée, décors | Provisoires, générés en code (à remplacer par des modèles GLB) | — |
+| Robot Bip (modèle + animations) | Modélisé dans Blender pour le projet (`blender/bip.blend`) | Projet |
+| Objets du musée : statue, planète, vieux robot, cristal, tableau | Modélisés dans Blender pour le projet (`blender/musee-objets.blend`) | Projet |
+| Fusée du musée | Pièces `rocket_*` du [Space Kit](https://kenney.nl/assets/space-kit) de Kenney, assemblées dans Blender | CC0 |
+| Canapés, plantes, lampes (`models/kenney/`) | [Furniture Kit](https://kenney.nl/assets/furniture-kit) de Kenney | CC0 |
+| Architecture, ciel, portails, effets | Générés en code | Projet |
 | Casino : machines à sous, mobilier, billets, personnages animés (`public/theme/jeu/assets/models/casino/`) | Pack « Casino_Free.blend », exporté avec `outils/export-casino.py` — source à compléter | **à vérifier** |
 
 Chaque nouvel asset (Kenney, Quaternius, Poly Haven, Poly Pizza, Sketchfab…) doit être ajouté ici avec sa source et sa licence.
