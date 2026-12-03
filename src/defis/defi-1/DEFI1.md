@@ -599,7 +599,7 @@ npm run build
 - [ ] Aléa, jetons, stockage et cotes
 - [x] Black Hole Crash : logique, 3D, coach (dossier `jeu1_black_hole/`)
 - [ ] Simulation de population : logique, 3D, explication
-- [ ] Course de l'IA : logique, 3D, adaptation
+- [x] Course de l'IA : logique, 3D, adaptation
 - [ ] Page de démonstration `/defis/defi-1`
 - [ ] Livraison à l'équipe musée (qui intègre)
 - [ ] Passe accessibilité et mobile
@@ -614,3 +614,7 @@ npm run build
 - 03/12 : trois jeux proposés (Black Hole Crash, Simulation de population, Course de l'IA), tous en 3D.
 - 03/12 : le comportement intelligent est un algorithme local, sans modèle externe ; commentaire par LLM à trancher.
 - 03/12 : Black Hole Crash vit entièrement dans `src/defis/defi-1/jeu1_black_hole/` (types, jetons et historique locaux, mêmes clés `ndi:defi-1:*`). 3D sans dépendance (projection en perspective sur canvas 2D), sons générés par Web Audio : aucun asset externe. Seul `page.tsx` a reçu 2 lignes pour afficher le jeu.
+- 03/12 : jeu 3 (Course de l'IA) entièrement dans `jeu3_course_ia/` (types, aléa, jetons, cotes compris) et assets dans `public/defi-1/jeu3-course-ia/` ; voir `jeu3_course_ia/NOTES.md`.
+- 03/12 : bibliothèque 3D : `three` + `@react-three/fiber` (accord d'équipe confirmé par le développeur du jeu 3) ; assets CC0 uniquement.
+- 03/12 : solde partagé : `localStorage["ndi:defi-1:jetons"]` (entier, 1000 par défaut), événement `ndi:defi-1:change` après écriture.
+- 03/12 : à la demande du développeur du jeu 3, la Course de l'IA devient une course hippique (6 chevaux, pari sur le vainqueur, jockeys rivaux adaptatifs) ; la fiche 4.4 est remplacée par `jeu3_course_ia/NOTES.md`.

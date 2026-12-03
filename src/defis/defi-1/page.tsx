@@ -2,6 +2,8 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { TrouNoir } from "./jeu1_black_hole"
 
+import { CourseAgent } from "./jeu3_course_ia/course-agent"
+
 export default function Page() {
   return (
     <section className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-16">
@@ -15,6 +17,8 @@ export default function Page() {
       </Card>
       <div className="h-[44rem] overflow-hidden rounded-xl bg-neutral-950">
         <TrouNoir />
+      <div className="h-[56rem] max-h-[90dvh] overflow-hidden rounded-xl">
+        <CourseAgent />
       </div>
     </section>
   )
