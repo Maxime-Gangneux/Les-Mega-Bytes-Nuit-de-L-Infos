@@ -1,0 +1,124 @@
+IDÉES DE JEUX — DÉFI 1 (CGI, casino)
+=====================================
+
+Statut : brouillon à valider (voir DEFI1.md section 4).
+
+Décisions prises
+----------------
+- Les 3 jeux sont en 3D.
+- Nous livrons seulement la fonctionnalité et ses assets (jeux jouables,
+  composants autonomes). Le musée 3D est développé par l'équipe musée, qui
+  intègre nos jeux : aucun décor de musée de notre côté.
+- Le « comportement intelligent » est un algorithme, pas un modèle d'IA
+  externe (voir « Point d'attention » en fin de fichier).
+- Jetons fictifs uniquement, solde partagé entre les jeux, jamais négatif.
+
+Principe commun
+---------------
+Le visiteur observe une entité qui évolue (IA, population, trou noir), mise
+des jetons sur son évolution, puis gagne ou perd selon le résultat.
+Le résultat est calculé dans la logique (lib/) AVANT l'animation 3D, qui ne
+fait que l'illustrer. Les probabilités affichées sont les vraies.
+
+
+JEU 1 — COURSE DE L'IA (nom provisoire)
+---------------------------------------
+Image : une course de chevaux, mais le « cheval » est un agent autonome
+qui se déplace dans un espace 3D.
+
+- Objectif : deviner la destination finale de l'agent.
+- Déroulement :
+  1. L'espace contient plusieurs destinations possibles (ex. 4 à 6 balises).
+  2. Chaque destination affiche une cote (plus elle est improbable, plus le
+     gain est élevé).
+  3. Le joueur mise sur une destination.
+  4. L'agent se met en mouvement ; sa trajectoire est visible en direct.
+  5. Il arrive quelque part : gain = mise x cote si le joueur a vu juste.
+- Algorithme : agent qui se déplace avec une part d'aléa (marche
+  pondérée / attraction vers des points / évitement d'obstacles). Les cotes
+  sont calculées en simulant l'agent un grand nombre de fois à l'avance.
+- Parti pris : l'agent change d'avis en route, donc le joueur peut regretter
+  sa mise (tension).
+- À décider : mise unique avant départ, ou possibilité de miser en cours de
+  route avec cotes mises à jour en direct.
+
+
+JEU 2 — SIMULATION DE POPULATION (nom provisoire)
+-------------------------------------------------
+Image : un petit écosystème sous cloche, qu'on observe évoluer.
+
+- Objectif : prédire l'évolution d'une micro-population.
+- Déroulement :
+  1. Une micro-population est fournie (ex. 30 individus) avec des paramètres
+     visibles : taux de natalité, ressources, prédateurs, maladie...
+  2. Le joueur parie sur un résultat à une échéance donnée : la population
+     dépasse un seuil, s'éteint, se stabilise... (pari sur une tranche).
+  3. La simulation tourne en accéléré dans une scène 3D (individus,
+     ressources).
+  4. Résultat comparé au pari ; gain selon la difficulté du pari.
+- Algorithme : simulation à règles simples (reproduction, mort, ressources,
+  hasard) tirée au sort avant l'animation.
+- Valeur pour le visiteur : apprendre l'effet des paramètres (pédagogique :
+  le joueur peut modifier un paramètre avant de parier et voir l'impact
+  sur les cotes).
+- À décider : le joueur peut-il changer un paramètre pendant la partie ?
+
+
+JEU 3 — BLACK HOLE CRASH
+------------------------
+Image : un jeu de type « crash » (le multiplicateur monte jusqu'à la
+rupture), habillé en trou noir.
+
+- Objectif : encaisser au bon moment, avant l'effondrement.
+- Déroulement :
+  1. Le joueur mise, puis un trou noir absorbe de la matière.
+  2. Plus il absorbe, plus son énergie et le multiplicateur grimpent.
+  3. Il devient de plus en plus instable (signes visibles : vibrations,
+     lumière, déformation).
+  4. À un instant imprévisible, il s'effondre : mise perdue si le joueur
+     n'a pas encaissé.
+  5. Bouton « Encaisser » : gain = mise x multiplicateur du moment.
+- Algorithme : instant d'effondrement tiré dans la logique avant la partie,
+  selon une loi de probabilité connue (le risque augmente avec le
+  multiplicateur). La loi est affichée dans les règles.
+- Bonus possibles : encaissement automatique à un seuil choisi par le
+  joueur ; historique des dernières parties.
+
+
+COMMUN AUX 3 JEUX
+-----------------
+- Composant client autonome, sans prop obligatoire, remplit son conteneur.
+- Accessibilité : jouable au clavier, bouton HTML pour chaque action,
+  texte équivalent annoncé (aria-live), prefers-reduced-motion respecté,
+  sons désactivés par défaut.
+- WebGL indisponible : message clair ou version 2D simplifiée.
+- Bibliothèque 3D (three / @react-three/fiber) : dépendance npm à valider
+  avec toute l'équipe et alignée sur le choix de l'équipe musée.
+
+Fiche à remplir pour chaque jeu validé
+--------------------------------------
+Nom · objectif · règles (mise, tirage, gain, perte) · probabilités et gains
+chiffrés · rôle de l'algorithme · repli · 3D · données · responsable.
+
+
+POINT D'ATTENTION
+-----------------
+L'exigence E4 de CGI demande une composante « IA intelligente ». Un simple
+algorithme à base de hasard risque d'être jugé insuffisant par le jury.
+Pistes pour rester sans modèle externe tout en le rendant crédible :
+- agent qui apprend ou s'adapte (ex. ajuste ses déplacements selon les
+  paris précédents du joueur) ;
+- cotes calculées par simulation (Monte-Carlo) et expliquées à l'écran ;
+- un adversaire qui adapte la difficulté au joueur.
+À trancher en équipe : algo seul, ou ajout d'un petit commentaire par LLM
+(avec repli obligatoire sans clé).
+
+
+QUESTIONS OUVERTES
+------------------
+1. Garde-t-on les 3 jeux, ou 2 bien finis (mieux vaut un jeu fini que trois
+   ébauches) ?
+2. Noms définitifs des jeux ?
+3. Répartition : qui fait quel jeu ?
+4. Bibliothèque 3D : à convenir avec l'équipe musée.
+5. Niveau d'« IA » retenu (voir point d'attention).
