@@ -16,7 +16,7 @@ const RAYON_ANNEAU = 5.5
 const PIECES = [
   {
     id: "statue",
-    remarque: "Oh, les galets ! Chut… pas un bruit, sinon tout tombe.",
+    remarque: "Chut… Pas un bruit près des galets, sinon tout tombe.",
     titre: "Équilibre",
     categorie: "Sculpture abstraite",
     texte:
@@ -24,7 +24,7 @@ const PIECES = [
   },
   {
     id: "planete",
-    remarque: "Une planète entière sur un socle ! Viens voir de plus près.",
+    remarque: "Une planète entière posée sur un socle ! Approche, tu vas voir.",
     titre: "Planète Doucéane",
     categorie: "Corps céleste miniature",
     texte:
@@ -32,7 +32,7 @@ const PIECES = [
   },
   {
     id: "vieux-robot",
-    remarque: "C'est mon arrière-arrière-grand-robot ! Approche, je te le présente.",
+    remarque: "Oh, c'est mon arrière-arrière-grand-robot ! Je te le présente ?",
     titre: "Rouillé, modèle 1",
     categorie: "Archives robotiques",
     texte:
@@ -40,7 +40,7 @@ const PIECES = [
   },
   {
     id: "cristal",
-    remarque: "Tu entends ? Le cristal chante. Approche-toi !",
+    remarque: "Tu entends ce petit son ? C'est le cristal qui chante.",
     titre: "Cristal d'aurore",
     categorie: "Minéral stellaire",
     texte:
@@ -48,7 +48,7 @@ const PIECES = [
   },
   {
     id: "fusee",
-    remarque: "La Pionnière ! Elle ronronne encore. Viens, je te raconte.",
+    remarque: "La Pionnière ronronne encore… Viens, j'ai une histoire à te raconter.",
     titre: "La Pionnière",
     categorie: "Histoire de l'exploration",
     texte:
@@ -56,7 +56,7 @@ const PIECES = [
   },
   {
     id: "tableau",
-    remarque: "Mon tableau préféré ! Regarde toutes ces étoiles.",
+    remarque: "Mon tableau préféré ! Regarde comme les étoiles tourbillonnent.",
     titre: "La Nuit des Circuits",
     categorie: "Peinture numérique",
     texte:
@@ -79,15 +79,15 @@ export default class Museum extends Room {
     super(ctx)
     this.nom = "Musée des Étoiles"
     this.accueil = [
-      "Bip bip ! Bienvenue au Musée des Étoiles ! Moi, c'est Bip, ton guide.",
-      "Je vais te suivre partout. Approche-toi d'un objet et appuie sur E : je te raconterai son histoire.",
-      "Et ces portails lumineux mènent au Casino, au Laser Game et à la salle bonus. On commence par où ?",
+      "Salut ! Bienvenue au Musée des Étoiles. Moi, c'est Bip, et ce soir je suis ton guide.",
+      "Je marche à côté de toi. Approche-toi d'un objet et appuie sur E : je te raconte son histoire.",
+      "Les portails lumineux mènent au casino, à la salle de surveillance et à la salle bonus. Mais d'abord, visitons !",
     ]
-    this.retour = "Ah, on est de retour au musée ! Il nous reste des choses à voir ?"
+    this.retour = "Nous revoilà au musée ! Il reste peut-être des trésors à voir."
     this.astuces = [
       "Il y a six trésors dans ce musée. Tu les as tous vus ?",
-      "Le portail rouge, c'est le casino. Le bleu, le laser game. Le vert… surprise !",
-      "Si tu veux changer la sensibilité de la caméra, appuie sur Échap.",
+      "Le portail rouge mène au casino, le bleu à la salle de surveillance. Le vert… c'est une surprise !",
+      "Si tu veux changer la sensibilité ou le son, appuie sur Échap.",
     ]
     this.apparitions = {
       depart: { position: new THREE.Vector3(0, 0, 8), orientation: Math.PI },

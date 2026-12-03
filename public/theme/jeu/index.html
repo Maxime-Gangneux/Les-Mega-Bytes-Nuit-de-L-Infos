@@ -6,9 +6,9 @@
     <meta name="theme-color" content="#1a1033" />
     <title>Bip et le Musée des Étoiles</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E🤖%3C/text%3E%3C/svg%3E" />
-    <script type="module" crossorigin src="./app/index-Fgm4nWE-.js"></script>
+    <script type="module" crossorigin src="./app/index-CrZZaD2b.js"></script>
     <link rel="modulepreload" crossorigin href="./app/three-D6mBnu1w.js">
-    <link rel="stylesheet" crossorigin href="./app/index-ggIUXN6i.css">
+    <link rel="stylesheet" crossorigin href="./app/index-4_lQrS-u.css">
   </head>
   <body>
     <canvas id="jeu" aria-label="Jeu 3D : Bip et le Musée des Étoiles"></canvas>
@@ -50,16 +50,25 @@
     <div id="bulle-interaction" hidden><kbd>E</kbd><span>Interagir</span></div>
 
     <!-- Bulle de remarque au-dessus de Bip -->
-    <div id="bulle-bip" hidden></div>
+    <div id="bulle-bip" hidden aria-live="polite">
+      <span class="bulle-bip-nom">Bip</span>
+      <p class="bulle-bip-texte"></p>
+    </div>
 
     <!-- Dialogue avec Bip -->
     <section id="dialogue" hidden aria-live="polite">
-      <div class="dialogue-avatar" aria-hidden="true"><span></span><span></span></div>
+      <div class="dialogue-avatar" aria-hidden="true"><span></span><span></span><i></i></div>
       <div class="dialogue-corps">
-        <p class="dialogue-nom">Bip</p>
+        <p class="dialogue-entete">
+          <span class="dialogue-nom">Bip</span>
+          <span class="dialogue-tag" hidden></span>
+        </p>
         <p id="dialogue-texte"></p>
+        <div class="dialogue-pied">
+          <span class="dialogue-progression" aria-hidden="true"></span>
+          <span class="dialogue-suite" aria-hidden="true"><kbd data-pc>E</kbd><span data-mobile>Touche</span> <b>Suite</b></span>
+        </div>
       </div>
-      <span class="dialogue-suite" aria-hidden="true"><kbd data-pc>E</kbd><span data-mobile>Touche</span> ▸</span>
     </section>
 
     <!-- Menu pause et réglages -->
@@ -117,6 +126,11 @@
             <label class="reglage interrupteur">
               <span>Commentaires spontanés de Bip</span>
               <input type="checkbox" name="guideBavard" />
+            </label>
+            <label class="reglage">
+              <span>Distance de Bip</span>
+              <input type="range" name="distanceBip" min="1.2" max="3.5" step="0.1" />
+              <output data-pour="distanceBip"></output>
             </label>
           </fieldset>
         </form>

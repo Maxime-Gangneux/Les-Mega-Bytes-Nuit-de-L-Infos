@@ -48,16 +48,25 @@
     <div id="bulle-interaction" hidden><kbd>E</kbd><span>Interagir</span></div>
 
     <!-- Bulle de remarque au-dessus de Bip -->
-    <div id="bulle-bip" hidden></div>
+    <div id="bulle-bip" hidden aria-live="polite">
+      <span class="bulle-bip-nom">Bip</span>
+      <p class="bulle-bip-texte"></p>
+    </div>
 
     <!-- Dialogue avec Bip -->
     <section id="dialogue" hidden aria-live="polite">
-      <div class="dialogue-avatar" aria-hidden="true"><span></span><span></span></div>
+      <div class="dialogue-avatar" aria-hidden="true"><span></span><span></span><i></i></div>
       <div class="dialogue-corps">
-        <p class="dialogue-nom">Bip</p>
+        <p class="dialogue-entete">
+          <span class="dialogue-nom">Bip</span>
+          <span class="dialogue-tag" hidden></span>
+        </p>
         <p id="dialogue-texte"></p>
+        <div class="dialogue-pied">
+          <span class="dialogue-progression" aria-hidden="true"></span>
+          <span class="dialogue-suite" aria-hidden="true"><kbd data-pc>E</kbd><span data-mobile>Touche</span> <b>Suite</b></span>
+        </div>
       </div>
-      <span class="dialogue-suite" aria-hidden="true"><kbd data-pc>E</kbd><span data-mobile>Touche</span> ▸</span>
     </section>
 
     <!-- Menu pause et réglages -->
@@ -115,6 +124,11 @@
             <label class="reglage interrupteur">
               <span>Commentaires spontanés de Bip</span>
               <input type="checkbox" name="guideBavard" />
+            </label>
+            <label class="reglage">
+              <span>Distance de Bip</span>
+              <input type="range" name="distanceBip" min="1.2" max="3.5" step="0.1" />
+              <output data-pour="distanceBip"></output>
             </label>
           </fieldset>
         </form>
