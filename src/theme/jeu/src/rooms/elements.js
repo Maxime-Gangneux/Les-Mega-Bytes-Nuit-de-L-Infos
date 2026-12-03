@@ -114,7 +114,7 @@ function materiauPortail(couleur) {
  * Portail lumineux avec panneau. Retourne l'objet 3D et sa fonction d'animation.
  * Le portail regarde vers +Z local.
  */
-export function creerPortail({ texte, couleur = "#7be0ff", lumiere = true }) {
+export function creerPortail({ texte, couleur = "#7be0ff", lumiere = true, panneau: avecPanneau = true }) {
   const groupe = new THREE.Group()
   const anneauMat = new THREE.MeshStandardMaterial({
     color: "#ffffff",
@@ -138,9 +138,12 @@ export function creerPortail({ texte, couleur = "#7be0ff", lumiere = true }) {
   socle.receiveShadow = true
   groupe.add(socle)
 
-  const panneau = creerPanneau(texte, { couleurBord: couleur, largeur: 2.6 })
-  panneau.position.set(0, 3.35, 0.05)
-  groupe.add(panneau)
+  // Sans panneau quand le décor indique déjà la destination (ex. arches du musée)
+  if (avecPanneau) {
+    const panneau = creerPanneau(texte, { couleurBord: couleur, largeur: 2.6 })
+    panneau.position.set(0, 3.35, 0.05)
+    groupe.add(panneau)
+  }
 
   if (lumiere) {
     const point = new THREE.PointLight(couleur, 6, 7, 1.6)
