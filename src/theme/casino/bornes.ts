@@ -11,6 +11,14 @@ export const BORNES = {
     titre: "Course de l'IA",
     accroche: "Devine le cheval vainqueur",
   },
+  roulette: {
+    titre: "Roulette",
+    accroche: "Jette tes jetons, lance la bille",
+  },
+  "machine-a-sous": {
+    titre: "Musée Jackpot",
+    accroche: "Tire les rouleaux, tente le jackpot",
+  },
 } as const
 
 export type BorneId = keyof typeof BORNES

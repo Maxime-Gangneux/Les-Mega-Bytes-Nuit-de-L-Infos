@@ -27,6 +27,16 @@ function regarder(x, z, cx = 0, cz = 0) {
 }
 
 /**
+ * Le « tunnel » entre la borne sud (écran vers +Z) et le joueur assis devant : rien ne doit y rester suspendu.
+ * @param {THREE.Vector3} p
+ * @param {number} x position de la borne
+ * @param {number} z position de la borne
+ */
+function dansLeChampDuJoueur(p, x, z) {
+  return Math.abs(p.x - x) < 1.15 && p.z > z - 0.1 && p.z < z + 2.4 && p.y > 0.7 && p.y < 2.7
+}
+
+/**
  * Casino Chronos : un casino spatial figé à 23:59:59, au moment exact d'un jackpot.
  * Le temps a des hoquets : tout avance un instant, puis rembobine.
  */
@@ -353,12 +363,13 @@ export default class Casino extends Room {
     this.ajouter(socle)
     this.ajouterObstacle(0, 0, 3.2, 3.2)
 
-    // Quatre machines tournées vers l'extérieur. La machine sud (angle 0) est celle du jackpot figé.
-    // Est et ouest : les deux bornes des jeux du défi 1, symétriques de part et d'autre de la colonne.
+    // Quatre bornes tournées vers l'extérieur, une par jeu du défi 1. Même modèle partout (« Slot_Machine_02 »,
+    // dont la dalle d'écran est mesurée dans bornes.js). Sud : la machine à sous, devant le jackpot figé ;
+    // est : le trou noir ; nord : la roulette ; ouest : la course.
     const machines = [
-      ["Slot_Machine_Aquarium_01", { occupant: ["jackpot", "joueur"] }],
+      ["Slot_Machine_02", { borne: "machine-a-sous" }],
       ["Slot_Machine_02", { borne: "trou-noir" }],
-      ["Slot_Machine_01", {}],
+      ["Slot_Machine_02", { borne: "roulette" }],
       ["Slot_Machine_02", { borne: "course-agent" }],
     ]
     machines.forEach(([nom, options], i) => {
@@ -621,8 +632,14 @@ export default class Casino extends Room {
         // Gerbe orientée vers l'avant (+Z) et vers le haut
         const dir = new THREE.Vector3((Math.random() - 0.5) * 1.6, 0.4 + Math.random() * 0.9, 0.6 + Math.random() * 0.9).normalize()
         const distance = 0.3 + Math.pow(Math.random(), 0.7) * 3.4
-        const position = origine.clone().addScaledVector(dir, distance)
+        let position = origine.clone().addScaledVector(dir, distance)
         position.y = Math.max(0.15, position.y - distance * distance * 0.08)
+        // La machine sud est une borne jouable : rien ne doit rester suspendu entre le joueur et l'écran.
+        for (let essai = 0; essai < 12 && dansLeChampDuJoueur(position, x, z); essai++) {
+          dir.set((Math.random() - 0.5) * 3.2, 0.5 + Math.random() * 0.9, 0.2 + Math.random() * 1.1).normalize()
+          position = origine.clone().addScaledVector(dir, 0.3 + Math.pow(Math.random(), 0.7) * 3.4)
+          position.y = Math.max(0.15, position.y - distance * distance * 0.08)
+        }
         const rotation = new THREE.Euler(Math.random() * 6.3, Math.random() * 6.3, Math.random() * 6.3)
         const spin = new THREE.Vector3().randomDirection().multiplyScalar(2 + Math.random() * 4)
         donnees.push({ position, rotation, vitesse: dir.multiplyScalar(1.2 + Math.random()), spin, graine: Math.random() * 10 })
