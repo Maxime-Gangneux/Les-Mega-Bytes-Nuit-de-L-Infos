@@ -18,7 +18,7 @@
  *  site → jeu : "discussion" { ouverte, vue } · "fil" { … } · "etat" { etat } · "reponse" { clarity } · "action" { cible }
  *               · "deconnecte"
  */
-import type { EtatCopilote } from "@/lib/dots/bus"
+import type { BipPose } from "@/components/dots/bip"
 import type { SceneElement } from "@/lib/dots/types"
 import type { Clarity, ContexteJeu } from "../server/dto"
 
@@ -37,6 +37,8 @@ export type ContexteJeuComplet = ContexteJeu & {
 export type FilJeu = {
   enCours: boolean
   sansIA: boolean
+  /** Ce que Bip sait faire, avec des exemples adaptés à la salle (accueil et aide de la discussion). */
+  capacites: { id: string; titre: string; detail: string; exemple: string }[]
   messages: (
     | { id: number; role: "user"; texte: string }
     | {
@@ -49,7 +51,8 @@ export type FilJeu = {
         sources: string[]
         limites?: string
         notice?: string
-        actions: string[]
+        /** Même index que reply.actions ; null = action sans bouton. */
+        actions: ({ libelle: string; genre: "teleport" | "guide" | "page" | "montrer" } | null)[]
         suggestions: string[]
         meta?: string
       }
@@ -70,8 +73,8 @@ export type MessageDuJeu =
 export type MessageVersJeu =
   | { type: "discussion"; ouverte: boolean; vue: "jeu" | "site" }
   | ({ type: "fil" } & FilJeu)
-  | { type: "etat"; etat: EtatCopilote }
-  | { type: "reponse"; clarity: Clarity }
+  /** Humeur de Bip (components/humeur.ts) : le visage du robot 3D et ceux de l'interface du jeu la suivent. */
+  | { type: "humeur"; pose: BipPose }
   | { type: "action"; cible: string }
   | { type: "deconnecte" }
 

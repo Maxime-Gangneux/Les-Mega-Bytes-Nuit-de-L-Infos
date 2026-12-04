@@ -6,7 +6,7 @@ import { useDefis } from "@/lib/defis/store"
 import { emitDots } from "@/lib/dots/bus"
 import { readScene } from "@/lib/dots/scene"
 import { MAX_HISTORY, MAX_MESSAGE, type ChatReply, type Level, type StepStatus, type StreamEvent } from "../server/dto"
-import { contexteJeu, elementsJeu, envoyerAuJeu } from "./pont-jeu"
+import { contexteJeu, elementsJeu } from "./pont-jeu"
 
 export type Etape = { id: string; label: string; detail?: string; status: StepStatus }
 export type MessageVisiteur = { id: number; role: "user"; text: string }
@@ -156,7 +156,6 @@ export function useCopilote() {
       const reply = final as ChatReply | null
       if (reply) {
         emitDots("dots:evenement", { type: "copilote-reponse", defi: "defi-3", clarity: reply.clarity })
-        envoyerAuJeu({ type: "reponse", clarity: reply.clarity })
       }
     },
     [defis, isActif, level, minutes, sansIA, patch],

@@ -33,7 +33,7 @@ export class FaceScreen {
     this.dessiner()
   }
 
-  /** @param {"normal"|"content"|"surpris"|"reflechit"|"triste"} expression */
+  /** @param {"normal"|"content"|"surpris"|"reflechit"|"triste"|"ecoute"} expression (ecoute : le visiteur écrit à Bip) */
   changerExpression(expression) {
     if (this.expression === expression) return
     this.expression = expression
@@ -91,11 +91,12 @@ export class FaceScreen {
     ctx.shadowBlur = 18
 
     const reflechit = this.expression === "reflechit"
-    const decalage = reflechit ? w * 0.05 : this.regardX * w * 0.06
+    const ecoute = this.expression === "ecoute"
+    const decalage = reflechit ? w * 0.05 : ecoute ? -w * 0.04 : this.regardX * w * 0.06
     const ecart = w * 0.19
     const largeurOeil = w * 0.15
     const hauteurOeil = h * (this.parle ? 0.34 : 0.42) * Math.max(0.08, this.ouverture)
-    const cy = h * (this.parle ? 0.42 : reflechit ? 0.36 : 0.5)
+    const cy = h * (this.parle ? 0.42 : reflechit ? 0.36 : ecoute ? 0.56 : 0.5)
 
     for (const cote of [-1, 1]) {
       const cx = w / 2 + cote * ecart + decalage
@@ -113,7 +114,7 @@ export class FaceScreen {
         ctx.ellipse(cx, cy + h * 0.04, largeurOeil * 0.5, hauteurOeil * 0.32, 0, 0, Math.PI)
         ctx.fill()
       } else {
-        const facteur = this.expression === "surpris" ? 1.25 : reflechit ? 0.75 : 1
+        const facteur = this.expression === "surpris" ? 1.25 : reflechit ? 0.75 : ecoute ? 1.1 : 1
         const lw = largeurOeil * facteur
         const lh = hauteurOeil * facteur
         ctx.beginPath()

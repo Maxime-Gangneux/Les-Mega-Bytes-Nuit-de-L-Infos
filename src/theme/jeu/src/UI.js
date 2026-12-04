@@ -1,6 +1,8 @@
 /**
  * Interface HTML par-dessus le canvas : chargement, titre, HUD, bulles, dialogue de Bip, fondu.
  */
+import { VisageMini } from "./robot/VisageMini.js"
+
 const $ = (id) => document.getElementById(id)
 const VITESSE_ECRITURE = 48 // caractères par seconde
 const PAUSES = { ".": 280, "!": 280, "?": 280, "…": 360, ",": 110, ";": 140, ":": 140 }
@@ -73,6 +75,8 @@ export class UI {
     this.presentateur = null
     this.dialogueEtat = null
     this.el.dialogue.addEventListener("click", () => this.avancerDialogue())
+    /** Le visage de Bip dans ses dialogues : il parle pendant que le texte s'écrit. */
+    this.visageDialogue = new VisageMini($("dialogue-visage"), 50)
   }
 
   // ---------- Chargement ----------
@@ -219,6 +223,7 @@ export class UI {
     etat.visible = 0
     this.el.dialogue.classList.remove("complet")
     this.el.dialogue.classList.add("parle")
+    this.visageDialogue.pose = "talk"
     this.el.dialogueTexte.innerHTML = ""
     this.el.dialogueSuite.textContent = etat.index < etat.lignes.length - 1 ? "Suite" : "Fermer"
     this.el.dialogueProgression.querySelectorAll("i").forEach((point, i) => {
@@ -243,6 +248,7 @@ export class UI {
     etat.visible = etat.lignes[etat.index].length
     this.el.dialogue.classList.add("complet")
     this.el.dialogue.classList.remove("parle")
+    this.visageDialogue.pose = etat.index === etat.lignes.length - 1 ? "celebrate" : "idle"
     etat.surEcriture?.(false)
   }
 

@@ -2,6 +2,50 @@
 
 export const RACCOURCI = "Alt+A"
 
+/** Raccourcis de la discussion sur le site (affichés dans l'aide du panneau). */
+export const RACCOURCIS_SITE: { touches: string[]; action: string }[] = [
+  { touches: ["Alt", "A"], action: "Ouvrir ou fermer Bip" },
+  { touches: ["Entrée"], action: "Envoyer" },
+  { touches: ["Maj", "Entrée"], action: "Aller à la ligne" },
+  { touches: ["Échap"], action: "Fermer" },
+]
+
+export type IdCapacite = "teleport" | "guide" | "visite" | "raconte" | "defis"
+
+/** Ce que Bip sait faire, avec un exemple cliquable (même liste dans le panneau et dans le jeu). */
+export type Capacite = { id: IdCapacite; titre: string; detail: string; exemple: string }
+
+/**
+ * Les capacités de Bip, avec des exemples adaptés à l'endroit où se trouve le visiteur.
+ * Hors du jeu, la téléportation et le guidage sont possibles seulement depuis le jeu de l'accueil : on le dit.
+ */
+export function capacitesBip(jeu?: { salle: string; proche?: string; objets: { nom: string }[] } | null): Capacite[] {
+  const dansJeu = Boolean(jeu)
+  const autreObjet = jeu?.objets.find((o) => o.nom !== jeu.proche)?.nom
+  return [
+    {
+      id: "teleport",
+      titre: "Je te téléporte",
+      detail: dansJeu ? "Dans une autre salle, en un clic." : "Dans le jeu 3D de l'accueil.",
+      exemple: jeu?.salle === "casino" ? "Emmène-moi au musée" : "Emmène-moi au casino",
+    },
+    {
+      id: "guide",
+      titre: "Je te guide vers une œuvre",
+      detail: dansJeu ? "Je marche devant toi jusqu'à elle." : "Dans le jeu, je marche devant toi.",
+      exemple: autreObjet ? `Montre-moi « ${autreObjet} »` : "Montre-moi les tableaux",
+    },
+    { id: "visite", titre: "Je compose ta visite", detail: "Selon le temps que tu as.", exemple: "Compose-moi une visite de 5 minutes" },
+    {
+      id: "raconte",
+      titre: "Je te raconte",
+      detail: "Une œuvre, une salle, l'histoire du musée.",
+      exemple: jeu?.proche ? `Parle-moi de « ${jeu.proche} »` : dansJeu ? "Qu'y a-t-il à voir ici ?" : "Qu'y a-t-il au Casino Chronos ?",
+    },
+    { id: "defis", titre: "Je t'explique les défis", detail: "Les modules du site, et j'ouvre leur page.", exemple: "C'est quoi les défis du site ?" },
+  ]
+}
+
 export type ScenarioJury = {
   id: string
   titre: string
@@ -19,7 +63,7 @@ export const SCENARIOS_JURY: ScenarioJury[] = [
     chip: "Les trésors en 5 minutes",
     requete: "Compose-moi une visite de 5 minutes des trésors du musée",
     attendu:
-      "Une visite des trésors de la rotonde qui tient en 5 minutes, fiches citées. Dans le jeu, un bouton « Montre-moi » : Bip t'emmène devant la première œuvre. Les étapes de travail s'affichent pendant la réponse.",
+      "Une visite des trésors de la rotonde qui tient en 5 minutes, fiches citées. Dans le jeu, un bouton « Guide-moi vers » : Bip marche jusqu'à la première œuvre. Les étapes de travail s'affichent pendant la réponse.",
     type: "normale",
   },
   {

@@ -228,8 +228,8 @@ export default function Page() {
               <li className="flex items-start gap-2">
                 <MousePointerClick aria-hidden className="mt-0.5 size-4 shrink-0 text-violet-500" />
                 <span>
-                  Dans le jeu, une réponse peut contenir un bouton <em>Emmène-moi : Casino Chronos</em>. Bip t&apos;y conduit
-                  (changement de salle, ou il te montre l&apos;œuvre). Sur une page, il met l&apos;élément en lumière et le focus clavier suit.
+                  Dans le jeu, une réponse peut contenir un bouton <em>Téléporte-moi : Casino Chronos</em>. Bip t&apos;y téléporte, ou
+                  marche devant toi jusqu&apos;à l&apos;œuvre (<em>Guide-moi vers</em>). Sur une page, il met l&apos;élément en lumière et le focus clavier suit.
                 </span>
               </li>
               <li className="flex items-start gap-2">

@@ -131,7 +131,7 @@ export const llmBrain: Brain = async (req, mood, ctx) => {
   let text = (idx >= 0 ? full.slice(0, idx) : full).trim()
   // Petit modèle pressé : parfois il n'écrit que l'action (« emmène-moi au casino ») sans phrase
   if (!text && meta?.actions.length) {
-    text = "C'est parti, clique sur le bouton et suis-moi !"
+    text = "C'est parti, clique sur le bouton juste en dessous !"
     ctx.onText?.(text)
   }
   if (!text) throw new Error("Ollama output empty")
@@ -171,7 +171,7 @@ export const rulesBrain: Brain = async (req, _mood, ctx) => {
     return {
       text: ici
         ? `On y est déjà : c'est ici, ${SALLES[salle].nom} ! ${SALLES[salle].description}`
-        : `Direction ${SALLES[salle].nom} ! ${SALLES[salle].description}`,
+        : `Direction ${SALLES[salle].nom} ! Clique sur « Téléporte-moi » et j'active le portail. ${SALLES[salle].description}`,
       clarity: "clear",
       sources: EXHIBITS.filter((e) => e.room === salle).slice(0, 2).map((e) => e.id),
       limits: "Mode manuel : réponse préparée à l'avance.",
@@ -181,6 +181,19 @@ export const rulesBrain: Brain = async (req, _mood, ctx) => {
   }
 
   // Questions sur le jeu ou les défis : réponses écrites à l'avance
+  if (/que (sais|peux)[- ]tu|[àa] quoi tu sers|tu peux m'aider|qui es[- ]tu|tu es qui/i.test(req.message)) {
+    return {
+      text:
+        "Je suis Bip, le robot guide du Musée des Étoiles. Je sais :\n" +
+        "- te **téléporter** dans une autre salle ;\n- te **guider** jusqu'à une œuvre ;\n" +
+        "- **composer une visite** selon ton temps ;\n- te **raconter** une œuvre ;\n- t'expliquer les **défis** du site.",
+      clarity: "clear",
+      sources: [],
+      limits: "Mode manuel : réponse préparée à l'avance.",
+      actions: [],
+      suggestions: ["Emmène-moi au casino", "Compose-moi une visite de 5 minutes"],
+    }
+  }
   if (/comment (on )?joue|touches?|commandes?|contr[ôo]les?/i.test(req.message)) {
     return {
       text: "Pour jouer : **ZQSD** ou les flèches pour marcher, la souris pour regarder, **E** devant une œuvre pour que je la raconte, **T** pour me parler, **Échap** pour les réglages. Sur mobile : joystick à gauche et bouton « Bip ».",

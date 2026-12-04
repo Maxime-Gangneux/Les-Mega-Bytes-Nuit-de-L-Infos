@@ -10,6 +10,7 @@ import { Audio } from "./Audio.js"
 import { CameraRig } from "./CameraRig.js"
 import { Controls } from "./Controls.js"
 import { Discussion } from "./Discussion.js"
+import { VisageMini } from "./robot/VisageMini.js"
 import { Guide } from "./Guide.js"
 import { Menu } from "./Menu.js"
 import { Player } from "./Player.js"
@@ -283,6 +284,12 @@ function majInteractions() {
 const boutonBipHud = document.getElementById("bouton-bip-hud")
 const boutonBipTactile = document.getElementById("bouton-bip")
 let clicPourFermer = 0
+/** Le petit visage du bouton Bip (HUD) : même humeur que le robot et la discussion. */
+const visageHud = new VisageMini(document.getElementById("hud-visage"), 26)
+const raccourciIA = document.querySelector("#hud-raccourcis [data-ia]")
+const bulleIA = document.querySelector(".bulle-ia")
+/** Humeur de la discussion IA, envoyée par le site. */
+let humeurIA = "idle"
 
 /** Où en est le visiteur : envoyé au site pour que Bip réponde « ici » et puisse emmener le visiteur. */
 function envoyerContexte() {
@@ -302,7 +309,13 @@ function envoyerContexte() {
 }
 
 /** La discussion s'affiche dans la scène : même conversation que le panneau du site. */
-const discussion = new Discussion({ pont, surOuverture: pauserPourDiscussion, surFermeture: reprendreJeu })
+const discussion = new Discussion({
+  pont,
+  surOuverture: pauserPourDiscussion,
+  surFermeture: reprendreJeu,
+  // Tu écris à Bip : le robot 3D te regarde, attentif
+  surSaisie: (ecrit) => guide.humeur(ecrit ? "listen" : humeurIA),
+})
 
 /** Ouvre la discussion avec Bip (T, bouton 💬, E sans rien autour). Renvoie true si elle s'est ouverte. */
 function ouvrirDiscussion() {
@@ -346,7 +359,7 @@ function executerActionIA(cible) {
     if (!info) return
     if (salle === scenes.idSalle) return guide.remarque(`On y est déjà : c'est ici, ${info.nom} !`)
     guide.reagir("content", 1500)
-    guide.remarque(`Suis-moi, direction ${info.nom} !`, 2200)
+    guide.remarque(`Accroche-toi, je te téléporte : ${info.nom} !`, 2200)
     const depuis = scenes.idSalle
     const arrivee = salle === "musee" ? `retour${depuis[0].toUpperCase()}${depuis.slice(1)}` : "depart"
     setTimeout(() => {
@@ -364,8 +377,12 @@ function executerActionIA(cible) {
 pont.on("connexion", (connecte) => {
   boutonBipHud.hidden = !connecte
   boutonBipTactile.hidden = !connecte
+  raccourciIA.hidden = !connecte
+  bulleIA.hidden = !connecte
   if (connecte) return envoyerContexte()
-  guide.etatCopilote("repos")
+  humeurIA = "idle"
+  visageHud.pose = "idle"
+  guide.humeur("idle")
   if (discussion.ouverte) discussion.fermer({ notifier: false })
   else reprendreJeu()
 })
@@ -385,8 +402,13 @@ pont.on("discussion", ({ ouverte, vue }) => {
   }
 })
 pont.on("fil", (fil) => discussion.majFil(fil))
-pont.on("etat", (e) => guide.etatCopilote(e))
-pont.on("reponse", (clarity) => guide.reagirReponse(clarity))
+// Une seule humeur pour tous les visages de Bip : le robot 3D, le bouton du HUD, la discussion
+pont.on("humeur", (pose) => {
+  humeurIA = pose
+  visageHud.pose = pose
+  discussion.humeur(pose)
+  if (!discussion.ecrit) guide.humeur(pose)
+})
 pont.on("action", executerActionIA)
 
 // T : parler à Bip · Alt+A : ouvrir / fermer la discussion (même raccourci que sur le site)

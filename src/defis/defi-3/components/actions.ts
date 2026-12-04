@@ -16,7 +16,7 @@ export function libelleAction(a: Action): string | null {
     case "focus": {
       // Cible dans le jeu 3D : Bip t'y emmène
       const jeu = libelleCibleJeu(a.target)
-      if (jeu) return jeu.salle ? `Emmène-moi : ${jeu.libelle}` : `Montre-moi : ${jeu.libelle}`
+      if (jeu) return jeu.salle ? `Téléporte-moi : ${jeu.libelle}` : `Guide-moi vers : ${jeu.libelle}`
       const label = findDotsTarget(a.target)?.dataset.dotsLabel ?? a.target
       return `Me montrer : ${label}`
     }
@@ -27,6 +27,17 @@ export function libelleAction(a: Action): string | null {
     default:
       return null
   }
+}
+
+export type GenreAction = "teleport" | "guide" | "page" | "montrer"
+
+/** Le genre d'action, pour l'icône du bouton (même code couleur dans le panneau et dans le jeu). */
+export function genreAction(a: Action): GenreAction {
+  if (a.type === "navigate" || a.type === "open") return "page"
+  if (a.type === "say") return "montrer"
+  if (a.target.startsWith(`${PREFIXE_JEU}salle-`)) return "teleport"
+  if (a.target.startsWith(PREFIXE_JEU)) return "guide"
+  return "montrer"
 }
 
 // Repli quand la mascotte (défi 4) est désactivée : on montre l'élément simplement, sans animation.

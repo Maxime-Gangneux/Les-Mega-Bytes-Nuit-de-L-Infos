@@ -1,13 +1,15 @@
 "use client"
 
-import { Check, Copy, Crosshair, MoonStar } from "lucide-react"
+import type { BipPose } from "@/components/dots/bip"
+import { Check, Copy, MoonStar } from "lucide-react"
 import { useRouter } from "next/navigation"
 import { useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { executerAction, libelleAction } from "./actions"
+import { executerAction, genreAction, libelleAction } from "./actions"
 import { AvatarBip } from "./avatar"
+import { ICONES_ACTION } from "./capacites"
 import { NotesReponse } from "./fiabilite"
 import { EtapesBip } from "./etapes"
 import { TexteMarkdown } from "./markdown"
@@ -26,12 +28,14 @@ type Props = {
   message: MessageBip
   /** Dernier message : avatar animé et relances proposées. */
   derniere: boolean
+  /** Humeur de Bip (useHumeurBip), appliquée à l'avatar de la dernière réponse. */
+  humeur?: BipPose
   onSuggestion: (texte: string) => void
   /** Appelé avant une action visuelle (ex. replier le panneau pour laisser voir la page). */
   onAvantAction?: () => void
 }
 
-export function ReponseBip({ message, derniere, onSuggestion, onAvantAction }: Props) {
+export function ReponseBip({ message, derniere, humeur, onSuggestion, onAvantAction }: Props) {
   const router = useRouter()
   const enCours = message.status === "streaming"
   const reply = message.reply
@@ -43,7 +47,7 @@ export function ReponseBip({ message, derniere, onSuggestion, onAvantAction }: P
   })
   const suggestions = derniere && !enCours ? (reply?.suggestions ?? []) : []
 
-  const pose = !derniere ? undefined : enCours ? (message.text ? "talk" : "think") : "idle"
+  const pose = !derniere ? undefined : (humeur ?? (enCours ? (message.text ? "talk" : "think") : "idle"))
 
   return (
     <div className="flex items-start gap-2.5">
@@ -68,7 +72,9 @@ export function ReponseBip({ message, derniere, onSuggestion, onAvantAction }: P
 
         {actions.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
-            {actions.map(({ a, libelle }, i) => (
+            {actions.map(({ a, libelle }, i) => {
+              const Icone = ICONES_ACTION[genreAction(a)]
+              return (
               <Button
                 key={i}
                 size="sm"
@@ -80,9 +86,10 @@ export function ReponseBip({ message, derniere, onSuggestion, onAvantAction }: P
                   setTimeout(() => executerAction(a, router), onAvantAction ? 250 : 0)
                 }}
               >
-                <Crosshair className="text-violet-500" /> {libelle}
+                <Icone className="text-violet-500" /> {libelle}
               </Button>
-            ))}
+              )
+            })}
           </div>
         )}
 

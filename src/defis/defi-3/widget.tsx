@@ -26,6 +26,7 @@ import { BorderBeam } from "./components/magicui/border-beam"
 import { PanneauCopilote } from "./components/panneau"
 import { contexteJeu, ecouterJeu, envoyerAuJeu, focusJeu } from "./components/pont-jeu"
 import { useCopilote } from "./components/use-copilote"
+import { useHumeurBip } from "./components/humeur"
 import { filPourJeu } from "./components/vue-jeu"
 
 type Vue = "ferme" | "site" | "jeu"
@@ -42,6 +43,7 @@ export default function CopiloteWidget() {
   const messagesRef = useRef(messages)
   const mnemoActif = useDefiActif("defi-4")
   const panelId = useId()
+  const humeur = useHumeurBip(state, { veille: vue === "ferme" })
   useEffect(() => {
     messagesRef.current = messages
   })
@@ -152,14 +154,10 @@ export default function CopiloteWidget() {
     if (vue === "jeu") envoyerAuJeu({ type: "fil", ...filPourJeu(messages, pending, sansIA) })
   }, [vue, messages, pending, sansIA])
 
-  // Le visage du Bip 3D suit l'état du chat, quelle que soit l'interface
-  useEffect(
-    () =>
-      onDots("dots:evenement", (d) => {
-        if (d.type === "copilote-etat" && d.etat) envoyerAuJeu({ type: "etat", etat: d.etat })
-      }),
-    [],
-  )
+  // Le robot 3D et les visages du jeu ont la même humeur que l'avatar du panneau
+  useEffect(() => {
+    envoyerAuJeu({ type: "humeur", pose: humeur })
+  }, [humeur])
 
   return (
     <MotionConfig reducedMotion="user">
@@ -175,7 +173,7 @@ export default function CopiloteWidget() {
           title={`Parler à Bip (${RACCOURCI})`}
           className="fixed right-4 bottom-4 z-40 size-16 overflow-hidden rounded-full p-0 shadow-lg hover:bg-transparent"
         >
-          <AvatarBip size={64} pose={pending ? "think" : "idle"} />
+          <AvatarBip size={64} pose={humeur} />
           <BorderBeam size={50} duration={5} colorFrom="#a78bfa" colorTo="#38bdf8" borderWidth={2} />
         </Button>
       )}

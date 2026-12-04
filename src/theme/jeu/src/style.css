@@ -229,6 +229,10 @@ h1 span { font-weight: 600; font-size: 0.6em; }
 }
 #bulle-interaction[hidden] { display: none; }
 #bulle-interaction kbd { background: #2a1d55; color: #fff; }
+/* Second geste possible devant une œuvre : demander à Bip (IA) */
+.bulle-ia { display: inline-flex; align-items: center; gap: 6px; margin-left: 4px; padding-left: 10px; border-left: 1px solid rgba(42, 29, 85, 0.2); font-style: normal; color: #4b3a8f; }
+.bulle-ia[hidden] { display: none; }
+body.mobile .bulle-ia { display: none; }
 body.mobile #bulle-interaction kbd { display: none; }
 body.mobile #bulle-interaction { padding-left: 14px; }
 @keyframes apparaitre { from { opacity: 0; transform: translate(-50%, -80%); } }
@@ -249,7 +253,8 @@ body.mobile #bulle-interaction { padding-left: 14px; }
 .hud-bouton:hover { background: rgba(255, 255, 255, 0.16); }
 #hud-fps[hidden] { display: none; }
 /* Bouton « poser une question à Bip » (visible quand la discussion IA du site est disponible) */
-.hud-bouton-bip { width: auto; padding: 0 12px; border-radius: 20px; display: inline-flex; align-items: center; gap: 6px; }
+.hud-bouton-bip { width: auto; padding: 0 10px 0 4px; border-radius: 20px; display: inline-flex; align-items: center; gap: 6px; }
+.hud-bouton-bip canvas { border-radius: 50%; background: #0f0a24; }
 .hud-bouton-bip kbd { font: 700 0.7rem/1 ui-monospace, monospace; padding: 2px 5px; border-radius: 4px; border: 1px solid var(--bord); }
 .hud-bouton[hidden] { display: none; }
 
@@ -315,43 +320,19 @@ body.mobile #bulle-interaction { padding-left: 14px; }
 }
 #dialogue[hidden] { display: none; }
 @keyframes glisser { from { opacity: 0; transform: translate(-50%, 18px) scale(0.98); } }
-.dialogue-avatar {
-  position: relative;
+/* Visage-écran de Bip (même dessin que le robot 3D et le site : robot/VisageMini.js) */
+.visage-bip {
   flex: none;
-  width: 62px;
-  height: 54px;
-  margin-top: 2px;
-  border-radius: 18px;
-  background: linear-gradient(160deg, #ffffff, #dcd6f0);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #2a2152, #0f0a24 70%);
+  border: 1px solid rgba(123, 224, 255, 0.25);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3), inset 0 0 12px rgba(123, 224, 255, 0.08);
 }
-.dialogue-avatar::before { content: ""; position: absolute; inset: 8px 7px; border-radius: 11px; background: #15102a; }
-.dialogue-avatar span {
-  position: absolute;
-  top: 17px;
-  width: 8px;
-  height: 13px;
-  border-radius: 4px;
-  background: var(--accent);
-  box-shadow: 0 0 8px var(--accent);
-  animation: cligner 3.2s infinite;
-}
-.dialogue-avatar span:first-of-type { left: 19px; }
-.dialogue-avatar span:last-of-type { right: 19px; }
-/* Bouche : une petite barre qui s'anime quand Bip parle */
-.dialogue-avatar i {
-  position: absolute;
-  left: 50%;
-  bottom: 13px;
-  width: 12px;
-  height: 3px;
-  border-radius: 3px;
-  background: var(--accent);
-  box-shadow: 0 0 6px var(--accent);
-  transform: translateX(-50%);
-}
-#dialogue.parle .dialogue-avatar i { animation: bouche 0.18s ease-in-out infinite alternate; }
-@keyframes bouche { to { height: 7px; width: 9px; border-radius: 5px; } }
+#dialogue .visage-bip { margin-top: 2px; }
 .dialogue-corps { flex: 1; min-width: 0; }
 .dialogue-entete { display: flex; align-items: center; gap: 8px; margin: 0 0 5px; }
 .dialogue-nom { color: var(--accent); font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.78rem; }
@@ -564,13 +545,7 @@ body.mobile #bulle-interaction { padding-left: 14px; }
 #discussion-bip[hidden] { display: none; }
 @keyframes glisser-gauche { from { opacity: 0; transform: translateX(-18px) scale(0.98); } }
 .db-entete { display: flex; align-items: center; gap: 12px; padding: 12px 12px 10px 14px; border-bottom: 1px solid var(--bord); }
-.db-entete .dialogue-avatar { width: 46px; height: 40px; margin: 0; border-radius: 14px; }
-.db-entete .dialogue-avatar::before { inset: 6px 5px; border-radius: 9px; }
-.db-entete .dialogue-avatar span { top: 12px; width: 6px; height: 10px; }
-.db-entete .dialogue-avatar span:first-of-type { left: 14px; }
-.db-entete .dialogue-avatar span:last-of-type { right: 14px; }
-.db-entete .dialogue-avatar i { bottom: 9px; width: 9px; }
-#discussion-bip.parle .dialogue-avatar i { animation: bouche 0.18s ease-in-out infinite alternate; }
+.db-entete .visage-bip { width: 48px; height: 48px; }
 .db-titre { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .db-etat { font-size: 0.74rem; font-weight: 700; color: var(--texte-doux); }
 .db-etat::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #5ee6a8; }
@@ -631,3 +606,79 @@ body.mobile #bulle-interaction { padding-left: 14px; }
   background: var(--accent); color: #15102a; font: 900 0.95rem/1 inherit;
 }
 .db-pied { margin: 0; padding: 4px 14px 10px; font-size: 0.68rem; color: var(--texte-doux); opacity: 0.75; text-align: center; }
+
+/* Raccourcis toujours visibles, discrets (ordinateur seulement) */
+#hud-raccourcis {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom));
+  z-index: 9;
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  padding: 7px 14px;
+  list-style: none;
+  border-radius: 99px;
+  background: rgba(20, 12, 43, 0.5);
+  border: 1px solid var(--bord);
+  backdrop-filter: blur(10px);
+  color: var(--texte-doux);
+  font-size: 0.74rem;
+  font-weight: 700;
+  pointer-events: none;
+  opacity: 0.8;
+}
+#hud-raccourcis[hidden], #hud-raccourcis li[hidden], body.mobile #hud-raccourcis { display: none; }
+#hud-raccourcis li { display: flex; align-items: center; gap: 3px; }
+#hud-raccourcis li[data-ia] { color: var(--accent); }
+#hud-raccourcis kbd, .db-pied kbd, .db-raccourcis kbd {
+  min-width: 18px;
+  padding: 2px 5px;
+  border-radius: 5px;
+  border: 1px solid var(--bord);
+  border-bottom-width: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--texte);
+  font: 700 0.66rem/1 ui-monospace, monospace;
+  text-align: center;
+}
+body:has(#dialogue:not([hidden])) #hud-raccourcis,
+body:has(#discussion-bip:not([hidden])) #hud-raccourcis { opacity: 0; }
+
+/* Discussion : visage animé, capacités, aide */
+#discussion-bip.parle .visage-bip { box-shadow: 0 0 0 2px rgba(123, 224, 255, 0.35), 0 0 18px rgba(123, 224, 255, 0.35); }
+.db-icone[aria-pressed="true"] { background: var(--accent); color: #15102a; }
+.db-accueil { display: flex; flex-direction: column; gap: 10px; }
+.db-section-titre { margin: 4px 0 0; font-size: 0.72rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent); }
+.db-capacites { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.db-capacite {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  border: 1px solid var(--bord);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--texte);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.15s;
+}
+.db-capacite:hover, .db-capacite:focus-visible { background: rgba(123, 224, 255, 0.12); border-color: rgba(123, 224, 255, 0.5); outline: none; transform: translateX(2px); }
+.db-capacite-icone { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: rgba(123, 224, 255, 0.14); font-size: 1.05rem; }
+.db-capacite b { display: block; font-size: 0.86rem; }
+.db-capacite small { display: block; font-size: 0.72rem; font-weight: 600; color: var(--texte-doux); }
+.db-capacite small q { color: var(--texte); quotes: "« " " »"; }
+.db-raccourcis { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; margin: 0; font-size: 0.78rem; color: var(--texte-doux); }
+.db-raccourcis dt { display: flex; gap: 3px; }
+.db-raccourcis dd { margin: 0; }
+.db-action .db-genre { margin-right: 2px; }
+.db-action.teleport { border-color: rgba(196, 140, 255, 0.7); background: rgba(196, 140, 255, 0.16); color: #e3c8ff; }
+.db-action.page { border-color: var(--bord); background: rgba(255, 255, 255, 0.08); color: var(--texte); }
+.db-pied { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; }
+.db-pied span { display: inline-flex; align-items: center; gap: 4px; }
+.db-pied-ia { flex-basis: 100%; justify-content: center; opacity: 0.8; }
+body.mobile .db-pied span:not(.db-pied-ia) { display: none; }

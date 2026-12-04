@@ -3,6 +3,9 @@ import * as THREE from "three"
 import { fractionLibre, resoudreCollisions } from "./Collisions.js"
 import { PlaceholderRobot } from "./robot/PlaceholderRobot.js"
 
+/** Humeur du copilote (site) → expression de l'écran du robot (FaceScreen). */
+const EXPRESSIONS_IA = { listen: "ecoute", think: "reflechit", celebrate: "content", point: "content", fade: "triste", alert: "surpris" }
+
 const ECHELLE = 0.6
 const RAYON = 0.32
 const DISTANCE_REMARQUE = 4.5
@@ -85,8 +88,8 @@ export class Guide {
     this.vuesSalles = new Set()
     /** Objet vers lequel Bip emmène le visiteur (demandé à l'IA) : { it, prochaineRelance } */
     this.guidage = null
-    /** État du copilote IA : repos | reflechit | parle */
-    this.etatIA = "repos"
+    /** Humeur du copilote IA (même nom que sur le site) : idle | listen | think | talk | celebrate | point | fade… */
+    this.humeurIA = "idle"
 
     this.tmp = new THREE.Vector3()
     this.tmpVitesse = new THREE.Vector3()
@@ -249,18 +252,17 @@ export class Guide {
 
   // ---------- Copilote IA ----------
 
-  /** Le visage suit la discussion du site : il réfléchit pendant la recherche, parle pendant la réponse. */
-  etatCopilote(etat) {
-    this.etatIA = etat
+  /**
+   * Le visage du robot suit l'humeur de la discussion IA (la même que les visages du panneau et de l'interface) :
+   * il écoute quand tu écris, réfléchit pendant la recherche, parle pendant la réponse,
+   * sourit quand il a trouvé ou te montre le chemin, baisse les yeux s'il n'a rien dans ses fiches.
+   */
+  humeur(pose) {
+    this.humeurIA = pose
     if (this.parle) return // un dialogue du jeu est en cours : il garde la main
-    this.visage.parler(etat === "parle")
-    this.visage.changerExpression(etat === "reflechit" ? "reflechit" : "normal")
-  }
-
-  /** Petite réaction à la réponse : content s'il a trouvé, triste s'il n'a rien dans ses fiches. */
-  reagirReponse(clarity) {
-    if (this.parle) return
-    this.reagir(clarity === "clear" ? "content" : clarity === "erased" ? "triste" : "normal", 2400)
+    clearTimeout(this.minuteurExpression)
+    this.visage.parler(pose === "talk")
+    this.visage.changerExpression(EXPRESSIONS_IA[pose] ?? "normal")
   }
 
   /** Bip emmène le visiteur vers un objet de la salle, puis le lui présente à l'arrivée. */

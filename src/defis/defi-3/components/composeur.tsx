@@ -62,7 +62,11 @@ export function Composeur({
         )}
       </div>
       <p className="mt-2 flex items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground">
-        <span>Bip est une IA : il peut se tromper. Le musée est un jeu, une fiction.</span>
+        <span>Bip est une IA : il peut se tromper. Le musée est une fiction.</span>
+        <span className="hidden shrink-0 items-center gap-1 sm:inline-flex" aria-hidden>
+          <kbd className="rounded border bg-muted px-1 font-mono text-[10px]">Entrée</kbd> envoyer ·
+          <kbd className="rounded border bg-muted px-1 font-mono text-[10px]">Alt+A</kbd> fermer
+        </span>
         {draft.length > MAX_MESSAGE * 0.8 && (
           <span aria-live="polite">
             {draft.length}/{MAX_MESSAGE}

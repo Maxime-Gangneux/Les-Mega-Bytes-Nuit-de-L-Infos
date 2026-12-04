@@ -6,11 +6,29 @@
  * et renvoie les questions, les clics sur les boutons et les demandes (nouvelle conversation, arrêt).
  */
 
-/** Relances proposées tant que la conversation est vide. */
-const DEPARTS = [
-  { libelle: "Les trésors en 5 minutes", question: "Compose-moi une visite de 5 minutes des trésors du musée" },
-  { libelle: "Emmène-moi au casino", question: "Emmène-moi au casino" },
-  { libelle: "Qu'y a-t-il à voir ici ?", question: "Qu'est-ce qu'il y a à voir dans cette salle ?" },
+import { VisageMini } from "./robot/VisageMini.js"
+
+/** Ce que Bip sait faire : envoyé par le site avec des exemples adaptés à la salle (ceci n'est qu'un repli). */
+const CAPACITES = [
+  { id: "teleport", titre: "Je te téléporte", detail: "Dans une autre salle, en un clic.", exemple: "Emmène-moi au casino" },
+  { id: "guide", titre: "Je te guide vers une œuvre", detail: "Je marche devant toi jusqu'à elle.", exemple: "Montre-moi les tableaux" },
+  { id: "visite", titre: "Je compose ta visite", detail: "Selon le temps que tu as.", exemple: "Compose-moi une visite de 5 minutes" },
+  { id: "raconte", titre: "Je te raconte", detail: "Une œuvre, une salle, l'histoire du musée.", exemple: "Qu'y a-t-il à voir ici ?" },
+  { id: "defis", titre: "Je t'explique les défis", detail: "Les modules du site, et j'ouvre leur page.", exemple: "C'est quoi les défis du site ?" },
+]
+const ICONES_CAPACITE = { teleport: "🌀", guide: "👣", visite: "⏱️", raconte: "📖", defis: "🧩" }
+/** Même code que les capacités : on sait ce que fait un bouton avant de cliquer. */
+const ICONES_ACTION = { teleport: "🌀", guide: "👣", page: "↗", montrer: "➜" }
+
+/** Les touches du jeu, affichées dans l'aide de la discussion. */
+const RACCOURCIS = [
+  [["Z", "Q", "S", "D"], "Marcher (ou les flèches)"],
+  [["Souris"], "Regarder autour"],
+  [["E"], "Écouter Bip devant une œuvre"],
+  [["T"], "Me parler (cette discussion)"],
+  [["Entrée"], "Envoyer ta question"],
+  [["Échap"], "Revenir au jeu, puis pause"],
+  [["Alt", "A"], "Ouvrir ou fermer la discussion"],
 ]
 
 const echapper = (s) =>
@@ -44,12 +62,17 @@ export class Discussion {
   /**
    * @param {{ pont: import("./Pont.js").Pont, surOuverture: () => void, surFermeture: () => void }} options
    */
-  constructor({ pont, surOuverture, surFermeture }) {
+  constructor({ pont, surOuverture, surFermeture, surSaisie }) {
     this.pont = pont
     this.surOuverture = surOuverture
     this.surFermeture = surFermeture
+    /** Le visiteur écrit (ou n'écrit plus) : le robot 3D le regarde, attentif. */
+    this.surSaisie = surSaisie
     this.ouverte = false
-    this.fil = { enCours: false, sansIA: false, messages: [] }
+    this.aide = false
+    this.ecrit = false
+    this.humeurSite = "idle"
+    this.fil = { enCours: false, sansIA: false, capacites: CAPACITES, messages: [] }
 
     const $ = (id) => document.getElementById(id)
     this.el = $("discussion-bip")
@@ -60,7 +83,17 @@ export class Discussion {
     this.boutonEnvoyer = $("db-envoyer")
     this.etat = $("db-etat")
     this.annonce = $("db-annonce")
+    this.boutonAide = $("db-aide")
+    this.visage = new VisageMini($("db-visage"), 42)
     this.collee = true
+
+    this.champ.addEventListener("input", () => this.#majSaisie())
+    this.boutonAide.addEventListener("click", () => {
+      this.aide = !this.aide
+      this.boutonAide.setAttribute("aria-pressed", String(this.aide))
+      this.rendre()
+      this.zone.scrollTop = 0
+    })
 
     this.formulaire.addEventListener("submit", (e) => {
       e.preventDefault()
@@ -80,7 +113,11 @@ export class Discussion {
     this.liste.addEventListener("click", (e) => {
       const bouton = e.target.closest("button")
       if (!bouton) return
-      if (bouton.dataset.question) this.poser(bouton.dataset.question)
+      if (bouton.dataset.question) {
+        this.aide = false
+        this.boutonAide.setAttribute("aria-pressed", "false")
+        this.poser(bouton.dataset.question)
+      }
       else if (bouton.dataset.action) {
         const [id, index] = bouton.dataset.action.split(":").map(Number)
         // On referme pour laisser voir Bip agir dans la scène
@@ -113,6 +150,7 @@ export class Discussion {
     this.pont.discussionOuverte = false
     this.el.hidden = true
     this.champ.blur()
+    this.#majSaisie()
     if (notifier) this.pont.envoyer("fermer")
     this.surFermeture()
   }
@@ -122,10 +160,30 @@ export class Discussion {
     else this.ouvrir()
   }
 
+  /** Humeur de Bip envoyée par le site (la même que celle du robot 3D et du panneau). */
+  humeur(pose) {
+    this.humeurSite = pose
+    this.#majVisage()
+  }
+
+  #majSaisie() {
+    const ecrit = this.ouverte && this.champ.value.trim().length > 0 && !this.fil.enCours
+    if (ecrit !== this.ecrit) {
+      this.ecrit = ecrit
+      this.surSaisie?.(ecrit)
+    }
+    this.#majVisage()
+  }
+
+  /** Il t'écoute quand tu écris, sinon il suit l'humeur de la discussion. */
+  #majVisage() {
+    this.visage.pose = this.ecrit ? "listen" : this.humeurSite
+  }
+
   /** Nouveau fil reçu du site (à chaque mot pendant une réponse). */
   majFil(fil) {
     const precedent = this.fil
-    this.fil = fil
+    this.fil = { ...fil, capacites: fil.capacites?.length ? fil.capacites : CAPACITES }
     // Annonce pour lecteurs d'écran : « réfléchit » au début, puis la réponse complète (jamais mot à mot)
     const der = fil.messages.at(-1)
     const avant = precedent.messages.at(-1)
@@ -142,6 +200,7 @@ export class Discussion {
     this.collee = true
     this.pont.envoyer("question", { texte: t })
     this.champ.value = ""
+    this.#majSaisie()
   }
 
   rendre() {
@@ -153,11 +212,16 @@ export class Discussion {
     this.boutonEnvoyer.textContent = enCours ? "■" : "➤"
     this.boutonEnvoyer.setAttribute("aria-label", enCours ? "Arrêter la réponse" : "Envoyer")
 
-    if (!messages.length) {
+    if (this.aide || !messages.length) {
       this.liste.innerHTML = `
         <li class="db-accueil">
-          <p><strong>Pose-moi une question !</strong> Une œuvre, une visite selon ton temps, ou un endroit où aller : je t'y emmène.</p>
-          <div class="db-relances">${DEPARTS.map((d) => `<button type="button" data-question="${echapper(d.question)}">${echapper(d.libelle)}</button>`).join("")}</div>
+          ${
+            this.aide
+              ? `<p class="db-section-titre">Ce que je sais faire</p>`
+              : `<p><strong>Salut, c'est Bip !</strong> Je suis ton guide, et je peux agir dans le musée. Clique pour essayer :</p>`
+          }
+          ${this.#capacites()}
+          ${this.aide ? `<p class="db-section-titre">Raccourcis</p>${this.#raccourcis()}` : ""}
         </li>`
       return
     }
@@ -166,6 +230,22 @@ export class Discussion {
       .map((m, i) => (m.role === "user" ? this.#visiteur(m) : this.#bip(m, i === messages.length - 1)))
       .join("")
     if (this.collee) this.zone.scrollTop = this.zone.scrollHeight
+  }
+
+  #capacites() {
+    return `<ul class="db-capacites">${this.fil.capacites
+      .map(
+        (c) => `<li><button type="button" class="db-capacite" data-question="${echapper(c.exemple)}">
+          <span class="db-capacite-icone" aria-hidden="true">${ICONES_CAPACITE[c.id] ?? "✨"}</span>
+          <span><b>${echapper(c.titre)}</b><small>${echapper(c.detail)} <q>${echapper(c.exemple.replace(/[«»]\s?|\s?[«»]/g, ""))}</q></small></span>
+        </button></li>`,
+      )
+      .join("")}</ul>`
+  }
+
+  #raccourcis() {
+    const kbd = (t) => t.map((k) => `<kbd>${echapper(k)}</kbd>`).join("")
+    return `<dl class="db-raccourcis">${RACCOURCIS.map(([t, quoi]) => `<dt>${kbd(t)}</dt><dd>${echapper(quoi)}</dd>`).join("")}</dl>`
   }
 
   #visiteur(m) {
@@ -190,7 +270,11 @@ export class Discussion {
         }${m.limites ? `<br><span>${echapper(m.limites)}</span>` : ""}</p>`
       : ""
     const actions = m.actions
-      .map((libelle, i) => (libelle ? `<button type="button" class="db-action" data-action="${m.id}:${i}">➜ ${echapper(libelle)}</button>` : ""))
+      .map((a, i) =>
+        a
+          ? `<button type="button" class="db-action ${a.genre}" data-action="${m.id}:${i}"><span class="db-genre" aria-hidden="true">${ICONES_ACTION[a.genre] ?? "➜"}</span>${echapper(a.libelle)}</button>`
+          : "",
+      )
       .join("")
     const relances =
       dernier && !enCours && m.suggestions.length

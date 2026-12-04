@@ -5,16 +5,18 @@
  * suggestions au démarrage, messages en streaming, étapes d'outils repliables, relances, composeur.
  */
 import { AnimatePresence, motion } from "motion/react"
-import { ArrowDown, ExternalLink, SquarePen, X } from "lucide-react"
+import { ArrowDown, CircleHelp, ExternalLink, SquarePen, X } from "lucide-react"
 import Link from "next/link"
 import { useCallback, useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { AvatarBip } from "./avatar"
+import { ListeCapacites, ListeRaccourcis } from "./capacites"
 import { Composeur } from "./composeur"
 import { RACCOURCI, SCENARIOS_JURY } from "./donnees"
 import { BorderBeam } from "./magicui/border-beam"
+import { useHumeurBip } from "./humeur"
 import { BulleVisiteur, ReponseBip } from "./messages"
 import { OptionsVisite } from "./options"
 import type { CopiloteState } from "./use-copilote"
@@ -33,6 +35,12 @@ export function PanneauCopilote({ id, state, onClose, inputRef, onAvantAction }:
   const zoneRef = useRef<HTMLDivElement>(null)
   const collee = useRef(true) // le visiteur est en bas : on suit le texte qui arrive
   const [sauter, setSauter] = useState(false)
+  const [aide, setAide] = useState(false)
+  const humeur = useHumeurBip(state)
+  const choisir = (texte: string) => {
+    setAide(false)
+    send(texte)
+  }
 
   const versLeBas = useCallback((smooth = false) => {
     const el = zoneRef.current
@@ -77,7 +85,7 @@ export function PanneauCopilote({ id, state, onClose, inputRef, onAvantAction }:
       {pending && <BorderBeam size={140} duration={3.5} colorFrom="#8b5cf6" colorTo="#38bdf8" borderWidth={2} />}
 
       <header className="flex items-center gap-2.5 border-b px-3 py-2.5">
-        <AvatarBip size={36} pose={pending ? "think" : "idle"} />
+        <AvatarBip size={36} pose={humeur} />
         <div className="min-w-0 flex-1">
           <h2 className="text-sm leading-tight font-semibold">Bip</h2>
           <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
@@ -86,6 +94,16 @@ export function PanneauCopilote({ id, state, onClose, inputRef, onAvantAction }:
           </p>
         </div>
         <OptionsVisite state={state} />
+        <Button
+          variant={aide ? "secondary" : "ghost"}
+          size="icon-sm"
+          onClick={() => setAide((a) => !a)}
+          aria-pressed={aide}
+          aria-label="Ce que Bip sait faire et raccourcis"
+          title="Ce que je sais faire"
+        >
+          <CircleHelp />
+        </Button>
         <Button variant="ghost" size="icon-sm" onClick={reset} disabled={messages.length === 0} aria-label="Nouvelle conversation">
           <SquarePen />
         </Button>
@@ -108,8 +126,10 @@ export function PanneauCopilote({ id, state, onClose, inputRef, onAvantAction }:
           {annonce}
         </div>
 
-        {vide ? (
-          <Accueil onChoisir={(t) => send(t)} />
+        {aide ? (
+          <Aide onChoisir={choisir} />
+        ) : vide ? (
+          <Accueil onChoisir={choisir} humeur={humeur} />
         ) : (
           <ol ref={contenuRef} aria-label="Conversation avec Bip" className="flex flex-col gap-5">
             {messages.map((m, i) => (
@@ -117,7 +137,13 @@ export function PanneauCopilote({ id, state, onClose, inputRef, onAvantAction }:
                 {m.role === "user" ? (
                   <BulleVisiteur message={m} />
                 ) : (
-                  <ReponseBip message={m} derniere={i === messages.length - 1} onSuggestion={(t) => send(t)} onAvantAction={onAvantAction} />
+                  <ReponseBip
+                    message={m}
+                    derniere={i === messages.length - 1}
+                    humeur={humeur}
+                    onSuggestion={(t) => send(t)}
+                    onAvantAction={onAvantAction}
+                  />
                 )}
               </motion.li>
             ))}
@@ -162,29 +188,50 @@ export function PanneauCopilote({ id, state, onClose, inputRef, onAvantAction }:
   )
 }
 
-function Accueil({ onChoisir }: { onChoisir: (texte: string) => void }) {
+function Accueil({ onChoisir, humeur }: { onChoisir: (texte: string) => void; humeur: React.ComponentProps<typeof AvatarBip>["pose"] }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-5 py-2 text-center">
-      <AvatarBip size={72} />
+    <div className="flex flex-col items-center gap-4 text-center">
+      <AvatarBip size={64} pose={humeur} />
       <div className="flex flex-col gap-1">
         <h3 className="text-lg font-semibold tracking-tight">Salut, je suis Bip</h3>
-        <p className="mx-auto max-w-[17rem] text-sm text-muted-foreground">
-          Je suis ton guide au Musée des Étoiles. Demande-moi une visite, une œuvre, ou de t&apos;emmener quelque part.
+        <p className="mx-auto max-w-[19rem] text-sm text-muted-foreground">
+          Le petit robot guide du Musée des Étoiles. Voilà ce que je sais faire, clique pour essayer :
         </p>
       </div>
-      <ul className="flex w-full flex-col gap-2">
-        {SCENARIOS_JURY.map((s) => (
-          <li key={s.id}>
-            <button
-              type="button"
-              onClick={() => onChoisir(s.requete)}
-              className="w-full rounded-xl border bg-card px-3.5 py-2.5 text-left text-sm transition-colors outline-none hover:border-violet-500/40 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              {s.chip}
-            </button>
-          </li>
+      <ListeCapacites onChoisir={onChoisir} />
+      <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs text-muted-foreground">
+        <span>Essais du jury :</span>
+        {SCENARIOS_JURY.filter((s) => s.type !== "normale").map((s) => (
+          <button
+            key={s.id}
+            type="button"
+            onClick={() => onChoisir(s.requete)}
+            className="rounded-full border px-2 py-0.5 transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            {s.chip}
+          </button>
         ))}
-      </ul>
+      </div>
+    </div>
+  )
+}
+
+/** Aide accessible à tout moment (bouton « ? ») : capacités et raccourcis. */
+function Aide({ onChoisir }: { onChoisir: (texte: string) => void }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <section aria-labelledby="aide-capacites" className="flex flex-col gap-2">
+        <h3 id="aide-capacites" className="text-sm font-semibold">
+          Ce que je sais faire
+        </h3>
+        <ListeCapacites onChoisir={onChoisir} compacte />
+      </section>
+      <section aria-labelledby="aide-raccourcis" className="flex flex-col gap-2">
+        <h3 id="aide-raccourcis" className="text-sm font-semibold">
+          Raccourcis
+        </h3>
+        <ListeRaccourcis />
+      </section>
     </div>
   )
 }
