@@ -497,6 +497,29 @@ pont.on("discussion", ({ ouverte, vue }) => {
   }
 })
 pont.on("fil", (fil) => discussion.majFil(fil))
+// Réglages de la mascotte (défi 4) : le Bip du jeu parle autant que le curseur le permet, se tait en muet ou réduit
+pont.on("mascotte", (m) => {
+  const avant = guide.mascotte
+  guide.reglerMascotte(m)
+  document.getElementById("note-mascotte").hidden = !m
+  const caseBavard = document.querySelector('#reglages input[name="guideBavard"]')
+  caseBavard.disabled = Boolean(m)
+  caseBavard.closest("label").style.opacity = m ? "0.5" : ""
+  if (!avant || !m) return // premier envoi (chargement) ou défi désactivé : pas d'annonce
+  if (m.muet !== avant.muet || m.reduit !== avant.reduit) {
+    ui.toast(guide.silencieux ? "Bip se tait : il répond toujours si tu lui parles (E, T)" : "Bip reprend la parole")
+  } else if (m.clippy !== avant.clippy) {
+    ui.toast(m.clippy ? "Mode Clippy : Bip devient (très) insistant" : "Mode Clippy coupé")
+  } else if (m.intrusion !== avant.intrusion && Math.abs(m.intrusion - avant.intrusion) >= 10) {
+    ui.toast(`Bip : ${m.intrusion < 10 ? "silencieux" : m.intrusion < 35 ? "discret" : m.intrusion < 70 ? "équilibré" : "bavard"}`)
+  }
+})
+// Alt+M : réduire / rappeler la mascotte, comme sur les pages du site (le clavier est capté par l'iframe)
+window.addEventListener("keydown", (e) => {
+  if (e.repeat || !e.altKey || e.ctrlKey || e.metaKey || e.code !== "KeyM" || !guide.mascotte) return
+  e.preventDefault()
+  pont.envoyer("mascotte-basculer")
+})
 // Une seule humeur pour tous les visages de Bip : le robot 3D, le bouton du HUD, la discussion
 pont.on("humeur", (pose) => {
   humeurIA = pose

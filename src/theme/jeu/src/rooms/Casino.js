@@ -454,6 +454,7 @@ export default class Casino extends Room {
         if (!defi1Actif()) {
           habillage.changerEtat("hors")
           this.ctx.ui.toast("Borne hors service : active le défi 1 dans le panneau « Défis »", 3000)
+          this.ctx.guide?.aider("Cette borne dort : active le défi 1 « Casino » dans le panneau « Défis », le bouton en bas à gauche de la page.")
           return
         }
         habillage.changerEtat("veille")
@@ -726,6 +727,8 @@ export default class Casino extends Room {
     const { sauvegarde, ui } = this.ctx
     if (sauvegarde.jetons < MISE) {
       ui.toast("Pas assez de jetons… la caissière pourra peut-être t'aider")
+      const caissiere = this.interactifs.find((it) => it.nom === FICHES.caissiere.titre)
+      this.ctx.guide?.aider("Plus assez de jetons ! La caissière du temps en dépanne : suis-moi, je t'emmène au comptoir.", { guider: caissiere })
       return
     }
     sauvegarde.jetons -= MISE
@@ -743,6 +746,7 @@ export default class Casino extends Room {
     if (gain >= 100) {
       ui.toast(`JACKPOT ! +${gain} jetons… le temps hésite`, 3000)
       this.ctx.reagir?.("surpris")
+      this.ctx.guide?.feliciter("JACKPOT ! Mon antenne en clignote encore. Garde un œil sur ton solde, hein.")
     } else if (gain > 0) {
       ui.toast(`Gagné : +${gain} jetons`)
       this.ctx.reagir?.("content")

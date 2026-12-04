@@ -1,5 +1,5 @@
 /* eslint-disable */
-import{o as e,t}from"./index-DG1tlGL3.js";import{A as n,D as r,F as i,G as a,L as o,M as s,O as c,P as l,Q as u,S as d,T as f,U as p,W as m,X as h,Z as g,b as _,ct as v,ft as y,it as b,ot as x,q as S,st as C,ut as w,v as T,x as E,y as D}from"./three-C8RETHZ7.js";function O({haut:e=`#1a0f3d`,horizon:t=`#5b3a9e`,bas:n=`#120a2a`,nebuleuseA:a=`#ff7ac8`,nebuleuseB:o=`#59d6ff`,etoiles:s=900}={}){let c=new i;c.name=`Ciel`;let l=new x({side:1,depthWrite:!1,uniforms:{uHaut:{value:new r(e)},uHorizon:{value:new r(t)},uBas:{value:new r(n)},uNebA:{value:new r(a)},uNebB:{value:new r(o)}},vertexShader:`
+import{o as e,t}from"./index-C4kBufSm.js";import{A as n,D as r,F as i,G as a,L as o,M as s,O as c,P as l,Q as u,S as d,T as f,U as p,W as m,X as h,Z as g,b as _,ct as v,ft as y,it as b,ot as x,q as S,st as C,ut as w,v as T,x as E,y as D}from"./three-C8RETHZ7.js";function O({haut:e=`#1a0f3d`,horizon:t=`#5b3a9e`,bas:n=`#120a2a`,nebuleuseA:a=`#ff7ac8`,nebuleuseB:o=`#59d6ff`,etoiles:s=900}={}){let c=new i;c.name=`Ciel`;let l=new x({side:1,depthWrite:!1,uniforms:{uHaut:{value:new r(e)},uHorizon:{value:new r(t)},uBas:{value:new r(n)},uNebA:{value:new r(a)},uNebB:{value:new r(o)}},vertexShader:`
       varying vec3 vDir;
       varying vec2 vNeb;
       float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }

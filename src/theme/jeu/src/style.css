@@ -816,3 +816,7 @@ body:has(#discussion-bip:not([hidden])) #hud-raccourcis { opacity: 0; }
 .db-pied span { display: inline-flex; align-items: center; gap: 4px; }
 .db-pied-ia { flex-basis: 100%; justify-content: center; opacity: 0.8; }
 body.mobile .db-pied span:not(.db-pied-ia) { display: none; }
+
+/* Réglages de la mascotte (défi 4) : ils remplacent « Commentaires spontanés » du menu */
+.note-mascotte { margin: 0.2rem 0 0.4rem; font-size: 0.75rem; line-height: 1.4; color: var(--texte-doux); }
+.note-mascotte kbd { font-family: ui-monospace, monospace; font-size: 0.7rem; padding: 0 0.3em; border: 1px solid currentColor; border-radius: 4px; }
