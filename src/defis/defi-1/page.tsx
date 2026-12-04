@@ -3,6 +3,7 @@ import { BarreCasino } from "./components/barre-casino"
 import { TrouNoir } from "./jeu1_black_hole"
 import { CourseAgent } from "./jeu3_course_ia/course-agent"
 import { Roulette } from "./jeu4_roulette"
+import { MachineASous } from "./jeu5_machine_a_sous/machine-a-sous"
 
 export default function Page() {
   return (
@@ -27,6 +28,8 @@ export default function Page() {
 
       <div className="h-[44rem] max-h-[90dvh] overflow-hidden rounded-2xl bg-neutral-950 ring-1 ring-white/15">
         <Roulette />
+      <div className="h-[56rem] max-h-[90dvh] overflow-hidden rounded-2xl ring-1 ring-white/15">
+        <MachineASous />
       </div>
     </section>
   )

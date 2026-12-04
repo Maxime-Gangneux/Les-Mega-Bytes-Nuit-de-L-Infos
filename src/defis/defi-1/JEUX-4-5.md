@@ -371,6 +371,12 @@ jeu5_machine_a_sous/
 - [ ] Jeu 4 : liste de mises accessible, finitions, repli sans WebGL
 - [ ] Jeu 5 : logique (bandes, gains, profils) + énumération exacte du retour
 - [ ] Jeu 5 : machine 3D, levier, rouleaux, sons
+- [ ] Jeu 4 : logique (roue, mises, cotes, Éclair) + vérification par simulation
+- [ ] Jeu 4 : tapis, bille 3D, caméra, sons
+- [ ] Jeu 4 : croupier-statisticien et simulateur d'avenir
+- [ ] Jeu 4 : œuvres, finitions, accessibilité, repli sans WebGL
+- [x] Jeu 5 : logique (bandes, gains, profils) + énumération exacte du retour
+- [x] Jeu 5 : machine 3D, levier, rouleaux, sons
 - [ ] Jeu 5 : conseiller de volatilité, machine bavarde, « NE PAS APPUYER »
 - [ ] Jeu 5 : œuvres, finitions, accessibilité, repli sans WebGL
 - [ ] Blocs ajoutés à la page de démonstration
@@ -385,3 +391,5 @@ jeu5_machine_a_sous/
 - 04/12 : jeu 4 : mode Éclair retiré (numéros annoncés avant les mises = espérance d'environ 2,9) ; remplacé par le blocage d'une alvéole avec un jeton (1 par tour, jeton perdu, retour max 0,973), idée du développeur, logique vérifiée par simulation.
 - 04/12 : jeu 4 : le jeton jeté sur la roue retombe au hasard (le joueur ne choisit pas l'alvéole) et il est lancé après le verrouillage des mises : effet moyen nul sur les chances, aucun exploit.
 - 04/12 : jeu 4 : bouton « Taper la roulette » (3 tapes par tour, pendant le début du tour seulement) qui relance la bille en sens inverse et plus fort, avec un nouveau tirage : effet neutre sur les chances.
+- 04/12 : jeu 5 livré dans `jeu5_machine_a_sous/` : fiche validée avec tous les bonus **sauf le conseiller IA** (4.6) ; cotes recalibrées (retour ≈ 0,95 par profil, fantôme et cagnotte compris) ; sons toujours actifs comme les jeux 1 et 3 ; 3D et symboles générés par le code. Détail : `jeu5_machine_a_sous/NOTES.md`.
+- 04/12 : jeu 5 simplifié : cagnotte supprimée, deux modes (Normal, Booster), symboles remplacés par des trésors étoilés et des déchets ; retour ≈ 0,95 conservé.
