@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils"
  */
 const SALLES = [
   { id: "musee", nom: "Musée des Étoiles", Icon: Landmark, teinte: "from-amber-400/20 text-amber-600 dark:text-amber-300", info: "15 objets · 7 panneaux" },
-  { id: "casino", nom: "Casino Chronos", Icon: Dices, teinte: "from-rose-400/20 text-rose-600 dark:text-rose-300", info: "figé à 23:59:59" },
-  { id: "surveillance", nom: "Salle de surveillance", Icon: Cctv, teinte: "from-sky-400/20 text-sky-600 dark:text-sky-300", info: "mur d'écrans" },
+  { id: "casino", nom: "Casino Chronos", Icon: Dices, teinte: "from-rose-400/20 text-rose-600 dark:text-rose-300", info: "bornes du défi 1" },
+  { id: "surveillance", nom: "Salle de surveillance", Icon: Cctv, teinte: "from-sky-400/20 text-sky-600 dark:text-sky-300", info: "Laser Game (défi 2)" },
   { id: "bonus", nom: "Salle bonus", Icon: Sparkles, teinte: "from-emerald-400/20 text-emerald-600 dark:text-emerald-300", info: "en construction" },
 ]
 

@@ -1,7 +1,7 @@
 "use client"
 
 /** Ce que Bip sait faire (exemples cliquables) et les raccourcis : accueil et aide du panneau. */
-import { BookOpen, Crosshair, ExternalLink, Footprints, Orbit, Puzzle, Timer, type LucideIcon } from "lucide-react"
+import { BookOpen, Crosshair, ExternalLink, Footprints, Orbit, Puzzle, Timer, Trophy, type LucideIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 import type { GenreAction } from "./actions"
@@ -13,6 +13,7 @@ const ICONES: Record<IdCapacite, LucideIcon> = {
   guide: Footprints,
   visite: Timer,
   raconte: BookOpen,
+  quiz: Trophy,
   defis: Puzzle,
 }
 

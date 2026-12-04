@@ -20,27 +20,29 @@ export type Exhibit = {
   summary: string
   /** Fiche incomplète : Bip doit le dire (« Réponse partielle »). */
   partial?: boolean
+  /** false : pas d'objet nommé dans le jeu, Bip ne peut pas y guider ni téléporter (accueil, zones…). */
+  cible?: false
 }
 
 export const SALLES: Record<SalleJeu, { nom: string; description: string }> = {
   musee: {
     nom: "Musée des Étoiles",
     description:
-      "Le hall principal, qui flotte au milieu des étoiles. Il présente l'exposition « Musée 2046 — Les archives de notre civilisation » : 15 objets numérotés de N° 001 à N° 015, en trois collections (01 les reliques de 2026, 02 les inventions imaginées de 2046, 03 une pièce spéciale). Au centre, la rotonde chronologique avec le satellite qui flotte au milieu ; au fond, deux niches et deux pièces sous cordon ; sur les murs, les panneaux de l'exposition. Chaque objet a un cartel et une archive audio (témoignage fictif). Devise : « Hier était notre quotidien. Demain sera votre héritage. » Les arches mènent aux autres salles (rouge à gauche : casino, bleue à droite : surveillance, verte au fond : salle bonus).",
+      "Le hall principal, qui flotte au milieu des étoiles. Il présente l'exposition « Musée 2046 — Les archives de notre civilisation » : 15 objets numérotés de N° 001 à N° 015, en trois collections (01 les reliques de 2026, 02 les inventions imaginées de 2046, 03 une pièce spéciale). Au centre, la rotonde chronologique avec le satellite qui flotte au milieu ; au fond, deux niches et deux pièces sous cordon ; sur les murs, les panneaux de l'exposition. Chaque objet a un cartel et une archive audio (témoignage fictif). Devise : « Hier était notre quotidien. Demain sera votre héritage. » L'accueil est au sud-ouest (il offre 30 jetons pour le casino), la salle des archives au sud-est. Les arches mènent aux autres salles (rouge à gauche : casino, bleue à droite : surveillance, verte au fond : salle bonus).",
   },
   casino: {
     nom: "Casino Chronos",
     description:
-      "Un casino spatial figé dans le temps à 23:59:59, au moment exact d'un jackpot. Les machines libres permettent de jouer 5 jetons ; la caissière dépanne quand on n'a plus de jetons.",
+      "Un casino spatial figé dans le temps à 23:59:59, au moment exact d'un jackpot. Au centre, quatre bornes font jouer pour de vrai aux jeux du défi 1 (Black Hole Crash, Course de l'IA, Roulette, Musée Jackpot) avec des jetons fictifs ; autour, des machines à 5 jetons et des personnages figés. La caissière dépanne quand on n'a plus de jetons.",
   },
   surveillance: {
     nom: "Salle de surveillance",
     description:
-      "La salle de contrôle de la station : mur d'écrans, postes opérateurs, baie de serveurs. Elle diffusera bientôt le labyrinthe du Laser Game.",
+      "La salle de contrôle de la station : mur d'écrans, postes opérateurs, poste de supervision, baie de serveurs. Elle diffusera le labyrinthe du Laser Game (défi 2).",
   },
   bonus: {
     nom: "Salle bonus",
-    description: "L'aile mystère, derrière l'arche verte. Elle est encore en construction : on ne sait presque rien de ce qu'elle contiendra.",
+    description: "L'aile mystère, derrière l'arche verte. Salle provisoire, encore en construction : on ne sait presque rien de ce qu'elle contiendra.",
   },
 }
 
@@ -101,11 +103,22 @@ export const EXHIBITS: Exhibit[] = [
   { id: "registre-des-inventaires", title: "Registre des inventaires", room: "musee", zone: "salle des archives, au sud-est", category: "Archives du musée", minutes: 2,
     summary: "Chaque pièce y est inscrite avec son numéro, son époque, son thème et son histoire, de N° 001 (smartphone fissuré) à N° 015 (satellite)." },
   { id: "plan-du-musee", title: "Plan du musée", room: "musee", zone: "près de l'entrée", category: "Information", minutes: 1,
-    summary: "Au centre la rotonde 2026 → 2046 et le satellite ; au fond les niches et les pièces sous cordon ; à gauche l'arche rouge du Casino ; à droite l'arche bleue de la Surveillance ; au fond l'aile mystère." },
-  { id: "billetterie", title: "Billetterie du musée", room: "musee", zone: "accueil, au sud-ouest", category: "Accueil", minutes: 1,
-    summary: "Entrée gratuite pour les robots et leurs amis. Le guichet offre 30 jetons pour le casino à qui n'en a presque plus." },
-  { id: "galerie-haute", title: "Galerie haute", room: "musee", zone: "mezzanine", category: "Fermée", minutes: 1, partial: true,
-    summary: "La galerie des Anciens est fermée pour restauration (tableaux vieux de mille ans). Date de réouverture inconnue." },
+    summary: "Au centre la rotonde 2026 → 2046 et le satellite ; au fond les niches et les pièces sous cordon ; à gauche l'arche rouge du Casino ; à droite l'arche bleue de la Surveillance ; au fond l'aile mystère.", cible: false },
+  { id: "billetterie-du-musee", title: "Billetterie du musée", room: "musee", zone: "accueil, au sud-ouest", category: "Accueil", minutes: 1,
+    summary: "L'entrée est gratuite pour les robots et leurs amis ; l'accueil offre 30 jetons pour le casino à qui n'en a plus. Un plan « Où aller ? » est affiché juste à côté.", cible: false },
+  { id: "galerie-haute", title: "Galerie haute", room: "musee", zone: "escaliers du fond", category: "Fermée", minutes: 1, partial: true,
+    summary: "La galerie des Anciens est fermée pour restauration : on y nettoie des tableaux vieux de mille ans. Date de réouverture inconnue.", cible: false },
+
+  // ---- Casino Chronos : les bornes du défi 1 (on y joue pour de vrai, jetons fictifs) ----
+  // Les 4 bornes partagent un solde de 1 000 jetons fictifs au départ (distinct des jetons du HUD du jeu 3D).
+  { id: "black-hole-crash", title: "Black Hole Crash", room: "casino", zone: "borne est, au centre", category: "Borne de jeu (défi 1)", minutes: 3,
+    summary: "Jeu de « crash » : tu mises, un multiplicateur grimpe pendant que le trou noir grossit, et tu dois encaisser avant l'effondrement. Trop tard, la mise est perdue. Le moment de l'effondrement est tiré au hasard : aucune stratégie ne le prévoit." },
+  { id: "course-de-l-ia", title: "Course de l'IA", room: "casino", zone: "borne ouest, au centre", category: "Borne de jeu (défi 1)", minutes: 3,
+    summary: "Six chevaux, six cotes (de ×1 à ×20) calculées en simulant 5 000 courses. Tu choisis un cheval et une mise (10, 50, 100, 500 ou tapis) ; s'il gagne, tu touches mise × cote. Les jockeys rivaux surveillent les chevaux que tu joues souvent." },
+  { id: "roulette", title: "Roulette", room: "casino", zone: "borne nord, au centre", category: "Borne de jeu (défi 1)", minutes: 3,
+    summary: "Roulette américaine : 38 cases (1 à 36, 0 et 00). Plein ×36 (2,6 % de chances), douzaine ×3 (31,6 %), rouge/noir ×2 (47,4 %). Le 0 et le 00 donnent l'avantage à la banque (retour ≈ 95 %). Un croupier-statisticien explique que le hasard n'a pas de mémoire." },
+  { id: "musee-jackpot", title: "Musée Jackpot", room: "casino", zone: "borne sud, devant le jackpot figé", category: "Borne de jeu (défi 1)", minutes: 3,
+    summary: "Machine à sous à 3 rouleaux, symboles de trésors du musée et joker. Mode Normal (jusqu'à ×60) ou Booster (gains plus rares, jusqu'à ×350), retour ≈ 95 % dans les deux. Le bouton « Ne pas appuyer » déclenche 5 secondes de folie." },
 
   // ---- Casino Chronos ----
   { id: "le-gagnant-eternel", title: "Le gagnant éternel", room: "casino", zone: "machine sud, au centre", category: "Figé à 23:59:59", minutes: 1,
@@ -120,14 +133,14 @@ export const EXHIBITS: Exhibit[] = [
     summary: "Il surveille l'entrée depuis 23:59:59. Rien ne lui échappe, sauf peut-être la minuit." },
   { id: "l-applaudissement-suspendu", title: "L'applaudissement suspendu", room: "casino", zone: "scène", category: "Spectacle", minutes: 1,
     summary: "Ses mains ne se sont jamais rejointes ; le jour où elles le feront, le temps repartira peut-être." },
-  { id: "machines-a-sous", title: "Machines à sous", room: "casino", zone: "rangées est et ouest", category: "Jeu", minutes: 2,
-    summary: "Les machines libres se jouent pour 5 jetons. Le temps est figé : quand on perd, la machine rembobine la mise… mais pas les jetons." },
+  { id: "machines-a-sous", title: "Machines à sous", room: "casino", zone: "rangées est et ouest", category: "Jeu", minutes: 1,
+    summary: "Les machines libres des rangées se jouent pour 5 jetons. Le temps est figé : quand on perd, la machine rembobine la mise… mais pas les jetons.", cible: false },
 
   // ---- Salle de surveillance ----
   { id: "labyrinthe-vue-generale", title: "Labyrinthe · vue générale", room: "surveillance", zone: "mur d'écrans", category: "Mur d'écrans", minutes: 1, partial: true,
     summary: "C'est ici que s'affichera en direct la partie de Laser Game / Escape Game du labyrinthe. Le signal n'est pas encore branché." },
   { id: "postes-operateurs", title: "Postes opérateurs", room: "surveillance", zone: "bureaux", category: "Poste opérateur", minutes: 1,
-    summary: "Quatre postes : caméras de l'entrée, capteurs laser, contrôle des accès, réseau. La caméra 6 ne répond plus depuis ce matin." },
+    summary: "Quatre postes : caméras de l'entrée, capteurs laser, contrôle des accès, réseau. La caméra 6 ne répond plus depuis ce matin.", cible: false },
   { id: "supervision", title: "Supervision", room: "surveillance", zone: "poste superviseur", category: "Poste superviseur", minutes: 1,
     summary: "D'ici on suit toute la station : la ronde du robot, les alertes, et une assiette de donuts qui ne restera pas pleine longtemps." },
   { id: "baie-de-serveurs", title: "Baie de serveurs", room: "surveillance", zone: "fond de la salle", category: "Équipement", minutes: 1,
@@ -135,7 +148,7 @@ export const EXHIBITS: Exhibit[] = [
 
   // ---- Salle bonus ----
   { id: "aile-mystere", title: "Aile mystère", room: "bonus", zone: "derrière l'arche verte", category: "En construction", minutes: 1, partial: true,
-    summary: "Salle encore en construction. Même Bip, le guide, ne sait pas ce qu'elle contiendra." },
+    summary: "Salle encore en construction. Même Bip, le guide, ne sait pas ce qu'elle contiendra.", cible: false },
 ]
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
@@ -156,7 +169,8 @@ const STOP = new Set([
 // Synonymes utiles pour le mode sans IA
 const SYNONYMES: Record<string, string> = {
   tresor: "rotonde", tableau: "panneau", peinture: "panneau", toile: "panneau", affiche: "panneau", jackpot: "casino",
-  jeton: "casino", jeu: "casino", camera: "surveillance", ecran: "surveillance", laser: "surveillance", mystere: "bonus",
+  jeton: "casino", borne: "casino", camera: "surveillance", laser: "surveillance", mystere: "bonus", objet: "collection",
+  telephone: "smartphone", portable: "smartphone", recyclage: "seconde", ecologie: "durabilite", climat: "meteo",
   futur: "2046", avenir: "2046", ancien: "2026", passe: "2026", temoignage: "archive", audio: "archive",
 }
 const tokens = (s: string) =>

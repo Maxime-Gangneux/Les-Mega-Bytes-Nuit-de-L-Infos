@@ -2,6 +2,7 @@ import * as THREE from "three"
 import { CSS3DObject, CSS3DRenderer } from "three/addons/renderers/CSS3DRenderer.js"
 
 import { defi1Actif, ECRAN } from "./rooms/casino/bornes.js"
+import { REPLIQUES_BORNES } from "./robot/Repliques.js"
 
 /**
  * Bornes de jeu du casino : le jeu s'affiche SUR l'écran de la machine, dans la scène 3D.
@@ -425,6 +426,7 @@ export class SessionBorne {
     const { ctx } = this
     const { camera, controls, ui, player, guide, audio, cameraRig } = ctx
     this.borne = borne
+    this.dernierId = borne.id
     this.phase = "approche"
     this.t = 0
     this.demandeFermeture = false
@@ -538,13 +540,12 @@ export class SessionBorne {
     const { parties, variation } = this.bilan
     if (parties > 0) {
       const pluriel = parties > 1 ? "s" : ""
-      guide.reagir(variation > 0 ? "content" : "surpris", 2400)
-      guide.remarque(
-        variation > 0
-          ? `Bravo ! ${parties} partie${pluriel}, +${variation} jetons. Le temps lui-même est jaloux.`
-          : `${parties} partie${pluriel}, ${variation} jetons… La prochaine sera la bonne !`,
-        4200,
-      )
+      const repliques = REPLIQUES_BORNES[this.dernierId]
+      if (variation > 0) guide.feliciter(`${parties} partie${pluriel}, +${variation} jetons. ${repliques?.gagne ?? "Le temps lui-même est jaloux."}`)
+      else if (guide.regles.parle) {
+        guide.reagir("surpris", 2400)
+        guide.remarque(`${parties} partie${pluriel}, ${variation} jetons. ${repliques?.perdu ?? "Le hasard ne se rattrape pas."}`, 4800)
+      }
     }
   }
 

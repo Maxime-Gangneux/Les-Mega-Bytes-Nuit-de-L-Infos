@@ -2,6 +2,7 @@ import * as THREE from "three"
 
 import { fractionLibre, resoudreCollisions } from "./Collisions.js"
 import { PlaceholderRobot } from "./robot/PlaceholderRobot.js"
+import { REPLIQUES_SALLES, tirer } from "./robot/Repliques.js"
 
 /** Humeur du copilote (site) → expression de l'écran du robot (FaceScreen). */
 const EXPRESSIONS_IA = { listen: "ecoute", think: "reflechit", celebrate: "content", point: "content", fade: "triste", alert: "surpris" }
@@ -39,6 +40,47 @@ const ASTUCES_GENERALES = [
   "Les portails lumineux mènent aux autres salles. On va voir ?",
 ]
 /** Façons d'indiquer un objet ; `t` = titre, `d` = direction. */
+/** Mode Clippy (réglage de la mascotte, défi 4) : volontairement insistant, pour comparer avec le réglage sobre. */
+const CLIPPY = [
+  "On dirait que tu marches. Veux-tu de l'aide pour marcher ?",
+  "Tu regardes un mur ! Veux-tu que je t'explique les murs ?",
+  "Coucou ! C'est encore moi ! Toujours moi !",
+  "Astuce du jour : avancer, ça fait avancer. Tu le savais ?",
+  "Je vois que tu respires. Puis-je t'assister dans cette tâche ?",
+  "Il semble que tu explores un musée. Veux-tu de l'aide pour explorer un musée ?",
+]
+
+/**
+ * Réglages de la mascotte (défi 4, envoyés par le site) → règles concrètes, mêmes seuils que sur les pages.
+ * Sans défi 4 : le réglage « Bip bavard » du menu pause.
+ *  - silence (muet ou réduit) : Bip ne parle plus de lui-même, mais répond toujours (E, T, dialogues)
+ *  - curseur 0 → 100 : délai entre deux remarques, inactivité avant relance, commentaires d'objets et de salles
+ */
+function reglesBavardage(mascotte, bavard) {
+  // pause : silence minimal entre deux remarques · ambiance : une réplique d'humeur de la salle en se promenant
+  // suite : chance de proposer l'objet suivant après une présentation
+  if (!mascotte) {
+    return { parle: bavard, objets: bavard, salles: true, succes: bavard, immobile: 25, astuce: 50, pause: 20, ambiance: 90, suite: 0.5, clippy: false }
+  }
+  const silence = mascotte.muet || mascotte.reduit
+  if (mascotte.clippy && !silence) {
+    return { parle: true, objets: true, salles: true, succes: true, immobile: 8, astuce: 8, pause: 2.5, ambiance: 8, suite: 1, clippy: true }
+  }
+  const l = mascotte.intrusion / 100
+  return {
+    parle: !silence && mascotte.intrusion >= 10,
+    objets: !silence && mascotte.intrusion >= 30,
+    salles: !silence && mascotte.intrusion >= 30,
+    succes: !silence && mascotte.intrusion >= 15,
+    immobile: Math.round(45 - l * 30), // 50 → 30 s
+    astuce: Math.round(75 - l * 40), // 50 → 55 s
+    pause: Math.round(40 - l * 28), // 50 → 26 s, 100 → 12 s
+    ambiance: mascotte.intrusion >= 30 ? Math.round(140 - l * 90) : Infinity, // 50 → 95 s
+    suite: l >= 0.6 ? 1 : l >= 0.3 ? 0.35 : 0,
+    clippy: false,
+  }
+}
+
 const INDICATIONS = [
   (t, d) => `Par ici ! « ${t} » est ${d}.`,
   (t, d) => `On n'a pas encore vu « ${t} ». C'est ${d}, viens !`,
@@ -80,6 +122,7 @@ export class Guide {
     this.presentes = new Set()
     this.derniereParole = -10
     this.derniereIndication = -20
+    this.derniereAmbiance = 0
     this.tempsImmobile = 0
     this.tempsHorsChamp = 0
     this.apparition = 1
@@ -90,6 +133,8 @@ export class Guide {
     this.guidage = null
     /** Humeur du copilote IA (même nom que sur le site) : idle | listen | think | talk | celebrate | point | fade… */
     this.humeurIA = "idle"
+    /** Réglages de la mascotte (défi 4) : null tant que le site ne les a pas envoyés. */
+    this.mascotte = null
 
     this.tmp = new THREE.Vector3()
     this.tmpVitesse = new THREE.Vector3()
@@ -130,6 +175,62 @@ export class Guide {
 
   // ---------- Paroles ----------
 
+  /** Règles de bavardage en cours (réglages de la mascotte ou menu pause). */
+  get regles() {
+    return reglesBavardage(this.mascotte, this.ctx.sauvegarde.reglage("guideBavard"))
+  }
+
+  /** Bip est-il réduit au silence (muet ou réduit depuis les réglages de la mascotte) ? */
+  get silencieux() {
+    return Boolean(this.mascotte && (this.mascotte.muet || this.mascotte.reduit))
+  }
+
+  /** Réglages de la mascotte reçus du site ({ intrusion, muet, reduit, clippy }), ou null si le défi 4 est désactivé. */
+  reglerMascotte(m) {
+    const avant = this.silencieux
+    this.mascotte = m
+    if (this.silencieux && !avant) this.ctx.ui.cacherBulleBip()
+    this.tempsImmobile = 0
+  }
+
+  /**
+   * Aide sur un blocage (pas assez de jetons, borne hors service…) : toujours dite, sauf si Bip est réduit au silence,
+   * même avec le curseur sur « discrète ». `guider` : Bip emmène le visiteur vers la solution.
+   */
+  aider(texte, { guider = null } = {}) {
+    if (this.silencieux || this.parle) return false
+    this.reagir("surpris", 1600)
+    if (guider) {
+      this.guidage = { it: guider, prochaineRelance: this.temps + 9 }
+      const { cote } = this.#direction(guider.position)
+      this.indication = { position: guider.position.clone(), cote, fin: this.temps + 30 }
+      this.derniereIndication = this.temps
+    }
+    this.remarque(texte, 5500)
+    return true
+  }
+
+  /**
+   * Réplique d'humeur (une blague liée au jeu ou à la salle) : seulement si Bip a le droit de bavarder
+   * et qu'il s'est tu depuis un moment, pour ne jamais surcharger.
+   */
+  taquiner(texte, duree = 4500) {
+    const regles = this.regles
+    if (!texte || !regles.parle || this.parle || this.temps - this.derniereParole < regles.pause * 0.6) return false
+    this.derniereAmbiance = this.temps
+    this.reagir("content", 1600)
+    this.remarque(texte, duree)
+    return true
+  }
+
+  /** Réussite (partie gagnée, salle terminée…) : selon le curseur. */
+  feliciter(texte) {
+    if (!this.regles.succes || this.parle) return false
+    this.reagir("content", 2400)
+    this.remarque(texte, 4200)
+    return true
+  }
+
   /** Petite expression temporaire du visage. */
   reagir(expression, duree = 1800) {
     this.visage.changerExpression(expression)
@@ -159,7 +260,7 @@ export class Guide {
       surEcriture: (actif) => this.visage.parler(actif),
       surCaractere: (c, i) => {
         // Pendant une archive audio, la voix du témoin remplace les bips de Bip
-        if (!this.archiveEnCours && i % 2 === 0 && c.trim()) this.ctx.audio?.bip()
+        if (!this.archiveEnCours && i % 3 === 0 && /[aeiouyàâéèêëîïôûù]/i.test(c)) this.ctx.audio?.bip()
       },
       surFin: () => {
         this.visage.parler(false)
@@ -177,7 +278,7 @@ export class Guide {
     const intro = INTROS[Math.floor(Math.random() * INTROS.length)]
     const cartel = fiche.cartel
     let lignes
-    if (cartel) {
+    if (cartel?.temoignage && !fiche.lignes) {
       // Pièce du musée : Bip suit le cartel, puis fait écouter l'archive audio
       lignes = [
         `${intro(cartel.titre)} Thème : ${cartel.theme.charAt(0).toLowerCase()}${cartel.theme.slice(1)}`,
@@ -195,7 +296,7 @@ export class Guide {
       tag: fiche.categorie,
       cartel,
       surLigne: (index) => {
-        if (!cartel) return
+        if (!cartel?.temoignage) return
         const archive = index === lignes.length - 1
         this.archiveEnCours = archive
         this.ctx.ui.marquerArchive(archive)
@@ -203,7 +304,7 @@ export class Guide {
       },
       // Après une présentation, le guide propose la suite de la visite
       surFin: () => {
-        if (!nouveau || !this.ctx.sauvegarde.reglage("guideBavard")) return
+        if (!nouveau || !this.regles.parle || Math.random() >= this.regles.suite) return
         setTimeout(() => {
           const salle = this.ctx.scenes?.salle
           if (salle && !this.parle) this.#indiquer(salle, true)
@@ -222,7 +323,7 @@ export class Guide {
       duree,
       () => this.visage.parler(false),
       (c, i) => {
-        if (i % 2 === 0 && c.trim()) this.ctx.audio?.bip()
+        if (i % 3 === 0 && /[aeiouyàâéèêëîïôûù]/i.test(c)) this.ctx.audio?.bip()
       },
     )
   }
@@ -242,18 +343,20 @@ export class Guide {
   accueillir(salle) {
     const premiereFois = !this.vuesSalles.has(salle.constructor.name)
     this.vuesSalles.add(salle.constructor.name)
+    this.ctx.etoiles?.(`salle:${salle.constructor.name}`, 1, `Nouvelle salle : ${salle.nom}`)
     this.remarquees.clear()
     this.indication = null
     this.tempsImmobile = 0
     this.derniereIndication = this.temps
     this.guidage = null
-    if (premiereFois && salle.accueil?.length) {
+    const regles = this.regles
+    if (premiereFois && salle.accueil?.length && !this.silencieux) {
       const lignes = [...salle.accueil]
       if (this.ctx.pont?.connecte && this.vuesSalles.size === 1) {
         lignes.push("Et si tu as une question, appuie sur T : je réfléchis avec mon cerveau IA et je t'emmène où tu veux !")
       }
       setTimeout(() => this.dire(lignes), 700)
-    } else {
+    } else if (regles.salles) {
       setTimeout(() => this.remarque(salle.retour ?? `Nous voilà dans la salle « ${salle.nom} » !`), 600)
     }
   }
@@ -308,7 +411,10 @@ export class Guide {
       // Arrivés : Bip raconte l'objet (comme si le visiteur avait appuyé sur E)
       this.guidage = null
       this.indication = null
-      if (!this.parle) g.it.action()
+      if (this.parle) return
+      // Une borne de jeu ne s'ouvre pas toute seule : le visiteur choisit de s'installer
+      if (g.it.guidageSansAction) this.remarque(`Voilà « ${g.it.nom} » ! Appuie sur E pour t'installer.`, 4500)
+      else g.it.action()
       return
     }
     this.indication = { position: g.it.position, cote: this.indication?.cote ?? 1, fin: this.temps + 5 }
@@ -364,7 +470,8 @@ export class Guide {
       this.vitesseJoueur.x += ((player.position.x - this.posJoueur.x) / dt - this.vitesseJoueur.x) * k
       this.vitesseJoueur.z += ((player.position.z - this.posJoueur.z) / dt - this.vitesseJoueur.z) * k
     }
-    this.posJoueur = player.position.clone()
+    if (this.posJoueur) this.posJoueur.copy(player.position)
+    else this.posJoueur = player.position.clone()
     const voulue = this.tmpVitesse.set(0, 0, 0)
     if (!presente) voulue.set(this.vitesseJoueur.x, 0, this.vitesseJoueur.z)
     this.tmp.set(this.cible.x - this.position.x, 0, this.cible.z - this.position.z)
@@ -540,6 +647,12 @@ export class Guide {
     if (!proche || this.presentes.has(this.#cle(proche))) return false
     this.presentes.add(this.#cle(proche))
     this.ctx.audio?.ui("decouverte")
+    // Étoile de visite : un objet découvert ; trois de plus quand toute la salle est vue
+    const nom = salle.constructor.name
+    this.ctx.etoiles?.(`objet:${this.#cle(proche)}`, 1, `« ${proche.nom} » découvert`)
+    const vu = (it) => this.presentes.has(this.#cle(it)) || this.ctx.sauvegarde.aEtoile(`objet:${this.#cle(it)}`)
+    const reste = salle.interactifs.filter((it) => it.nom && !it.guidageSansAction && !vu(it))
+    if (!reste.length) this.ctx.etoiles?.(`complete:${nom}`, 3, `${salle.nom ?? "salle"} entièrement visitée`)
     return true
   }
 
@@ -600,14 +713,22 @@ export class Guide {
   }
 
   #remarques(dt, salle) {
-    const { player, sauvegarde } = this.ctx
-    if (!sauvegarde.reglage("guideBavard") || this.ctx.pont?.discussionOuverte || this.guidage) return
+    const { player } = this.ctx
+    const regles = this.regles
+    if (!regles.parle || this.ctx.pont?.discussionOuverte || this.guidage) return
     this.tempsImmobile = player.allure > 0.05 ? 0 : this.tempsImmobile + dt
-    if (this.parle || this.temps - this.derniereParole < 10) return
+    if (this.parle || this.temps - this.derniereParole < regles.pause) return
+
+    // Mode Clippy : il commente tout, tout le temps (bouger ne le calme pas)
+    if (regles.clippy) {
+      if (this.temps - this.derniereParole < regles.astuce) return
+      this.reagir("content", 1200)
+      return this.remarque(CLIPPY[Math.floor(Math.random() * CLIPPY.length)], 4000)
+    }
 
     // Remarque en approchant d'un objet pas encore commenté
     let proche = null
-    let meilleure = DISTANCE_REMARQUE
+    let meilleure = regles.objets ? DISTANCE_REMARQUE : 0
     for (const it of salle.interactifs) {
       if (!it.remarque || this.remarquees.has(it) || this.presentes.has(this.#cle(it))) continue
       const d = Math.hypot(it.position.x - player.position.x, it.position.z - player.position.z)
@@ -623,19 +744,27 @@ export class Guide {
     }
 
     // Le visiteur hésite (immobile) ou se promène longtemps sans rien regarder : Bip le guide
-    const hesite = this.tempsImmobile > 15
-    const sePromene = this.temps - this.derniereIndication > 60
+    const hesite = this.tempsImmobile > regles.immobile
+    const sePromene = regles.objets && this.temps - this.derniereIndication > 90
     if ((hesite || sePromene) && this.temps - this.derniereIndication > 25 && this.#indiquer(salle)) {
       this.tempsImmobile = 0
       return
     }
 
+    // De temps en temps, en se promenant : une réplique d'humeur propre à la salle (le casino tente, la surveillance épie…)
+    const repliques = REPLIQUES_SALLES[this.ctx.scenes?.idSalle]
+    if (repliques && this.tempsImmobile < 1 && this.temps - this.derniereAmbiance > regles.ambiance) {
+      this.derniereAmbiance = this.temps
+      this.reagir("content", 1600)
+      return this.remarque(tirer(repliques), 4800)
+    }
+
     // Astuce si le visiteur ne bouge plus du tout
-    if (this.tempsImmobile > 40) {
+    if (this.tempsImmobile > regles.astuce) {
       this.tempsImmobile = 0
-      if (this.ctx.pont?.connecte && Math.random() < 0.5) return this.remarque("Une question ? Appuie sur T, je te réponds !")
+      if (this.ctx.pont?.connecte && Math.random() < 0.4) return this.remarque("Une question ? Appuie sur T, je te réponds !")
       const astuces = salle.astuces ?? ASTUCES_GENERALES
-      this.remarque(astuces[Math.floor(Math.random() * astuces.length)])
+      this.remarque(tirer(Math.random() < 0.4 && repliques ? repliques : astuces))
     }
   }
 }

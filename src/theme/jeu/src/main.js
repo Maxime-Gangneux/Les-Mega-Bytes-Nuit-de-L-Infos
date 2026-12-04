@@ -12,6 +12,7 @@ import { SessionCoffre } from "./Coffre.js"
 import { SessionDistributeur } from "./Distributeur.js"
 import { CameraRig } from "./CameraRig.js"
 import { Controls } from "./Controls.js"
+import { resoudreCollisions } from "./Collisions.js"
 import { Discussion } from "./Discussion.js"
 import { VisageMini } from "./robot/VisageMini.js"
 import { Guide } from "./Guide.js"
@@ -19,7 +20,7 @@ import { Invites } from "./Invites.js"
 import { Menu } from "./Menu.js"
 import { Player } from "./Player.js"
 import { Pont, SALLES_JEU, slug } from "./Pont.js"
-import { detecterQualite, estMobile, NIVEAUX } from "./Quality.js"
+import { detecterQualite, estMobile, NIVEAUX, ORDRE_QUALITE } from "./Quality.js"
 import { CHEMIN_ROBOT, GlbRobot } from "./robot/GlbRobot.js"
 import { sauvegarde } from "./Save.js"
 import { SceneManager } from "./SceneManager.js"
@@ -30,9 +31,12 @@ const ui = new UI({ mobile })
 ui.progression(0.05, "Démarrage du moteur 3D")
 
 // ---------- Qualité ----------
+/** Qualité choisie en mode « Automatique » : détectée au démarrage, abaissée si le jeu n'est pas fluide. */
+let qualiteAuto = detecterQualite()
+const qualiteAutomatique = () => !NIVEAUX[sauvegarde.reglage("qualite")]
 const idQualiteSauvee = () => {
   const id = sauvegarde.reglage("qualite")
-  return NIVEAUX[id] ? id : detecterQualite()
+  return NIVEAUX[id] ? id : qualiteAuto
 }
 let idQualite = idQualiteSauvee()
 
@@ -45,7 +49,8 @@ renderer.setSize(window.innerWidth, window.innerHeight)
 renderer.outputColorSpace = THREE.SRGBColorSpace
 renderer.toneMapping = THREE.ACESFilmicToneMapping
 renderer.toneMappingExposure = 0.95
-renderer.shadowMap.type = THREE.PCFSoftShadowMap
+// PCFSoftShadowMap n'existe plus dans cette version de three (il retombait de toute façon sur PCF)
+renderer.shadowMap.type = THREE.PCFShadowMap
 // Les ombres ne sont recalculées qu'une image sur deux (voir boucle) : gros gain GPU, invisible à l'œil
 renderer.shadowMap.autoUpdate = false
 
@@ -61,12 +66,13 @@ pmrem.dispose()
 let composer = null
 /**
  * Échelle de résolution dynamique (1 = pleine résolution).
- * Sur ordinateur on reste toujours en pleine résolution (plancher à 1) ; seul le mobile peut descendre.
+ * Mobile : jusqu'à 75 %. Ordinateur : jamais sous la définition native de l'écran (1 pixel CSS = 1 pixel) ;
+ * seuls les écrans haute densité (×1,5, ×2) peuvent donc descendre, et seulement si le jeu passe sous 50 i/s.
  */
 let echelleResolution = 1
-const ECHELLE_MIN = mobile ? 0.75 : 1
 /** Sur ordinateur : toujours la pleine définition de l'écran, quelle que soit la qualité. */
 const ratioPixels = (q) => Math.min(window.devicePixelRatio, mobile ? q.pixelRatioMax : 2)
+const echelleMin = () => (mobile ? 0.75 : Math.min(1, 1 / ratioPixels(NIVEAUX[idQualite])))
 function appliquerResolution() {
   const q = NIVEAUX[idQualite]
   const ratio = Math.max(0.5, ratioPixels(q) * echelleResolution)
@@ -82,11 +88,18 @@ function preparerRendu() {
   renderer.shadowMap.enabled = q.ombres
   renderer.shadowMap.needsUpdate = true
   if (q.bloom && !composer) {
-    const cible = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, { type: THREE.HalfFloatType, samples: 4 })
+    const cible = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, { type: THREE.HalfFloatType, samples: q.msaa })
     composer = new EffectComposer(renderer, cible)
     composer.addPass(new RenderPass(scene, camera))
     composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth / 2, window.innerHeight / 2), 0.35, 0.4, 1.6))
     composer.addPass(new OutputPass())
+  }
+  // Anticrénelage selon la qualité (les cibles sont recréées au prochain rendu)
+  if (composer && composer.renderTarget1.samples !== q.msaa) {
+    for (const cible of [composer.renderTarget1, composer.renderTarget2]) {
+      cible.samples = q.msaa
+      cible.dispose()
+    }
   }
   composer?.setPixelRatio(renderer.getPixelRatio())
   composer?.setSize(window.innerWidth, window.innerHeight)
@@ -131,6 +144,8 @@ const ctx = {
   mobile,
   audio,
   guide: null,
+  /** Étoiles de visite (objet découvert, nouvelle salle, salle terminée) : voir gagnerEtoiles plus bas. */
+  etoiles: (cle, n, raison) => gagnerEtoiles(cle, n, raison),
   /** Petite réaction du visage de Bip (utilisée par les salles). */
   reagir(expression, duree) {
     ctx.guide.reagir(expression, duree)
@@ -166,8 +181,51 @@ ctx.surNouvelleSalle = (salle, point) => {
 // Accès de débogage en développement uniquement (console : __jeu)
 if (import.meta.env.DEV) window.__jeu = ctx
 
-ui.majHud({ jetons: sauvegarde.jetons, score: 0 })
-sauvegarde.surChangement((data) => ui.majHud({ jetons: data.jetons }))
+// ---------- Étoiles de visite ----------
+// Une étoile par objet découvert avec Bip, une par nouvelle salle, trois par salle entièrement visitée.
+// Chaque rang atteint fait gagner des jetons pour le casino : la visite nourrit le jeu.
+const RANGS = [
+  { seuil: 5, titre: "Explorateur en herbe", jetons: 25 },
+  { seuil: 12, titre: "Archiviste du futur", jetons: 40 },
+  { seuil: 22, titre: "Gardien des Étoiles", jetons: 60 },
+  { seuil: 35, titre: "Légende du musée", jetons: 100 },
+]
+const rangDe = (n) => RANGS.filter((r) => n >= r.seuil).at(-1) ?? null
+function majEtoiles() {
+  const n = sauvegarde.etoiles
+  const rang = rangDe(n)
+  const suivant = RANGS.find((r) => n < r.seuil)
+  ui.majHud({ score: n })
+  const titre = `Étoiles de visite : ${n}${rang ? ` · ${rang.titre}` : ""}${suivant ? ` · prochain rang à ${suivant.seuil} ★ (+${suivant.jetons} jetons)` : ""}`
+  const pastille = document.getElementById("hud-score")?.parentElement
+  if (pastille) {
+    pastille.title = titre
+    pastille.setAttribute("aria-label", titre)
+  }
+}
+function gagnerEtoiles(cle, n, raison) {
+  const avant = sauvegarde.etoiles
+  if (!sauvegarde.gagnerEtoiles(cle, n)) return
+  majEtoiles()
+  const pastille = document.getElementById("hud-score")?.parentElement
+  pastille?.classList.remove("gagne")
+  void pastille?.offsetWidth // relance l'animation
+  pastille?.classList.add("gagne")
+  const rang = rangDe(sauvegarde.etoiles)
+  if (rang && rang !== rangDe(avant)) {
+    sauvegarde.jetons += rang.jetons
+    ui.toast(`★ Rang « ${rang.titre} » : +${rang.jetons} jetons pour le casino !`, 3500)
+    audio.ui("decouverte")
+    setTimeout(() => guide.feliciter(`Tu passes « ${rang.titre} » ! Je t'ai glissé ${rang.jetons} jetons, à dépenser au casino… avec modération.`), 900)
+  } else ui.toast(`+${n} ★ ${raison}`)
+}
+
+ui.majHud({ jetons: sauvegarde.jetons, score: sauvegarde.etoiles })
+majEtoiles()
+sauvegarde.surChangement((data) => {
+  ui.majHud({ jetons: data.jetons })
+  envoyerContexte() // Bip sait combien il te reste de jetons
+})
 ui.afficherFps(sauvegarde.reglage("afficherFps"))
 
 // ---------- Menu pause et réglages ----------
@@ -341,6 +399,9 @@ function envoyerContexte() {
     objets: objets.map((it) => ({ id: slug(it.nom), nom: it.nom })),
     salles: SALLES_JEU,
     enJeu: etat === "jeu",
+    jetons: sauvegarde.jetons,
+    etoiles: sauvegarde.etoiles,
+    rang: rangDe(sauvegarde.etoiles)?.titre,
   })
 }
 
@@ -355,7 +416,7 @@ const discussion = new Discussion({
 
 /** Ouvre la discussion avec Bip (T, bouton 💬, E sans rien autour). Renvoie true si elle s'est ouverte. */
 function ouvrirDiscussion() {
-  if (etat !== "jeu" || menu.ouvert) return false
+  if (etat !== "jeu" || menu.ouvert || borne.actif) return false
   if (pont.connecte) {
     discussion.ouvrir()
     return true
@@ -384,10 +445,62 @@ function reprendreJeu() {
   else ui.toast("Clique dans le jeu pour reprendre")
 }
 
-/** Action validée par un clic dans la discussion : changer de salle, ou aller voir une œuvre. */
-function executerActionIA(cible) {
+/** Point d'arrivée quand Bip téléporte le visiteur dans une salle (au musée : devant l'arche de la salle quittée). */
+function arriveeVers(salle) {
+  const depuis = scenes.idSalle
+  return salle === "musee" ? `retour${depuis[0].toUpperCase()}${depuis.slice(1)}` : "depart"
+}
+
+const trouverObjet = (id) => scenes.salle?.interactifs.find((x) => x.nom && slug(x.nom) === id)
+
+/** Pose le visiteur juste devant un objet, tourné vers lui, Bip à ses côtés. Renvoie false s'il n'y a pas de place. */
+function placerDevant(it) {
+  const salle = scenes.salle
+  const poser = (p, cible) => {
+    // Regard vers la cible : la caméra regarde vers (-sin lacet, -cos lacet), et lacet = orientation + π
+    const lacet = Math.atan2(p.x - cible.x, p.z - cible.z)
+    const orientation = lacet - Math.PI
+    player.placer(p, orientation)
+    cameraRig.recaler(p, orientation)
+    guide.placerPres(p, orientation)
+    return true
+  }
+  // L'objet indique où se tenir (borne de jeu : debout, face à l'écran)
+  if (it.pointDeVue) {
+    const p = it.pointDeVue.position.clone().setY(player.position.y)
+    return poser(p, it.pointDeVue.regarde)
+  }
+  const rayon = it.rayon ?? 2
+  const vers = new THREE.Vector3().subVectors(player.position, it.position).setY(0)
+  const base = vers.lengthSq() > 0.01 ? Math.atan2(vers.x, vers.z) : 0
+  const recul = Math.min(1.7, rayon * 0.8)
+  for (const ecart of [0, 0.6, -0.6, 1.2, -1.2, 2, -2, Math.PI]) {
+    const a = base + ecart
+    const p = new THREE.Vector3(it.position.x + Math.sin(a) * recul, player.position.y, it.position.z + Math.cos(a) * recul)
+    resoudreCollisions(p, player.rayon, salle.obstacles)
+    if (Math.hypot(p.x - it.position.x, p.z - it.position.z) >= rayon) continue
+    return poser(p, it.position)
+  }
+  return false
+}
+
+/** Arrivé devant l'objet : Bip le raconte (ou invite à s'installer devant une borne). */
+function presenterApresTeleportation(it) {
+  envoyerContexte()
+  // Après le petit mot d'accueil de la salle (qui arrive 0,6 s après le chargement)
+  setTimeout(() => {
+    if (it.guidageSansAction) guide.remarque(`Et voilà « ${it.nom} » ! Appuie sur E pour t'installer.`, 4500)
+    else if (!ui.dialogueOuvert) it.action()
+  }, 900)
+}
+
+/**
+ * Action validée par un clic dans la discussion : changer de salle, aller voir une œuvre de la salle,
+ * ou être téléporté devant une œuvre d'une autre salle (`salleObjet`).
+ */
+async function executerActionIA({ cible, salle: salleObjet }) {
   if (etat === "titre") jouer()
-  if (etat !== "jeu" || !scenes.salle) return
+  if (etat !== "jeu" || !scenes.salle || scenes.enTransition) return
   if (ui.dialogueOuvert) ui.fermerDialogue()
   const salle = /^jeu-salle-(\w+)$/.exec(cible)?.[1]
   if (salle) {
@@ -396,8 +509,7 @@ function executerActionIA(cible) {
     if (salle === scenes.idSalle) return guide.remarque(`On y est déjà : c'est ici, ${info.nom} !`)
     guide.reagir("content", 1500)
     guide.remarque(`Accroche-toi, je te téléporte : ${info.nom} !`, 2200)
-    const depuis = scenes.idSalle
-    const arrivee = salle === "musee" ? `retour${depuis[0].toUpperCase()}${depuis.slice(1)}` : "depart"
+    const arrivee = arriveeVers(salle)
     setTimeout(() => {
       audio.ui("portail")
       scenes.allerA(salle, arrivee)
@@ -405,9 +517,22 @@ function executerActionIA(cible) {
     return
   }
   const objet = /^jeu-objet-([\w-]+)$/.exec(cible)?.[1]
-  const it = objet && scenes.salle.interactifs.find((x) => x.nom && slug(x.nom) === objet)
-  if (it) guide.guiderVers(it)
-  else guide.remarque("Hum… je ne le trouve pas dans cette salle.")
+  if (!objet) return
+  const ici = trouverObjet(objet)
+  if (ici) return guide.guiderVers(ici)
+
+  // L'objet est dans une autre salle : téléportation directe devant lui
+  const info = SALLES_JEU.find((s) => s.id === salleObjet)
+  if (!info || salleObjet === scenes.idSalle) return guide.remarque("Hum… je ne le trouve pas dans cette salle.")
+  guide.reagir("content", 1500)
+  guide.remarque(`Accroche-toi, je te téléporte : direction ${info.nom} !`, 2200)
+  await new Promise((r) => setTimeout(r, 1000))
+  audio.ui("portail")
+  await scenes.allerA(salleObjet, arriveeVers(salleObjet))
+  const la = trouverObjet(objet)
+  if (!la) return guide.remarque("Hum… je ne le trouve pas ici. Il a dû changer de place !")
+  if (placerDevant(la)) presenterApresTeleportation(la)
+  else guide.guiderVers(la)
 }
 
 pont.on("connexion", (connecte) => {
@@ -438,6 +563,31 @@ pont.on("discussion", ({ ouverte, vue }) => {
   }
 })
 pont.on("fil", (fil) => discussion.majFil(fil))
+// Jeu ouvert seul (hors de l'accueil) : le menu pause propose de revenir au site
+document.getElementById("retour-site").hidden = window.parent !== window
+// Réglages de la mascotte (défi 4) : le Bip du jeu parle autant que le curseur le permet, se tait en muet ou réduit
+pont.on("mascotte", (m) => {
+  const avant = guide.mascotte
+  guide.reglerMascotte(m)
+  document.getElementById("note-mascotte").hidden = !m
+  const caseBavard = document.querySelector('#reglages input[name="guideBavard"]')
+  caseBavard.disabled = Boolean(m)
+  caseBavard.closest("label").style.opacity = m ? "0.5" : ""
+  if (!avant || !m) return // premier envoi (chargement) ou défi désactivé : pas d'annonce
+  if (m.muet !== avant.muet || m.reduit !== avant.reduit) {
+    ui.toast(guide.silencieux ? "Bip se tait : il répond toujours si tu lui parles (E, T)" : "Bip reprend la parole")
+  } else if (m.clippy !== avant.clippy) {
+    ui.toast(m.clippy ? "Mode Clippy : Bip devient (très) insistant" : "Mode Clippy coupé")
+  } else if (m.intrusion !== avant.intrusion && Math.abs(m.intrusion - avant.intrusion) >= 10) {
+    ui.toast(`Bip : ${m.intrusion < 10 ? "silencieux" : m.intrusion < 35 ? "discret" : m.intrusion < 70 ? "équilibré" : "bavard"}`)
+  }
+})
+// Alt+M : réduire / rappeler la mascotte, comme sur les pages du site (le clavier est capté par l'iframe)
+window.addEventListener("keydown", (e) => {
+  if (e.repeat || !e.altKey || e.ctrlKey || e.metaKey || e.code !== "KeyM" || !guide.mascotte) return
+  e.preventDefault()
+  pont.envoyer("mascotte-basculer")
+})
 // Une seule humeur pour tous les visages de Bip : le robot 3D, le bouton du HUD, la discussion
 pont.on("humeur", (pose) => {
   humeurIA = pose
@@ -478,7 +628,11 @@ boutonBipTactile.addEventListener("pointerdown", (e) => {
 
 // ---------- Boucle ----------
 let etat = "chargement" // chargement | titre | jeu
-const horloge = new THREE.Clock()
+/**
+ * Instant de l'image précédente (horodatage de requestAnimationFrame) : plus régulier que
+ * performance.now() lu pendant la boucle, donc des déplacements et une caméra sans micro-saccades.
+ */
+let dernierInstant = null
 let temps = 0
 let images = 0
 let tempsFps = 0
@@ -488,11 +642,14 @@ let numeroImage = 0
 let imagesPerf = 0
 let tempsPerf = 0
 let bonnesFenetres = 0
+/** Fenêtres de 2 s lentes d'affilée en définition native (la qualité ne baisse qu'après 2). */
+let mauvaisesFenetres = 0
 function reinitialiserMesureFps() {
   imagesPerf = 0
   tempsPerf = 0
   bonnesFenetres = 0
-  horloge.getDelta()
+  mauvaisesFenetres = 0
+  dernierInstant = null
 }
 function adapterResolution(dtReel) {
   if (dtReel > 0.25) return // à-coup isolé (onglet, chargement) : ignoré
@@ -502,10 +659,20 @@ function adapterResolution(dtReel) {
   const fps = imagesPerf / tempsPerf
   imagesPerf = 0
   tempsPerf = 0
-  if (fps < 50 && echelleResolution > ECHELLE_MIN) {
-    echelleResolution = Math.max(ECHELLE_MIN, echelleResolution - 0.15)
+  if (fps >= 45) mauvaisesFenetres = 0
+  if (fps < 50 && echelleResolution > echelleMin()) {
+    echelleResolution = Math.max(echelleMin(), echelleResolution - 0.15)
     bonnesFenetres = 0
     appliquerResolution()
+  } else if (fps < 45 && qualiteAutomatique() && idQualite !== ORDRE_QUALITE.at(-1) && !scenes.enTransition && !borne.actif && !rechargementQualite) {
+    // Toujours pas fluide en définition native : en mode automatique, on baisse d'un cran de qualité
+    // (un choix manuel dans les réglages est toujours respecté)
+    if (++mauvaisesFenetres < 2) return
+    mauvaisesFenetres = 0
+    qualiteAuto = ORDRE_QUALITE[ORDRE_QUALITE.indexOf(idQualite) + 1]
+    bonnesFenetres = 0
+    ui.toast(`Qualité graphique ajustée (${NIVEAUX[qualiteAuto].nom.toLowerCase()}) pour rester fluide`, 3000)
+    changerQualite()
   } else if (fps >= 58 && echelleResolution < 1) {
     // Remonte prudemment : 3 fenêtres fluides d'affilée (évite le yo-yo)
     if (++bonnesFenetres >= 3) {
@@ -525,7 +692,7 @@ function majBoucle() {
   if (doitTourner === boucleActive) return
   boucleActive = doitTourner
   if (doitTourner) {
-    horloge.getDelta() // pas de saut de temps à la reprise
+    dernierInstant = null // pas de saut de temps à la reprise
     reinitialiserMesureFps()
     renderer.shadowMap.needsUpdate = true
   }
@@ -542,8 +709,9 @@ if ("IntersectionObserver" in window) {
   }).observe(canvas)
 }
 
-function boucle() {
-  const dtReel = horloge.getDelta()
+function boucle(instant = performance.now()) {
+  const dtReel = dernierInstant === null ? 1 / 60 : Math.max(0, (instant - dernierInstant) / 1000)
+  dernierInstant = instant
   const dt = Math.min(dtReel, 0.05)
   const salle = scenes.salle
 
@@ -605,7 +773,10 @@ function boucle() {
 }
 
 // Débogage en développement uniquement : avancer la boucle à la main (onglet en arrière-plan, tests)
-if (import.meta.env.DEV) ctx.image = boucle
+if (import.meta.env.DEV) {
+  ctx.image = boucle
+  Object.defineProperty(ctx, "composer", { get: () => composer })
+}
 
 // ---------- Démarrage ----------
 async function demarrer() {

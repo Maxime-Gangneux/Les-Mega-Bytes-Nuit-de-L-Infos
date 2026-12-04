@@ -1,13 +1,33 @@
 import type { BrainOutput, ChatReply, ChatRequest, Clarity, StreamEvent } from "./dto"
+import { ROLE_AUTRE_SALLE } from "./dto"
 import { ERASED, llmBrain, rulesBrain, salleDemandee } from "./brains"
-import { exhibitsMentioned, getExhibit, SALLES, searchExhibits } from "./catalog"
+import { EXHIBITS, exhibitsMentioned, getExhibit, SALLES, searchExhibits, type SalleJeu } from "./catalog"
 import { llmConfigured, looksLikeInjection, rateLimited } from "./guard"
 import { getMood } from "./persona"
 
 const NOTICE = "L'IA ne répond pas : voici la version manuelle, sans IA."
 
 const SMALLTALK =
-  /^(salut|bonjour|bonsoir|coucou|hello|hey|merci|ok)\b|qui es[- ]tu|tu es qui|que (sais|peux)[- ]tu|ton r[oô]le|comment (ça|ca) (marche|fonctionne)|comment (on )?joue|touches?|commandes?|raccourci|tu peux m'aider|[àa] quoi tu sers|d[ée]fis?\b/i
+  /^(salut|bonjour|bonsoir|coucou|hello|hey|merci|ok)\b|qui es[- ]tu|tu es qui|que (sais|peux)[- ]tu|ton r[oô]le|comment (ça|ca) (marche|fonctionne)|comment (on )?joue|touches?|commandes?|raccourci|tu peux m'aider|[àa] quoi tu sers|d[ée]fis?\b|quiz|reste [àa] voir|pas encore vu/i
+
+/**
+ * Dans le jeu, Bip peut aussi viser une œuvre d'une autre salle (téléportation devant elle) et toutes les salles :
+ * on ajoute ces cibles, tirées du catalogue, à la liste blanche des actions.
+ */
+function avecCiblesDuJeu(req: ChatRequest): ChatRequest {
+  if (!req.jeu) return req
+  const ids = new Set(req.scene.elements.map((e) => e.id))
+  const salles = (Object.keys(SALLES) as SalleJeu[])
+    .filter((s) => !ids.has(`jeu-salle-${s}`))
+    .map((s) => ({ id: `jeu-salle-${s}`, role: "salle du jeu", label: SALLES[s].nom, visible: true }))
+  const autres = EXHIBITS.filter((e) => e.cible !== false && e.room !== req.jeu?.salle && !ids.has(`jeu-objet-${e.id}`)).map((e) => ({
+    id: `jeu-objet-${e.id}`,
+    role: ROLE_AUTRE_SALLE,
+    label: `${e.title} (${SALLES[e.room].nom})`,
+    visible: true,
+  }))
+  return { ...req, scene: { ...req.scene, elements: [...req.scene.elements, ...salles, ...autres] } }
+}
 
 /**
  * La fiabilité est recalculée côté serveur à partir des fiches réellement trouvées :
@@ -41,6 +61,11 @@ function checkOutput(out: BrainOutput, req: ChatRequest): BrainOutput {
   // Rien de fiable : on ne désigne rien dans l'interface. Et on n'emmène pas le visiteur là où il est déjà.
   const ici = req.jeu ? `jeu-salle-${req.jeu.salle}` : null
   const actions = clarity === "erased" ? [] : out.actions.filter((a) => !("target" in a) || a.target !== ici)
+  // Une œuvre visée par un bouton est une source : l'interface s'en sert pour nommer le bouton
+  for (const a of actions) {
+    const id = "target" in a && a.target.startsWith("jeu-objet-") ? a.target.slice(10) : null
+    if (id && getExhibit(id) && !valid.includes(id)) valid.push(id)
+  }
   return { ...out, clarity, sources: valid, actions }
 }
 
@@ -62,6 +87,7 @@ export async function runTurn(
 ): Promise<ChatReply> {
   const t0 = Date.now()
   let streamed = false
+  req = avecCiblesDuJeu(req)
 
   const finish = (
     source: ChatReply["source"],
@@ -103,7 +129,7 @@ export async function runTurn(
         sources: [],
         limits: "Demande refusée : hors périmètre.",
         actions: [],
-        suggestions: ["Les trésors en 5 minutes", "Que contient le musée ?"],
+        suggestions: ["Les objets de 2026 en 5 minutes", "Que contient le musée ?"],
       },
       0,
     )
@@ -111,7 +137,7 @@ export async function runTurn(
   emit({ t: "step", id: "guard", label: "Je vérifie ta demande", detail: "Rien d'anormal", status: "done" })
 
   // 2. Lecture de la page, ou de l'endroit où l'on est dans le jeu (jamais ce que le visiteur a tapé)
-  const n = req.scene.elements.length
+  const n = req.scene.elements.filter((e) => e.role !== ROLE_AUTRE_SALLE && !(req.jeu && e.role === "salle du jeu")).length
   emit(
     req.jeu
       ? {

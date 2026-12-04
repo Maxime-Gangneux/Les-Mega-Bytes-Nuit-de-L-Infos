@@ -75,7 +75,8 @@ export type MessageVersJeu =
   | ({ type: "fil" } & FilJeu)
   /** Humeur de Bip (components/humeur.ts) : le visage du robot 3D et ceux de l'interface du jeu la suivent. */
   | { type: "humeur"; pose: BipPose }
-  | { type: "action"; cible: string }
+  /** `salle` : l'objet est dans une autre salle, le jeu y téléporte le visiteur puis le pose devant. */
+  | { type: "action"; cible: string; salle?: string }
   | { type: "deconnecte" }
 
 let contexte: ContexteJeuComplet | null = null
@@ -104,14 +105,32 @@ export function elementsJeu(c: ContexteJeuComplet): SceneElement[] {
   ]
 }
 
+/** Œuvres citées par Bip (sources de ses réponses) : de quoi nommer un objet d'une autre salle. */
+const ciblesConnues = new Map<string, { titre: string; nomSalle: string }>()
+
+export function memoriserCibles(sources: { id: string; title: string; room: string }[]) {
+  for (const s of sources) ciblesConnues.set(s.id, { titre: s.title, nomSalle: s.room })
+}
+
+export type CibleJeu = {
+  libelle: string
+  salle: boolean
+  /** L'objet est dans une autre salle : id de cette salle (le jeu y téléporte le visiteur, devant l'objet). */
+  autreSalle?: string
+  nomSalle?: string
+}
+
 /** Libellé d'une cible du jeu (« Casino Chronos », « Sac plastique »…), ou null si elle n'est pas connue. */
-export function libelleCibleJeu(cible: string): { libelle: string; salle: boolean } | null {
+export function libelleCibleJeu(cible: string): CibleJeu | null {
   const c = contexteJeu()
   if (!c || !cible.startsWith(PREFIXE_JEU)) return null
   const salle = c.salles.find((s) => `${PREFIXE_JEU}salle-${s.id}` === cible)
   if (salle) return { libelle: salle.nom, salle: true }
   const objet = c.objets.find((o) => `${PREFIXE_JEU}objet-${o.id}` === cible)
-  return objet ? { libelle: objet.nom, salle: false } : null
+  if (objet) return { libelle: objet.nom, salle: false }
+  const ailleurs = ciblesConnues.get(cible.slice(`${PREFIXE_JEU}objet-`.length))
+  const sa = ailleurs && c.salles.find((s) => s.nom === ailleurs.nomSalle)
+  return ailleurs && sa ? { libelle: ailleurs.titre, salle: false, autreSalle: sa.id, nomSalle: sa.nom } : null
 }
 
 /** Écoute les messages du jeu (un seul abonné : le widget). Retourne la fonction de désabonnement. */
@@ -130,6 +149,9 @@ export function ecouterJeu(cb: (msg: MessageDuJeu) => void) {
         objets: (Array.isArray(msg.objets) ? msg.objets : []).slice(0, 40).map((o) => ({ id: String(o.id), nom: String(o.nom) })),
         salles: (Array.isArray(msg.salles) ? msg.salles : []).slice(0, 8).map((s) => ({ id: String(s.id), nom: String(s.nom) })),
         enJeu: msg.enJeu === true,
+        jetons: typeof msg.jetons === "number" ? msg.jetons : undefined,
+        etoiles: typeof msg.etoiles === "number" ? msg.etoiles : undefined,
+        rang: typeof msg.rang === "string" ? msg.rang.slice(0, 40) : undefined,
       }
     }
     cb(msg)

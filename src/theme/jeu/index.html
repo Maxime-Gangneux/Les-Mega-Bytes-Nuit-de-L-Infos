@@ -38,7 +38,7 @@
       <div class="hud-salle"><span class="hud-etiquette">Salle</span><span id="hud-salle">Musée</span></div>
       <div class="hud-stats">
         <div class="hud-pastille" title="Jetons"><span class="jeton" aria-hidden="true"></span><span id="hud-jetons">100</span></div>
-        <div class="hud-pastille" title="Score"><span aria-hidden="true">★</span><span id="hud-score">0</span></div>
+        <div class="hud-pastille" title="Étoiles de visite"><span aria-hidden="true">★</span><span id="hud-score">0</span></div>
         <div class="hud-pastille" id="hud-fps" title="Images par seconde" hidden>-- ips</div>
         <button id="bouton-bip-hud" class="hud-bouton hud-bouton-bip" type="button" hidden aria-label="Poser une question à Bip (T)" title="Poser une question à Bip (T)"><canvas id="hud-visage" aria-hidden="true"></canvas><span>Bip</span><kbd>T</kbd></button>
         <button id="bouton-pause" class="hud-bouton" type="button" aria-label="Pause et réglages">❚❚</button>
@@ -160,6 +160,10 @@
               <span>Commentaires spontanés de Bip</span>
               <input type="checkbox" name="guideBavard" />
             </label>
+            <p id="note-mascotte" class="note-mascotte" hidden>
+              Réglé par la mascotte du site : roue crantée à côté du visage de Bip, en bas à droite de la page
+              (discrète ↔ bavarde, muet, mode Clippy). <kbd>Alt</kbd>+<kbd>M</kbd> le réduit ou le rappelle.
+            </p>
             <label class="reglage">
               <span>Distance de Bip</span>
               <input type="range" name="distanceBip" min="1.2" max="3.5" step="0.1" />
@@ -169,6 +173,7 @@
         </form>
         <div class="pause-pied">
           <button id="reglages-defaut" class="bouton-secondaire" type="button">Réglages par défaut</button>
+          <a id="retour-site" class="bouton-secondaire" href="/" hidden>Retour à l'accueil du site</a>
           <p class="aide-controles" data-pc>ZQSD / flèches · souris · E œuvre · T question à Bip · clic tirer · Échap pause</p>
           <p class="aide-controles" data-mobile>Joystick à gauche · glisser pour regarder · bouton E pour parler</p>
         </div>

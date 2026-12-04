@@ -1,5 +1,7 @@
 import * as THREE from "three"
 
+import { libererMateriau } from "../../AssetLoader.js"
+
 import { capturerReflets, creerEtincelles, creerGuirlande, creerHalo, creerVitre } from "./effets-borne.js"
 
 /**
@@ -407,6 +409,8 @@ export function creerHabillageBorne(id) {
     liberer() {
       reflets?.dispose()
       reflets = null
+      // Le matériau inactif de l'écran (affiche ou fenêtre) n'est plus dans la scène : libéré ici
+      for (const m of [affiche, fenetre]) if (ecran.material !== m) libererMateriau(m)
     },
   }
 }

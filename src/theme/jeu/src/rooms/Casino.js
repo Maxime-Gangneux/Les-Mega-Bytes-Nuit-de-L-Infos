@@ -9,6 +9,7 @@ import { creerHabillageCoffre } from "./casino/coffre.js"
 import { creerHabillageDistributeur } from "./casino/distributeur.js"
 import { lireEtatCoffre } from "../Coffre.js"
 import { creerHorloge, creerOndeTemporelle, creerPoussiere, creerSolTemporel, TempsFige } from "./casino/temps-fige.js"
+import { REPLIQUES_BORNES, REPLIQUES_MACHINES, tirer } from "../robot/Repliques.js"
 
 const PROPS = "models/casino/props.glb"
 const PERSONNAGES = "models/casino/personnages.glb"
@@ -436,7 +437,7 @@ export default class Casino extends Room {
     this.ajouter(habillage.objet)
     // Le visiteur se tient derrière la chaise, face à l'écran
     const debout = new THREE.Vector3(chaise.x + avant.x * 0.85, 0, chaise.z + avant.z * 0.85)
-    const borne = { habillage, debout, lacet: rot, modele }
+    const borne = { id, habillage, debout, lacet: rot, modele }
     this.bornes.push(borne)
     this.ctx.borne?.enregistrer(borne)
     const { titre } = BORNES[id]
@@ -445,6 +446,13 @@ export default class Casino extends Room {
       position: new THREE.Vector3(chaise.x, 0, chaise.z),
       rayon: 2,
       hauteur: 2.1,
+      // Nommée : Bip (copilote IA) peut y guider le visiteur ; à l'arrivée il l'invite à s'installer
+      nom: titre,
+      guidageSansAction: true,
+      // Ce que Bip glisse en passant devant (une fois par visite de la salle)
+      remarque: REPLIQUES_BORNES[id]?.approche,
+      // Là où Bip pose le visiteur quand il le téléporte devant la borne : debout, face à l'écran
+      pointDeVue: { position: debout, regarde: new THREE.Vector3(x, 0, z) },
       get texte() {
         return defi1Actif() ? `${titre} · S'installer` : `${titre} · Hors service`
       },
@@ -452,6 +460,7 @@ export default class Casino extends Room {
         if (!defi1Actif()) {
           habillage.changerEtat("hors")
           this.ctx.ui.toast("Borne hors service : active le défi 1 dans le panneau « Défis »", 3000)
+          this.ctx.guide?.aider("Cette borne dort : active le défi 1 « Casino » dans le panneau « Défis », le bouton en bas à gauche de la page.")
           return
         }
         habillage.changerEtat("veille")
@@ -791,6 +800,8 @@ export default class Casino extends Room {
     const { sauvegarde, ui } = this.ctx
     if (sauvegarde.jetons < MISE) {
       ui.toast("Pas assez de jetons… la caissière pourra peut-être t'aider")
+      const caissiere = this.interactifs.find((it) => it.nom === FICHES.caissiere.titre)
+      this.ctx.guide?.aider("Plus assez de jetons ! La caissière du temps en dépanne : suis-moi, je t'emmène au comptoir.", { guider: caissiere })
       return
     }
     sauvegarde.jetons -= MISE
@@ -808,11 +819,14 @@ export default class Casino extends Room {
     if (gain >= 100) {
       ui.toast(`JACKPOT ! +${gain} jetons… le temps hésite`, 3000)
       this.ctx.reagir?.("surpris")
+      this.ctx.guide?.feliciter("JACKPOT ! Mon antenne en clignote encore. Garde un œil sur ton solde, hein.")
     } else if (gain > 0) {
       ui.toast(`Gagné : +${gain} jetons`)
       this.ctx.reagir?.("content")
+      if (Math.random() < 0.5) this.ctx.guide?.taquiner(tirer(REPLIQUES_MACHINES.gain))
     } else {
       ui.toast("Perdu… la machine rembobine ta mise, mais pas les jetons")
+      if (Math.random() < 0.35) this.ctx.guide?.taquiner(tirer(REPLIQUES_MACHINES.perte))
     }
   }
 

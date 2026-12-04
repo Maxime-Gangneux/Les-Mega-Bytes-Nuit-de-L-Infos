@@ -26,6 +26,7 @@ export class Audio {
     this.ambianceId = null
     this.minuteurAmbiance = 0
     this.dernierBip = 0
+    this.bipsPhrase = 0
   }
 
   get pret() {
@@ -87,13 +88,19 @@ export class Audio {
   // ---------- Voix de Bip ----------
 
   /** Un « bip » de voix (pendant l'écriture du dialogue). */
+  /**
+   * Un bip de Bip qui parle. Doux et espacé : au plus ~8 bips par seconde, et une douzaine par réplique
+   * (au-delà, le texte continue de s'écrire en silence : on entend qu'il parle, sans être saoulé).
+   */
   bip() {
     if (!this.pret) return
     const t = this.ac.currentTime
-    if (t - this.dernierBip < 0.045) return
+    if (t - this.dernierBip > 0.6) this.bipsPhrase = 0 // nouvelle réplique
+    if (t - this.dernierBip < 0.12 || this.bipsPhrase >= 12) return
     this.dernierBip = t
-    const f = NOTE(76 + [0, 2, 4, 7, 9, 12][Math.floor(Math.random() * 6)])
-    this.#chirp(t, f, 0.06, 0.12)
+    this.bipsPhrase += 1
+    const f = NOTE(74 + [0, 2, 4, 7, 9][Math.floor(Math.random() * 5)])
+    this.#chirp(t, f, 0.05, 0.05, "triangle")
   }
 
   /** Une petite phrase de bips (bulle de remarque). */
@@ -107,10 +114,10 @@ export class Audio {
     }
   }
 
-  #chirp(t, f, duree, gain) {
+  #chirp(t, f, duree, gain, type = "square") {
     const ac = this.ac
     const osc = ac.createOscillator()
-    osc.type = "square"
+    osc.type = type
     osc.frequency.setValueAtTime(f * 0.85, t)
     osc.frequency.exponentialRampToValueAtTime(f * 1.15, t + duree)
     const filtre = ac.createBiquadFilter()
