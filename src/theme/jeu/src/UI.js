@@ -75,6 +75,7 @@ export class UI {
     this.presentateur = null
     this.dialogueEtat = null
     this.el.dialogue.addEventListener("click", () => this.avancerDialogue())
+    this.#creerCartel()
     /** Le visage de Bip dans ses dialogues : il parle pendant que le texte s'écrit. */
     this.visageDialogue = new VisageMini($("dialogue-visage"), 50)
   }
@@ -209,12 +210,13 @@ export class UI {
 
   /**
    * @param {string[]} lignes
-   * @param {{ tag?: string, surEcriture?: (actif: boolean) => void, surCaractere?: (c: string, i: number) => void, surFin?: () => void }} options
+   * @param {{ tag?: string, cartel?: object, surLigne?: (index: number) => void, surEcriture?: (actif: boolean) => void, surCaractere?: (c: string, i: number) => void, surFin?: () => void }} options
    */
-  ouvrirDialogue(lignes, { tag, surEcriture, surCaractere, surFin } = {}) {
+  ouvrirDialogue(lignes, { tag, cartel, surLigne, surEcriture, surCaractere, surFin } = {}) {
     this.fermerDialogue(false)
     lignes = lignes.map(typographier)
-    this.dialogueEtat = { lignes, index: 0, surEcriture, surCaractere, surFin, minuteur: 0, visible: 0 }
+    this.dialogueEtat = { lignes, index: 0, surLigne, surEcriture, surCaractere, surFin, minuteur: 0, visible: 0 }
+    if (cartel) this.afficherCartel(cartel)
     this.el.dialogueTag.hidden = !tag
     this.el.dialogueTag.textContent = tag ?? ""
     this.el.dialogueProgression.innerHTML = lignes.length > 1 ? "<i></i>".repeat(lignes.length) : ""
@@ -231,6 +233,7 @@ export class UI {
     this.visageDialogue.pose = "talk"
     this.el.dialogueTexte.innerHTML = ""
     this.el.dialogueSuite.textContent = etat.index < etat.lignes.length - 1 ? "Suite" : "Fermer"
+    etat.surLigne?.(etat.index)
     this.el.dialogueProgression.querySelectorAll("i").forEach((point, i) => {
       point.className = i < etat.index ? "fait" : i === etat.index ? "actuel" : ""
     })
@@ -270,12 +273,108 @@ export class UI {
   fermerDialogue(appelerFin = true) {
     const etat = this.dialogueEtat
     this.el.dialogue.hidden = true
+    this.cacherCartel()
     this.el.dialogue.classList.remove("parle")
     if (!etat) return
     clearTimeout(etat.minuteur)
     this.dialogueEtat = null
     etat.surEcriture?.(false)
     if (appelerFin) etat.surFin?.()
+  }
+
+  // ---------- Cartel (pièce du musée ou fiche d'une personne, affiché pendant que Bip présente) ----------
+
+  #creerCartel() {
+    const cartel = document.createElement("aside")
+    cartel.id = "cartel"
+    cartel.hidden = true
+    cartel.setAttribute("aria-live", "polite")
+    document.body.appendChild(cartel)
+    this.el.cartel = cartel
+  }
+
+  /** Gabarit du cartel d'une pièce du musée. */
+  static GABARIT_PIECE = `
+      <p class="cartel-entete">Archives du musée · <span data-c="numero"></span></p>
+      <h2 class="cartel-titre" data-c="titre"></h2>
+      <p class="cartel-theme" data-c="theme"></p>
+      <dl class="cartel-infos">
+        <div><dt>Époque</dt><dd data-c="epoque"></dd></div>
+        <div><dt>Collection</dt><dd data-c="collection"></dd></div>
+      </dl>
+      <h3>Description</h3>
+      <p class="cartel-texte" data-c="description"></p>
+      <h3>Son histoire</h3>
+      <p class="cartel-texte" data-c="histoire"></p>
+      <div class="cartel-archive">
+        <h3><span class="cartel-onde" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Archive audio · témoignage reconstitué</h3>
+        <blockquote data-c="temoignage"></blockquote>
+        <p class="cartel-source" data-c="source"></p>
+      </div>
+      <p class="cartel-slogan">« Hier était notre quotidien. Demain sera votre héritage. »</p>`
+
+  /** Gabarit de la fiche d'une personne (galerie des remerciements). */
+  static GABARIT_PERSONNE = `
+      <p class="cartel-entete" data-c="entete"></p>
+      <div class="cartel-personne">
+        <img class="cartel-photo" alt="" />
+        <div>
+          <h2 class="cartel-titre" data-c="titre"></h2>
+          <p class="cartel-theme" data-c="sousTitre"></p>
+        </div>
+      </div>
+      <div class="cartel-sections"></div>
+      <blockquote class="cartel-message" hidden></blockquote>
+      <p class="cartel-slogan">Merci pour votre travail et votre confiance.</p>`
+
+  /**
+   * Pièce du musée : { numero, titre, theme, epoque, collection, couleur, description, histoire, temoignage, source }.
+   * Personne : { type: "personne", entete, titre, sousTitre, couleur, image, sections: [{ titre, texte }], message }.
+   */
+  afficherCartel(cartel) {
+    const el = this.el.cartel
+    const personne = cartel.type === "personne"
+    el.innerHTML = personne ? UI.GABARIT_PERSONNE : UI.GABARIT_PIECE
+    if (personne) {
+      const photo = el.querySelector(".cartel-photo")
+      photo.src = cartel.image ?? ""
+      photo.alt = `Portrait : ${cartel.titre}`
+      photo.onerror = () => (photo.hidden = true)
+      const sections = el.querySelector(".cartel-sections")
+      for (const { titre, texte } of cartel.sections ?? []) {
+        const h3 = document.createElement("h3")
+        h3.textContent = titre
+        const p = document.createElement("p")
+        p.className = "cartel-texte"
+        p.textContent = typographier(texte)
+        sections.append(h3, p)
+      }
+      if (cartel.message) {
+        const message = el.querySelector(".cartel-message")
+        message.textContent = `« ${cartel.message} »`
+        message.hidden = false
+      }
+    }
+    for (const champ of el.querySelectorAll("[data-c]")) {
+      const valeur = cartel[champ.dataset.c] ?? ""
+      champ.textContent = champ.dataset.c === "temoignage" ? `« ${valeur} »` : typographier(valeur)
+    }
+    el.style.setProperty("--cartel-accent", cartel.couleur ?? "#ffd36e")
+    el.classList.remove("archive")
+    el.scrollTop = 0
+    el.hidden = false
+  }
+
+  cacherCartel() {
+    if (this.el.cartel.hidden) return
+    this.el.cartel.hidden = true
+    window.speechSynthesis?.cancel() // l'archive audio s'arrête avec le cartel
+  }
+
+  /** Met en valeur l'archive audio du cartel pendant sa lecture. */
+  marquerArchive(actif) {
+    this.el.cartel.classList.toggle("archive", actif)
+    if (actif) this.el.cartel.querySelector(".cartel-archive")?.scrollIntoView({ block: "nearest", behavior: "smooth" })
   }
 
   // ---------- Fiches d'objets (racontées par Bip) ----------

@@ -1,6 +1,7 @@
 // Fiches du « Musée des Étoiles », le jeu 3D de l'équipe thème (src/theme/jeu/).
-// Copie résumée des fiches que Bip présente dans le jeu (rooms/Museum.js, Casino.js, Surveillance.js) :
-// si l'équipe thème ajoute une œuvre, l'ajouter ici aussi.
+// Copie résumée des fiches que Bip présente dans le jeu (rooms/Museum.js, rooms/musee/quotidien.js,
+// Casino.js, Surveillance.js) : si l'équipe thème ajoute une œuvre, l'ajouter ici aussi.
+// Exposition du musée : « Musée 2046 — Les archives de notre civilisation » (15 objets, 3 collections).
 //
 // L'id d'une fiche = le titre de l'objet dans le jeu, en minuscules sans accents (cf. slugJeu()).
 // Le jeu publie ses objets sous l'id « jeu-objet-<slug> » et ses salles sous « jeu-salle-<id> » :
@@ -25,7 +26,7 @@ export const SALLES: Record<SalleJeu, { nom: string; description: string }> = {
   musee: {
     nom: "Musée des Étoiles",
     description:
-      "Le hall principal, qui flotte au milieu des étoiles. Au centre, la rotonde et ses six trésors ; des tableaux sur tous les murs ; les arches mènent aux autres salles (rouge à gauche : casino, bleue à droite : surveillance, verte au fond : salle bonus).",
+      "Le hall principal, qui flotte au milieu des étoiles. Il présente l'exposition « Musée 2046 — Les archives de notre civilisation » : 15 objets numérotés de N° 001 à N° 015, en trois collections (01 les reliques de 2026, 02 les inventions imaginées de 2046, 03 une pièce spéciale). Au centre, la rotonde chronologique avec le satellite qui flotte au milieu ; au fond, deux niches et deux pièces sous cordon ; sur les murs, les panneaux de l'exposition. Chaque objet a un cartel et une archive audio (témoignage fictif). Devise : « Hier était notre quotidien. Demain sera votre héritage. » Les arches mènent aux autres salles (rouge à gauche : casino, bleue à droite : surveillance, verte au fond : salle bonus).",
   },
   casino: {
     nom: "Casino Chronos",
@@ -44,49 +45,63 @@ export const SALLES: Record<SalleJeu, { nom: string; description: string }> = {
 }
 
 export const EXHIBITS: Exhibit[] = [
-  // ---- Musée : les six trésors de la rotonde ----
-  { id: "equilibre", title: "Équilibre", room: "musee", zone: "rotonde", category: "Sculpture abstraite", minutes: 1,
-    summary: "Cinq galets de marbre en équilibre depuis des siècles, sans colle ni magie. Le robot sculpteur n'a jamais osé éternuer depuis." },
-  { id: "planete-douceane", title: "Planète Doucéane", room: "musee", zone: "rotonde", category: "Corps céleste miniature", minutes: 1,
-    summary: "Une planète de poche capturée dans un champ de gravité. Ses océans sentent la menthe, sa petite lune fait le tour du socle en huit secondes." },
-  { id: "rouille-modele-1", title: "Rouillé, modèle 1", room: "musee", zone: "rotonde", category: "Archives robotiques", minutes: 1,
-    summary: "L'ancêtre de tous les robots du musée (et l'arrière-arrière-grand-robot de Bip). Il ne marche plus depuis 300 ans mais tourne encore la tête." },
-  { id: "cristal-d-aurore", title: "Cristal d'aurore", room: "musee", zone: "rotonde", category: "Minéral stellaire", minutes: 1,
-    summary: "Né au cœur d'une étoile filante, il flotte, chante doucement et change de couleur selon l'humeur des visiteurs." },
-  { id: "la-pionniere", title: "La Pionnière", room: "musee", zone: "rotonde", category: "Histoire de l'exploration", minutes: 1,
-    summary: "La toute première fusée à avoir atteint le musée flottant. Ses réacteurs ronronnent encore, par habitude." },
-  { id: "la-nuit-des-circuits", title: "La Nuit des Circuits", room: "musee", zone: "rotonde", category: "Peinture numérique", minutes: 1,
-    summary: "Un ciel tourbillonnant vu par un robot rêveur, peint avec de la poussière de condensateur. Le tableau préféré de Bip." },
+  // ---- Musée 2046 · Collection 01 : les reliques de 2026 (objets réels, récits fictifs) ----
+  { id: "smartphone-fissure", title: "Smartphone fissuré", room: "musee", zone: "rotonde, 1re pièce", category: "Collection 01 · Relique de 2026 · N° 001", minutes: 1,
+    summary: "Thème : la dépendance numérique. Un smartphone aux écrans fissurés, prolongement de la main en 2026. Retrouvé dans un ancien appartement, encore chargé de milliers de souvenirs numériques." },
+  { id: "gobelet-de-cafe-jetable", title: "Gobelet de café jetable", room: "musee", zone: "rotonde, 2e pièce", category: "Collection 01 · Relique de 2026 · N° 002", minutes: 1,
+    summary: "Thème : la société pressée. Un gobelet en carton jeté quelques minutes après l'achat, symbole d'une époque qui préférait la rapidité à la durabilité. Retrouvé près d'une ancienne gare." },
+  { id: "sac-plastique", title: "Sac plastique", room: "musee", zone: "rotonde, 3e pièce", category: "Collection 01 · Relique de 2026 · N° 003", minutes: 1,
+    summary: "Thème : la consommation jetable. Distribué par millions, parfois utilisé quelques minutes ; presque disparu des commerces en 2046. Conservé pour rappeler qu'un objet insignifiant peut avoir des conséquences considérables." },
+  { id: "plan-de-ville-papier", title: "Plan de ville papier", room: "musee", zone: "rotonde, 4e pièce", category: "Collection 01 · Relique de 2026 · N° 004", minutes: 1,
+    summary: "Thème : la navigation avant les assistants numériques. Une carte pliée et usée pour s'orienter sans Internet ; en 2046, symbole de l'exploration humaine et des rencontres imprévues." },
+  { id: "piece-bitcoin", title: "Pièce Bitcoin", room: "musee", zone: "rotonde, 5e pièce", category: "Collection 01 · Relique de 2026 · N° 005", minutes: 1,
+    summary: "Thème : la révolution numérique financière. Une pièce dorée souvenir : ce n'était pas une vraie monnaie, la révolution, elle, était numérique. Symbole d'un changement majeur de l'histoire économique." },
+  { id: "casque-de-realite-virtuelle", title: "Casque de réalité virtuelle", room: "musee", zone: "rotonde, 6e pièce", category: "Collection 01 · Relique de 2026 · N° 006", minutes: 1,
+    summary: "Thème : les premiers pas vers les mondes numériques. Encombrant et parfois inconfortable en 2026, il annonçait les technologies immersives bien plus légères de 2046." },
+  { id: "drone-camera", title: "Drone caméra", room: "musee", zone: "rotonde, 7e pièce", category: "Collection 01 · Relique de 2026 · N° 007", minutes: 1,
+    summary: "Thème : la photographie aérienne accessible à tous. Un petit appareil volant avec caméra, parmi les premiers à avoir démocratisé les prises de vues aériennes." },
 
-  // ---- Musée : tableaux aux murs ----
-  { id: "la-nebuleuse-du-chat", title: "La Nébuleuse du Chat", room: "musee", zone: "mur ouest", category: "Tableau", minutes: 1,
-    summary: "Peinte depuis une station orbitale : un chat géant de gaz et de poussière d'étoiles qui fait la sieste depuis deux millions d'années." },
-  { id: "portrait-de-rouille", title: "Portrait de Rouillé", room: "musee", zone: "mur ouest", category: "Tableau", minutes: 1,
-    summary: "Rouillé a posé onze jours sans bouger : facile pour un robot, il s'était mis en veille." },
-  { id: "aurore-sur-cephee", title: "Aurore sur Céphée", room: "musee", zone: "mur est", category: "Tableau", minutes: 1,
-    summary: "Sur Céphée, les aurores sont si fortes qu'on lit la nuit à leur lumière : « les rideaux du ciel »." },
-  { id: "note-sur-fond-bicolore", title: "Note sur fond bicolore", room: "musee", zone: "mur est", category: "Tableau", minutes: 1,
-    summary: "Une œuvre venue de la Terre : un papier entre deux couleurs. Les critiques robots y voient l'infini, ou un pense-bête oublié." },
-  { id: "le-systeme-doux", title: "Le Système Doux", room: "musee", zone: "mur nord", category: "Tableau", minutes: 1,
-    summary: "Le plus petit système solaire connu : cinq planètes autour d'un soleil qu'on peut regarder sans lunettes." },
-  { id: "le-trou-noir-amoureux", title: "Le Trou Noir amoureux", room: "musee", zone: "mur nord", category: "Tableau", minutes: 1,
-    summary: "Un trou noir qui attire tout, sauf la tristesse : « le câlin cosmique »." },
-  { id: "constellation-de-bip", title: "Constellation de Bip", room: "musee", zone: "façade de la mezzanine", category: "Tableau", minutes: 1,
-    summary: "Quinze étoiles qui dessinent un petit robot. Elles auraient brillé plus fort le jour où Bip a été allumé… c'est Bip qui le raconte." },
+  // ---- Musée 2046 · Collection 02 : les inventions imaginées de 2046 (science-fiction) ----
+  { id: "bouteille-intelligente", title: "Bouteille intelligente", room: "musee", zone: "rotonde, 8e pièce", category: "Collection 02 · Invention imaginée de 2046 · N° 008", minutes: 1,
+    summary: "Thème : l'eau sous surveillance intelligente. Analyse la qualité de l'eau, suit la consommation et indique la provenance ; l'un des premiers modèles distribués dans les écoles en 2041 (récit fictif)." },
+  { id: "batterie-seconde-vie", title: "Batterie seconde vie", room: "musee", zone: "sous cordon, au fond à droite", category: "Collection 02 · Invention imaginée de 2046 · N° 009", minutes: 1,
+    summary: "Thème : l'économie circulaire. Un module d'énergie fait de composants récupérés sur d'anciennes batteries ; issu d'un programme international imaginaire de batteries réparables lancé en 2038." },
+  { id: "robot-reparateur", title: "Robot réparateur", room: "musee", zone: "niche du fond, à gauche", category: "Collection 02 · Invention imaginée de 2046 · N° 010", minutes: 1,
+    summary: "Thème : réparer plutôt que remplacer. Un petit robot à outils interchangeables qui diagnostique et répare les appareils ; stations de réparation robotisées installées dans les quartiers en 2042 (récit fictif)." },
+  { id: "graine-de-ville", title: "Graine de ville", room: "musee", zone: "niche du fond, à droite", category: "Collection 02 · Invention imaginée de 2046 · N° 011", minutes: 1,
+    summary: "Thème : la végétalisation urbaine. Une capsule de graines, micro-capteurs et culture miniature pour végétaliser la ville ; une seule graine pouvait être le début d'un jardin collectif." },
+  { id: "lunettes-connectees", title: "Lunettes connectées", room: "musee", zone: "rotonde, 9e pièce", category: "Collection 02 · Invention imaginée de 2046 · N° 012", minutes: 1,
+    summary: "Thème : le monde augmenté. Traduction, navigation et identification d'objets dans le champ de vision ; légères au quotidien dès 2040 dans ce scénario fictif, elles remplacent une partie des smartphones." },
+  { id: "carte-meteo-vivante", title: "Carte météo vivante", room: "musee", zone: "sous cordon, au fond à gauche", category: "Collection 02 · Invention imaginée de 2046 · N° 013", minutes: 1,
+    summary: "Thème : prévoir pour mieux protéger. Un écran holographique de la planète pour anticiper fortes chaleurs, inondations et sécheresses ; adopté par des villes en 2043 dans ce futur imaginé." },
+  { id: "casque-memoire", title: "Casque mémoire", room: "musee", zone: "rotonde, 10e pièce", category: "Collection 02 · Invention imaginée de 2046 · N° 014", minutes: 1,
+    summary: "Thème : la mémoire numérique de l'humanité. Fait revivre une journée ordinaire de 2026 (sons des rues, villes, témoignages) ; programme de conservation des souvenirs lancé par le musée en 2045." },
+
+  // ---- Musée 2046 · Collection 03 : une pièce spéciale ----
+  { id: "satellite-de-premiere-generation", title: "Satellite de première génération", room: "musee", zone: "centre de la rotonde, en l'air", category: "Collection 03 · Pièce spéciale · N° 015", minutes: 1,
+    summary: "Thème : l'exploration et la responsabilité spatiale. Satellite de 2026 (panneaux solaires, antennes, capteurs), conservé en 2046 pour rappeler qu'il faut aussi protéger l'environnement spatial des débris." },
+
+  // ---- Musée 2046 : panneaux de l'exposition, aux murs ----
+  { id: "collection-01-les-reliques-de-2026", title: "Collection 01 · Les reliques de 2026", room: "musee", zone: "mur ouest", category: "Panneau d'exposition", minutes: 1,
+    summary: "Présente les sept reliques de 2026 (N° 001 à 007), inspirées d'objets réels, avec des récits fictifs." },
+  { id: "frise-de-2026-a-2046", title: "Frise de 2026 à 2046", room: "musee", zone: "mur ouest", category: "Panneau d'exposition", minutes: 1,
+    summary: "Les dates de l'exposition : batteries réparables (2038), lunettes connectées (2040), bouteilles dans les écoles (2041), réparation robotisée (2042), cartes météo (2043), conservation des souvenirs (2045), ouverture du musée (2046)." },
+  { id: "collection-02-les-inventions-imaginees-de-2046", title: "Collection 02 · Les inventions imaginées de 2046", room: "musee", zone: "mur est", category: "Panneau d'exposition", minutes: 1,
+    summary: "Présente les sept inventions imaginées de 2046 (N° 008 à 014) : des concepts de science-fiction, pas des prédictions certaines." },
+  { id: "a-propos-de-l-exposition", title: "À propos de l'exposition", room: "musee", zone: "mur est", category: "Panneau d'exposition", minutes: 1,
+    summary: "Objets de 2026 inspirés d'objets réels, récits fictifs ; objets de 2046 imaginés ; témoignages des archives audio reconstitués." },
+  { id: "collection-03-une-piece-speciale", title: "Collection 03 · Une pièce spéciale", room: "musee", zone: "mur nord", category: "Panneau d'exposition", minutes: 1,
+    summary: "Présente la pièce spéciale : le satellite de première génération (N° 015), qui flotte au centre de la rotonde." },
+  { id: "archives-sonores", title: "Archives sonores", room: "musee", zone: "mur nord", category: "Panneau d'exposition", minutes: 1,
+    summary: "Chaque objet a une archive audio : le témoignage reconstitué et fictif d'une personne de son époque, que Bip fait écouter à la fin du cartel." },
+  { id: "la-devise-du-musee", title: "La devise du musée", room: "musee", zone: "façade de la mezzanine", category: "Panneau d'exposition", minutes: 1,
+    summary: "« Hier était notre quotidien. Demain sera votre héritage. »" },
 
   // ---- Musée : autres pièces ----
-  { id: "le-penseur-de-silice", title: "Le Penseur de silice", room: "musee", zone: "niche", category: "Sculpture", minutes: 1,
-    summary: "Il réfléchit depuis sa création à une seule question : pourquoi les étoiles clignotent-elles ?" },
-  { id: "vague-de-marbre", title: "Vague de marbre", room: "musee", zone: "niche", category: "Sculpture", minutes: 1,
-    summary: "Taillée dans le marbre de la lune Thétys : une vague de l'océan de Doucéane, qui sent toujours un peu la menthe." },
-  { id: "la-pyramide-de-cephee", title: "La Pyramide de Céphée", room: "musee", zone: "sous cordon", category: "Archéologie spatiale", minutes: 1,
-    summary: "Retrouvée sous les sables violets de Céphée ; personne ne sait qui l'a bâtie, elle pointe vers l'étoile la plus proche." },
-  { id: "le-diamant-d-orion", title: "Le Diamant d'Orion", room: "musee", zone: "sous cordon", category: "Minéral précieux", minutes: 1,
-    summary: "Le diamant le plus pur de la galaxie. Le Casino Chronos a proposé un million de jetons : le musée a refusé." },
-  { id: "les-carnets-de-bord", title: "Les carnets de bord", room: "musee", zone: "vitrine", category: "Archives", minutes: 2,
-    summary: "Les journaux des pionniers : « Jour 1. Le musée flotte. Personne ne sait pourquoi. On reste quand même. »" },
+  { id: "registre-des-inventaires", title: "Registre des inventaires", room: "musee", zone: "salle des archives, au sud-est", category: "Archives du musée", minutes: 2,
+    summary: "Chaque pièce y est inscrite avec son numéro, son époque, son thème et son histoire, de N° 001 (smartphone fissuré) à N° 015 (satellite)." },
   { id: "plan-du-musee", title: "Plan du musée", room: "musee", zone: "près de l'entrée", category: "Information", minutes: 1,
-    summary: "Au centre la rotonde et ses six trésors ; à gauche l'arche rouge du Casino ; à droite l'arche bleue de la Surveillance ; au fond l'aile mystère." },
+    summary: "Au centre la rotonde 2026 → 2046 et le satellite ; au fond les niches et les pièces sous cordon ; à gauche l'arche rouge du Casino ; à droite l'arche bleue de la Surveillance ; au fond l'aile mystère." },
   { id: "billetterie", title: "Billetterie du musée", room: "musee", zone: "accueil, au sud-ouest", category: "Accueil", minutes: 1,
     summary: "Entrée gratuite pour les robots et leurs amis. Le guichet offre 30 jetons pour le casino à qui n'en a presque plus." },
   { id: "galerie-haute", title: "Galerie haute", room: "musee", zone: "mezzanine", category: "Fermée", minutes: 1, partial: true,
@@ -125,7 +140,7 @@ export const EXHIBITS: Exhibit[] = [
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
 
-/** Même règle que le pont côté jeu : « Cristal d'aurore » → « cristal-d-aurore ». */
+/** Même règle que le pont côté jeu : « Plan de ville papier » → « plan-de-ville-papier ». */
 export const slugJeu = (titre: string) =>
   norm(titre)
     .replace(/[^a-z0-9]+/g, "-")
@@ -140,8 +155,9 @@ const STOP = new Set([
 ])
 // Synonymes utiles pour le mode sans IA
 const SYNONYMES: Record<string, string> = {
-  tresor: "rotonde", peinture: "tableau", toile: "tableau", oeuvre: "tableau", jackpot: "casino", jeton: "casino",
-  jeu: "casino", camera: "surveillance", ecran: "surveillance", laser: "surveillance", mystere: "bonus", robot: "rouille",
+  tresor: "rotonde", tableau: "panneau", peinture: "panneau", toile: "panneau", affiche: "panneau", jackpot: "casino",
+  jeton: "casino", jeu: "casino", camera: "surveillance", ecran: "surveillance", laser: "surveillance", mystere: "bonus",
+  futur: "2046", avenir: "2046", ancien: "2026", passe: "2026", temoignage: "archive", audio: "archive",
 }
 const tokens = (s: string) =>
   norm(s)

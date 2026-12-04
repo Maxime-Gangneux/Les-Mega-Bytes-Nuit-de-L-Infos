@@ -4,7 +4,7 @@
  * Le jeu est chargé dans une iframe sur l'accueil. Bip, le robot du jeu, EST le copilote :
  *  - le jeu dit au site où l'on est (salle, objet proche, objets déjà vus) ;
  *  - le site renvoie l'état de la discussion, le fil des messages, l'humeur de Bip et les actions validées
- *    par un clic du visiteur (« Emmène-moi : Casino Chronos », « Montre-moi : Équilibre »).
+ *    par un clic du visiteur (« Emmène-moi : Casino Chronos », « Montre-moi : Sac plastique »).
  *
  * Messages : window.postMessage, même origine uniquement, { canal: "bip-jeu", type, … }.
  * Jeu ouvert seul (plein écran) ou copilote désactivé : `connecte` reste faux, Bip garde son comportement sans IA.
@@ -16,10 +16,10 @@ export const SALLES_JEU = [
   { id: "musee", nom: "Musée des Étoiles" },
   { id: "casino", nom: "Casino Chronos" },
   { id: "surveillance", nom: "Salle de surveillance" },
-  { id: "bonus", nom: "Salle bonus" },
+  { id: "bonus", nom: "Galerie des remerciements" },
 ]
 
-/** « Cristal d'aurore » → « cristal-d-aurore » (même règle que le catalogue du copilote). */
+/** « Plan de ville papier » → « plan-de-ville-papier » (même règle que le catalogue du copilote). */
 export function slug(titre) {
   return titre
     .toLowerCase()
