@@ -535,3 +535,35 @@ body.mobile #bulle-interaction { padding-left: 14px; }
   z-index: 30;
 }
 #fondu.noir { opacity: 1; pointer-events: auto; }
+
+/* ---------- Bornes du casino : pages des jeux projetées sur les écrans des machines (Borne.js) ---------- */
+/* La couche est SOUS le canvas : on voit les jeux à travers l'écran « percé » des machines. */
+#couche-bornes { position: fixed !important; inset: 0; pointer-events: none; }
+.borne-page { border: 0; background: #0b0620; pointer-events: auto; }
+/* Installé à une borne : les clics traversent le canvas et vont au jeu */
+body.borne-active #jeu { pointer-events: none; }
+/* Borne plein écran : la page passe devant la scène */
+body.borne-plein #couche-bornes { z-index: 11; }
+#aide-borne {
+  position: fixed;
+  left: 50%;
+  bottom: max(2.2vh, 10px);
+  transform: translateX(-50%);
+  z-index: 12;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 18px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 63, 164, 0.6);
+  background: rgba(20, 12, 43, 0.78);
+  color: var(--texte);
+  font: 800 0.95rem/1 inherit;
+  box-shadow: 0 0 24px rgba(255, 63, 164, 0.3);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  animation: apparaitre-aide 0.35s ease both;
+}
+#aide-borne:hover { background: rgba(255, 63, 164, 0.3); }
+#aide-borne[hidden] { display: none; }
+@keyframes apparaitre-aide { from { opacity: 0; transform: translate(-50%, 10px); } }

@@ -7,6 +7,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js"
 
 import { AssetLoader } from "./AssetLoader.js"
 import { Audio } from "./Audio.js"
+import { SessionBorne } from "./Borne.js"
 import { CameraRig } from "./CameraRig.js"
 import { Controls } from "./Controls.js"
 import { Guide } from "./Guide.js"
@@ -31,7 +32,9 @@ let idQualite = idQualiteSauvee()
 
 // ---------- Rendu ----------
 const canvas = document.getElementById("jeu")
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: !NIVEAUX[idQualite].bloom, powerPreference: "high-performance" })
+// alpha : l'écran des bornes du casino est un « trou » dans le rendu, à travers lequel on voit le jeu (Borne.js)
+const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !NIVEAUX[idQualite].bloom, powerPreference: "high-performance" })
+renderer.setClearColor(0x000000, 1)
 renderer.setSize(window.innerWidth, window.innerHeight)
 renderer.outputColorSpace = THREE.SRGBColorSpace
 renderer.toneMapping = THREE.ACESFilmicToneMapping
@@ -108,6 +111,9 @@ scene.add(guide.objet)
 
 const scenes = new SceneManager(ctx)
 ctx.scenes = scenes
+// Bornes du casino : on s'y installe pour jouer aux jeux du défi 1
+const borne = new SessionBorne(ctx)
+ctx.borne = borne
 ctx.allerA = (id, arrivee) => scenes.allerA(id, arrivee)
 let rechargementQualite = false
 ctx.surNouvelleSalle = (salle, point) => {
@@ -212,11 +218,12 @@ controls.on("interagir", () => {
 })
 controls.on("echap", () => {
   if (etat !== "jeu") return
+  if (borne.actif) return borne.fermer()
   if (ui.dialogueOuvert && !menu.ouvert) return ui.fermerDialogue()
   menu.basculer()
 })
 controls.on("verrouPerdu", () => {
-  if (etat === "jeu" && !menu.ouvert) menu.ouvrir()
+  if (etat === "jeu" && !menu.ouvert && !borne.actif) menu.ouvrir()
 })
 
 function majInteractions() {
@@ -288,7 +295,11 @@ function boucle() {
 
   if (salle && !menu.ouvert) {
     temps += dt
-    if (etat === "jeu") {
+    if (etat === "jeu" && borne.actif) {
+      // Installé à une borne : la session anime la caméra, Bip attend à côté
+      borne.update(dt)
+      guide.update(dt, salle, true)
+    } else if (etat === "jeu") {
       const r = controls.consommerRegard()
       cameraRig.tourner(r.x, r.y)
       const entree = controls.actif ? controls.deplacement : { x: 0, y: 0 }
@@ -296,6 +307,7 @@ function boucle() {
       cameraRig.update(dt, player.position, null, player.allure)
       guide.update(dt, salle, true)
       if (controls.actif) majInteractions()
+      borne.majProximite(dt)
     } else {
       // Écran titre : la caméra tourne lentement autour du musée, Bip attend à l'entrée
       const a = temps * 0.08
@@ -306,9 +318,16 @@ function boucle() {
     salle.update(dt, temps)
   }
 
+  // Une borne plein écran couvre tout l'affichage : la scène n'est pas redessinée
+  if (borne.sceneMasquee) return
   if (composer && NIVEAUX[idQualite].bloom) composer.render(dt)
   else renderer.render(scene, camera)
+  // Pages des jeux projetées sur les écrans des bornes
+  borne.rendre()
 }
+
+// Débogage en développement uniquement : avancer la boucle à la main (onglet en arrière-plan, tests)
+if (import.meta.env.DEV) ctx.image = boucle
 
 // ---------- Démarrage ----------
 async function demarrer() {
