@@ -1,0 +1,31 @@
+{
+  "avant": {
+    "commande": "dotnet /tmp/claude-1000/s/049650146876/scratchpad/eshop-restore/bench-eshop/bin/Release/net8.0/Bench.dll http-avant 500",
+    "executions": 5,
+    "reel_s_mediane": 0.31244063199847005,
+    "reel_s_ecart_type": 0.024373892872094734,
+    "cpu_s_mediane": 0.431864,
+    "rss_max_mo": 44.72832,
+    "source_energie": "estimation (10.0 W × temps CPU)",
+    "joules_mediane": 4.31864,
+    "wh_par_execution": 0.0011996222222222222
+  },
+  "apres": {
+    "commande": "dotnet /tmp/claude-1000/s/049650146876/scratchpad/eshop-restore/bench-eshop/bin/Release/net8.0/Bench.dll http-apres 500",
+    "executions": 5,
+    "reel_s_mediane": 0.2483756719957455,
+    "reel_s_ecart_type": 0.004271571242368761,
+    "cpu_s_mediane": 0.289315,
+    "rss_max_mo": 45.367296,
+    "source_energie": "estimation (10.0 W × temps CPU)",
+    "joules_mediane": 2.89315,
+    "wh_par_execution": 0.0008036527777777777
+  },
+  "gain_pourcent": {
+    "reel_s_mediane": 20.50468263136731,
+    "cpu_s_mediane": 33.00784506233444,
+    "rss_max_mo": -1.4285714285714457,
+    "joules_mediane": 33.00784506233444
+  },
+  "joules_economises_par_execution": 1.4254900000000004
+}

@@ -1,0 +1,50 @@
+{
+  "tokens": {
+    "entree": 150000.0,
+    "sortie": 25000.0,
+    "cache": 1500000.0
+  },
+  "cout_ia_dollars": 1.275,
+  "cout_ia_wh": {
+    "bas": 8.0,
+    "central": 24.0,
+    "haut": 80.0
+  },
+  "gain_wh_par_jour": 0.014712,
+  "gain_wh_par_an": 5.36988,
+  "seuil_rentabilite_jours": {
+    "bas": 543.7737901033171,
+    "central": 1631.3213703099511,
+    "haut": 5437.737901033171
+  },
+  "seuil_rentabilite_executions": {
+    "bas": 4698205.5464926595,
+    "central": 14094616.639477978,
+    "haut": 46982055.46492659
+  },
+  "co2_g": {
+    "cout_ia_central": 1.248,
+    "gain_par_an": 0.27923376
+  },
+  "hypotheses": {
+    "wh_par_1k_tokens": {
+      "sortie": [
+        0.2,
+        0.6,
+        2.0
+      ],
+      "entree": [
+        0.01,
+        0.03,
+        0.1
+      ],
+      "cache": [
+        0.001,
+        0.003,
+        0.01
+      ]
+    },
+    "gco2e_par_kwh": 52,
+    "mix": "france"
+  }
+}

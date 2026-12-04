@@ -154,3 +154,4 @@ présenter les hypothèses comme telles. Modèle de restitution complet : `refer
 | `references/rapport-type.md` | Modèle de restitution (projet open source, tokens vs gain) |
 | `exemples/` | Code volontairement énergivore par langage (démo + autotest) |
 | `demo/` | Paires avant/après exécutables pour `mesurer.py` |
+| `evaluations/eshoponweb/` | Évaluation complète sur un projet open source (C#) : rapport, patch, benchmark reproductible |

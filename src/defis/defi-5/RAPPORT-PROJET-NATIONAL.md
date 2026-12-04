@@ -83,3 +83,18 @@ environ, et les autres constats ne valaient pas une correction. Son vrai bénéf
 calcul passe de 11,5 ms à 1,6 ms sur le fil principal, alors qu'une image du musée 3D n'a que 16 ms pour
 être dessinée. C'est exactement ce que le skill demande de dire : ne corriger que si le gain le justifie, et
 ne pas réécrire un code déjà sobre. Le pré-filtre a permis de ne relire qu'environ 3,6 % du code.
+
+## 7. Deuxième projet open source : eShopOnWeb
+
+Les skills ont aussi été évalués sur [eShopOnWeb](https://github.com/dotnet-architecture/eShopOnWeb), l'application
+de référence de Microsoft pour ASP.NET Core (C#, 10 047 lignes analysées). Rapport complet, patch et benchmark
+reproductibles : [`.claude/skills/greenskill-analyser/evaluations/eshoponweb/`](../../../.claude/skills/greenskill-analyser/evaluations/eshoponweb/RAPPORT.md).
+
+| | Résultat |
+|---|---|
+| Pré-filtre | −96 % de code à relire (≈ 5 k tokens au lieu de ≈ 120 k) |
+| Constats | 7 vrais positifs sur 7 après affinage des règles (les faux positifs ont amélioré le scanner) |
+| Correctifs | `new HttpClient()` → `IHttpClientFactory` (500 → 5 connexions TCP, −35 % de CPU) ; recherches linéaires → dictionnaires (×28 à 1 000 articles) |
+| Tests | 74/74 verts |
+| Bilan | ≈ 1,27 $ de tokens ; rentabilisé en ≈ 33 jours sur une flotte de 50 instances |
+

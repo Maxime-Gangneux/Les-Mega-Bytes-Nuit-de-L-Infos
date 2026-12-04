@@ -9,7 +9,7 @@ export const SKILLS = [
     role: "Diagnostic : détecte les structures qui surconsomment (CPU, mémoire, E/S, réseau, base de données, GPU), les classe par impact réel et estime le retour sur investissement, sans toucher au code.",
     contenu: "Scanner statique de ~70 motifs en 10 langages, fiches de règles par langage, outils de mesure et de bilan, exemples et autotest.",
     fichier: "/defi-5/greenskill-analyser.skill",
-    taille: "52 Ko",
+    taille: "61 Ko",
   },
   {
     nom: "greenskill-corriger",
@@ -58,3 +58,24 @@ export const MESURES = [
   { mesure: "Mémoire max", avant: "67,0 Mo", apres: "60,2 Mo", gain: "−10 %" },
   { mesure: "Énergie (estimée)", avant: "3,155 J", apres: "0,917 J", gain: "−71 %" },
 ] as const
+
+/**
+ * Deuxième projet open source : eShopOnWeb (Microsoft, C# / ASP.NET Core 8).
+ * Chiffres de .claude/skills/greenskill-analyser/evaluations/eshoponweb/RAPPORT.md (benchmark reproductible fourni).
+ */
+export const OSS = {
+  nom: "eShopOnWeb",
+  projet: "https://github.com/dotnet-architecture/eShopOnWeb",
+  description: "L'application de référence de Microsoft pour ASP.NET Core (EF Core, Blazor, API), commit 4da8212.",
+  scan: [
+    { valeur: "10 047", libelle: "lignes de C# analysées" },
+    { valeur: "−96 %", libelle: "de code à relire grâce au pré-filtre" },
+    { valeur: "7 / 7", libelle: "vrais positifs après affinage des règles" },
+    { valeur: "74 / 74", libelle: "tests verts après correctifs" },
+  ],
+  mesures: [
+    { mesure: "Connexions TCP pour 500 vérifications de santé", avant: "500", apres: "5", gain: "−99 %" },
+    { mesure: "CPU (500 vérifications)", avant: "435,8 ms", apres: "282,5 ms", gain: "−35 %" },
+    { mesure: "Association marque/type, 1 000 articles", avant: "1 217 µs", apres: "44 µs", gain: "×28" },
+  ],
+} as const

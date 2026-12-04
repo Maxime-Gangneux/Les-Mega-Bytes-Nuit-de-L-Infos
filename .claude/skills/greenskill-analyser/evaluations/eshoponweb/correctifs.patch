@@ -1,0 +1,118 @@
+diff --git a/src/BlazorAdmin/Services/CatalogItemService.cs b/src/BlazorAdmin/Services/CatalogItemService.cs
+index f3ebfd8..7bfbd6b 100644
+--- a/src/BlazorAdmin/Services/CatalogItemService.cs
++++ b/src/BlazorAdmin/Services/CatalogItemService.cs
+@@ -67,11 +67,7 @@ public class CatalogItemService : ICatalogItemService
+         var brands = brandListTask.Result;
+         var types = typeListTask.Result;
+         var items = itemListTask.Result.CatalogItems;
+-        foreach (var item in items)
+-        {
+-            item.CatalogBrand = brands.FirstOrDefault(b => b.Id == item.CatalogBrandId)?.Name;
+-            item.CatalogType = types.FirstOrDefault(t => t.Id == item.CatalogTypeId)?.Name;
+-        }
++        NommerMarquesEtTypes(items, brands, types);
+         return items;
+     }
+ 
+@@ -86,11 +82,25 @@ public class CatalogItemService : ICatalogItemService
+         var brands = brandListTask.Result;
+         var types = typeListTask.Result;
+         var items = itemListTask.Result.CatalogItems;
++        NommerMarquesEtTypes(items, brands, types);
++        return items;
++    }
++
++    /// <summary>
++    /// Index des marques et types construit une fois (O(n + m)) au lieu d'une recherche
++    /// linéaire FirstOrDefault par article (O(n × m)). Premier élément gardé en cas de doublon d'Id,
++    /// comme FirstOrDefault.
++    /// </summary>
++    private static void NommerMarquesEtTypes(List<CatalogItem> items, List<CatalogBrand> brands, List<CatalogType> types)
++    {
++        var nomsMarques = new Dictionary<int, string>(brands.Count);
++        foreach (var b in brands) nomsMarques.TryAdd(b.Id, b.Name);
++        var nomsTypes = new Dictionary<int, string>(types.Count);
++        foreach (var t in types) nomsTypes.TryAdd(t.Id, t.Name);
+         foreach (var item in items)
+         {
+-            item.CatalogBrand = brands.FirstOrDefault(b => b.Id == item.CatalogBrandId)?.Name;
+-            item.CatalogType = types.FirstOrDefault(t => t.Id == item.CatalogTypeId)?.Name;
++            item.CatalogBrand = nomsMarques.GetValueOrDefault(item.CatalogBrandId);
++            item.CatalogType = nomsTypes.GetValueOrDefault(item.CatalogTypeId);
+         }
+-        return items;
+     }
+ }
+diff --git a/src/Web/HealthChecks/ApiHealthCheck.cs b/src/Web/HealthChecks/ApiHealthCheck.cs
+index 49f6634..bc69757 100644
+--- a/src/Web/HealthChecks/ApiHealthCheck.cs
++++ b/src/Web/HealthChecks/ApiHealthCheck.cs
+@@ -10,10 +10,12 @@ namespace Microsoft.eShopWeb.Web.HealthChecks;
+ public class ApiHealthCheck : IHealthCheck
+ {
+     private readonly BaseUrlConfiguration _baseUrlConfiguration;
++    private readonly IHttpClientFactory _httpClientFactory;
+ 
+-    public ApiHealthCheck(IOptions<BaseUrlConfiguration> baseUrlConfiguration)
++    public ApiHealthCheck(IOptions<BaseUrlConfiguration> baseUrlConfiguration, IHttpClientFactory httpClientFactory)
+     {
+         _baseUrlConfiguration = baseUrlConfiguration.Value;
++        _httpClientFactory = httpClientFactory;
+     }
+ 
+     public async Task<HealthCheckResult> CheckHealthAsync(
+@@ -21,8 +23,9 @@ public class ApiHealthCheck : IHealthCheck
+         CancellationToken cancellationToken = default(CancellationToken))
+     {
+         string myUrl = _baseUrlConfiguration.ApiBase + "catalog-items";
+-        var client = new HttpClient();
+-        var response = await client.GetAsync(myUrl);
++        // Client issu de la fabrique : connexions réutilisées au lieu d'une nouvelle connexion TCP par vérification
++        var client = _httpClientFactory.CreateClient();
++        using var response = await client.GetAsync(myUrl, cancellationToken);
+         var pageContents = await response.Content.ReadAsStringAsync();
+         if (pageContents.Contains(".NET Bot Black Sweatshirt"))
+         {
+diff --git a/src/Web/HealthChecks/HomePageHealthCheck.cs b/src/Web/HealthChecks/HomePageHealthCheck.cs
+index 0896954..e6a9924 100644
+--- a/src/Web/HealthChecks/HomePageHealthCheck.cs
++++ b/src/Web/HealthChecks/HomePageHealthCheck.cs
+@@ -9,10 +9,12 @@ namespace Microsoft.eShopWeb.Web.HealthChecks;
+ public class HomePageHealthCheck : IHealthCheck
+ {
+     private readonly IHttpContextAccessor _httpContextAccessor;
++    private readonly IHttpClientFactory _httpClientFactory;
+ 
+-    public HomePageHealthCheck(IHttpContextAccessor httpContextAccessor)
++    public HomePageHealthCheck(IHttpContextAccessor httpContextAccessor, IHttpClientFactory httpClientFactory)
+     {
+         _httpContextAccessor = httpContextAccessor;
++        _httpClientFactory = httpClientFactory;
+     }
+ 
+     public async Task<HealthCheckResult> CheckHealthAsync(
+@@ -22,8 +24,9 @@ public class HomePageHealthCheck : IHealthCheck
+         var request = _httpContextAccessor.HttpContext?.Request;
+         string myUrl = request?.Scheme + "://" + request?.Host.ToString();
+ 
+-        var client = new HttpClient();
+-        var response = await client.GetAsync(myUrl);
++        // Client issu de la fabrique : connexions réutilisées au lieu d'une nouvelle connexion TCP par vérification
++        var client = _httpClientFactory.CreateClient();
++        using var response = await client.GetAsync(myUrl, cancellationToken);
+         var pageContents = await response.Content.ReadAsStringAsync();
+         if (pageContents.Contains(".NET Bot Black Sweatshirt"))
+         {
+diff --git a/src/Web/Program.cs b/src/Web/Program.cs
+index 9761361..f20e623 100644
+--- a/src/Web/Program.cs
++++ b/src/Web/Program.cs
+@@ -83,6 +83,7 @@ builder.Services.AddRazorPages(options =>
+     options.Conventions.AuthorizePage("/Basket/Checkout");
+ });
+ builder.Services.AddHttpContextAccessor();
++builder.Services.AddHttpClient();
+ builder.Services
+     .AddHealthChecks()
+     .AddCheck<ApiHealthCheck>("api_health_check", tags: new[] { "apiHealthCheck" })
