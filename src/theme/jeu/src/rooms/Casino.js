@@ -3,6 +3,7 @@ import * as THREE from "three"
 import { boiteDepuisObjet } from "../Collisions.js"
 import { creerPanneau, creerPortail } from "./elements.js"
 import { Room } from "./Room.js"
+import { BORNES, creerHabillageBorne, defi1Actif } from "./casino/bornes.js"
 import { creerHorloge, creerOndeTemporelle, creerPoussiere, creerSolTemporel, TempsFige } from "./casino/temps-fige.js"
 
 const PROPS = "models/casino/props.glb"
@@ -39,6 +40,8 @@ export default class Casino extends Room {
     this.effets = []
     this.instances = []
     this.prototypes = new Map()
+    /** Bornes des jeux du défi 1 : { habillage, debout } */
+    this.bornes = []
     this.apparitions.depart = { position: new THREE.Vector3(0, 0, 10.8), orientation: Math.PI }
   }
 
@@ -326,14 +329,15 @@ export default class Casino extends Room {
     this.ajouterObstacle(0, 0, 3.2, 3.2)
 
     // Quatre machines tournées vers l'extérieur. La machine sud (angle 0) est celle du jackpot figé.
+    // Est et ouest : les deux bornes des jeux du défi 1, symétriques de part et d'autre de la colonne.
     const machines = [
-      ["Slot_Machine_Aquarium_01", ["jackpot", "joueur"]],
-      ["Slot_Machine_02", ["joueuse-assise", "joueuse"]],
-      ["Slot_Machine_01", null],
-      ["Slot_Machine_02", ["fort-perdu", "joueur-fort"]],
+      ["Slot_Machine_Aquarium_01", { occupant: ["jackpot", "joueur"] }],
+      ["Slot_Machine_02", { borne: "trou-noir" }],
+      ["Slot_Machine_01", {}],
+      ["Slot_Machine_02", { borne: "course-agent" }],
     ]
-    machines.forEach(([nom, occupant], i) => {
-      this.#machine(nom, (i * Math.PI) / 2, 2.9, { versCentre: false, occupant })
+    machines.forEach(([nom, options], i) => {
+      this.#machine(nom, (i * Math.PI) / 2, 2.9, { versCentre: false, ...options })
     })
   }
 
@@ -341,15 +345,20 @@ export default class Casino extends Room {
    * Machine à sous + chaise + éventuel joueur figé. Sans joueur, la machine est jouable.
    * @param {boolean} versCentre true : la machine regarde le centre (rangées du bord)
    * @param {[string, keyof typeof FICHES] | null} occupant [pose dans personnages.glb, fiche affichée]
+   * @param {keyof typeof BORNES | null} borne jeu du défi 1 ouvert par cette machine
    */
-  #machine(nom, angle, distance, { versCentre = true, occupant = null } = {}) {
+  #machine(nom, angle, distance, { versCentre = true, occupant = null, borne = null } = {}) {
     const { x, z } = polaire(angle, distance)
     const rot = versCentre ? regarder(x, z) : regarder(0, 0, x, z)
-    this.poser(nom, x, z, { rot, collision: true, marge: 0.05 })
+    const modele = this.poser(nom, x, z, { rot, collision: true, marge: 0.05 })
     const avant = new THREE.Vector3(Math.sin(rot), 0, Math.cos(rot))
     const chaise = { x: x + avant.x * 0.95, z: z + avant.z * 0.95 }
     this.poser("Chair_06", chaise.x, chaise.z, { rot: rot + Math.PI, collision: true })
 
+    if (borne) {
+      this.#borne(borne, x, z, rot, avant, chaise, modele)
+      return
+    }
     if (occupant) {
       const [pose, cleFiche] = occupant
       this.personnage(pose, chaise.x - avant.x * 0.05, chaise.z - avant.z * 0.05, rot + Math.PI)
@@ -376,6 +385,41 @@ export default class Casino extends Room {
     })
   }
 
+  /**
+   * Borne d'un jeu du défi 1 : on s'y installe pour ouvrir le jeu (voir Borne.js).
+   * @param {keyof typeof BORNES} id
+   */
+  #borne(id, x, z, rot, avant, chaise, modele) {
+    const habillage = creerHabillageBorne(id)
+    habillage.objet.position.set(x, 0, z)
+    habillage.objet.rotation.y = rot
+    this.ajouter(habillage.objet)
+    // Le visiteur se tient derrière la chaise, face à l'écran
+    const debout = new THREE.Vector3(chaise.x + avant.x * 0.85, 0, chaise.z + avant.z * 0.85)
+    const borne = { habillage, debout, lacet: rot, modele }
+    this.bornes.push(borne)
+    this.ctx.borne?.enregistrer(borne)
+    const { titre } = BORNES[id]
+    this.interactifs.push({
+      // Ancré sur la chaise, à hauteur d'écran : la bulle « E » reste visible quand on est juste devant
+      position: new THREE.Vector3(chaise.x, 0, chaise.z),
+      rayon: 2,
+      hauteur: 2.1,
+      get texte() {
+        return defi1Actif() ? `${titre} · S'installer` : `${titre} · Hors service`
+      },
+      action: () => {
+        if (!defi1Actif()) {
+          habillage.changerEtat("hors")
+          this.ctx.ui.toast("Borne hors service : active le défi 1 dans le panneau « Défis »", 3000)
+          return
+        }
+        habillage.changerEtat("veille")
+        this.ctx.borne?.ouvrir(borne)
+      },
+    })
+  }
+
   /** Deux rangées de quatre machines, à l'est et à l'ouest, tournées vers le centre. */
   #rangeesMachines() {
     const noms = ["Slot_Machine_01", "Slot_Machine_02", "Slot_Machine_Aquarium_01", "Slot_Machine_01"]
@@ -386,6 +430,9 @@ export default class Casino extends Room {
         let occupant = null
         if (cote === 1 && i === 2) occupant = ["fort-assis", "joueur-fort"]
         if (cote === -1 && i === 1) occupant = ["joueuse-perdu", "joueuse"]
+        // Les joueurs figés qui occupaient les machines est et ouest du centre (devenues les bornes)
+        if (cote === 1 && i === 0) occupant = ["joueuse-assise", "joueuse"]
+        if (cote === -1 && i === 3) occupant = ["fort-perdu", "joueur-fort"]
         this.#machine(nom, angle, 12.3, { occupant })
       })
       // Plantes aux extrémités des rangées
@@ -647,9 +694,20 @@ export default class Casino extends Room {
     const tf = this.temps
     for (const effet of this.effets) effet(temps, tf)
     if (this.eclair.intensity > 0) this.eclair.intensity = Math.max(0, this.eclair.intensity - dt * 25)
+    const p = this.ctx.player.position
+    if (!this.bornesPretes) {
+      // Première image : la salle est dans la scène, on peut poser les effets et capturer les reflets
+      this.bornesPretes = true
+      for (const { habillage, modele } of this.bornes) habillage.preparer(this.ctx.renderer, this.ctx.scene, modele, this.racine)
+    }
+    for (const { habillage, debout } of this.bornes) {
+      habillage.animer(dt, temps, Math.hypot(p.x - debout.x, p.z - debout.z) < 1.6)
+    }
   }
 
   dispose() {
+    this.ctx.borne?.oublierTout()
+    for (const { habillage } of this.bornes) habillage.liberer()
     for (const i of this.instances) i.dispose()
     super.dispose()
   }
