@@ -1,6 +1,6 @@
 # Mail pour le jury CGI
 
-À envoyer à **defiCGI.nuitdelinfo@gmail.com**. Avant l'envoi, remplacer `[LIEN DU SITE]` par l'adresse du site déployé.
+À envoyer à **defiCGI.nuitdelinfo@gmail.com**. Le lien du site déployé est déjà renseigné.
 
 ---
 
@@ -10,9 +10,9 @@ Bonjour,
 
 Voici le guide de notre participation au défi CGI.
 
-- **Site en ligne :** [LIEN DU SITE]
+- **Site en ligne :** https://ndi-51-254-215-152.sslip.io
 - **Code :** https://github.com/Maxime-Gangneux/Les-Mega-Bytes-Nuit-de-L-Infos
-- **Le même guide, sur le site :** [LIEN DU SITE]/defis/defi-1, section « Guide du jury »
+- **Le même guide, sur le site :** https://ndi-51-254-215-152.sslip.io/defis/defi-1, section « Guide du jury »
 
 ## 1. Où se trouve la fonctionnalité et comment l'utiliser
 
@@ -42,9 +42,11 @@ Nous avons détourné les jeux de casino en **outils pour comprendre le hasard**
 - **Coach du trou noir** : il analyse les 20 dernières manches (seuil moyen d'encaissement, prise de risque après une perte) et les explique avec les vraies probabilités. Il ne prétend jamais prédire l'effondrement.
 - **Course de l'IA** : cotes calculées par **5 000 simulations de Monte-Carlo** dans un Web Worker, avec le même simulateur que la vraie course. Les jockeys rivaux **s'adaptent aux paris passés** du joueur (un œil 👁 marque les chevaux souvent joués), jamais au pari en cours.
 - **Croupier IA de la roulette** : il simule 5 000 fois l'avenir de la grille posée sur 50 tours (chance de finir en bénéfice, risque de ruine, solde médian) et repère dans l'historique le biais du joueur, la martingale et l'écart entre le bilan réel et la théorie.
-- La machine à sous n'a volontairement pas de conseiller : elle commente seulement la série en cours.
+- **Conseiller IA de la machine à sous** (bouton 🤖) : il calcule la loi exacte des gains sur les 8 000 arrêts possibles, simule 2 000 fois les 100 prochains tours à la mise choisie (chance de finir en bénéfice, risque de vider le solde, solde médian), et repère la poursuite des pertes, le tapis et les « presque gagnés ».
 
-**En plus, un modèle de langage : Bip, le copilote du musée** (qwen3:32b via Ollama, appelé uniquement côté serveur, clé jamais exposée au navigateur). Il répond aux questions sur les bornes (touche T dans le jeu, Alt+A sur le site) : il explique les règles et les vraies probabilités, rappelle que la banque garde l'avantage (retour d'environ 95 %) et refuse de donner une « méthode pour gagner ».
+**Dans les 4 jeux : le « Débrief de Bip (IA) »**, rédigé par un modèle de langage (qwen3:32b). L'algorithme local du jeu calcule les chiffres ; le navigateur n'envoie au serveur que ces nombres et des signaux pris dans une liste fermée (aucun texte libre, donc pas d'injection de consigne). Le modèle les explique en 3 ou 4 phrases. Le serveur **vérifie que chaque nombre cité figure dans les faits** et écarte toute promesse de gain ; sinon, ou si l'IA ne répond pas, il affiche le débrief calculé sans IA. Les chiffres transmis restent visibles (« Sur quels chiffres ? »).
+
+**En plus, Bip, le copilote du musée** (qwen3:32b via Ollama, appelé uniquement côté serveur, clé jamais exposée au navigateur). Il répond aux questions sur les bornes (touche T dans le jeu, Alt+A sur le site) : il explique les règles et les vraies probabilités, rappelle que la banque garde l'avantage (retour d'environ 95 %) et refuse de donner une « méthode pour gagner ».
 
 ## 4. Références casino supplémentaires
 
@@ -59,7 +61,7 @@ Nous avons détourné les jeux de casino en **outils pour comprendre le hasard**
 
 ## 5. Lancer le projet
 
-Le plus simple : le site en ligne, [LIEN DU SITE].
+Le plus simple : le site en ligne, https://ndi-51-254-215-152.sslip.io.
 
 En local (Node 20 ou plus) :
 

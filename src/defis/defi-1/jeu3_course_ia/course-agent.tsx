@@ -6,6 +6,7 @@ import { useCallback, useMemo, useRef, useState } from "react"
 import { cn } from "@/lib/utils"
 
 import { JetonsJetes, type LotJete } from "../components/jetons-jetes"
+import { DebriefIA } from "../components/debrief-ia"
 import { composerPile } from "../components/pile"
 
 import { Direct } from "./components/direct"
@@ -20,6 +21,7 @@ import { useCompteur } from "./hooks/use-compteur"
 import { useCourse, useJetons } from "./hooks/use-course"
 import { useMouvementReduit, useVisible, useWebgl } from "./hooks/use-environnement"
 import { commenter } from "./lib/commentaires"
+import { resumerPourDebrief } from "./lib/debrief"
 import { rechargePossible } from "./lib/jetons"
 import type { JeuProps } from "./types"
 
@@ -59,6 +61,11 @@ export function CourseAgent({ className, onPartieTerminee, onQuitter }: JeuProps
   // Le gain n'entre dans le solde qu'au règlement de la course.
   const soldeAffiche = useCompteur(solde ?? JETONS.depart, !mouvementReduit)
   const favori = preparation?.adaptation.favori
+  const cleHistorique = JSON.stringify(donnees?.historique ?? [])
+  const demandeDebrief = useMemo(
+    () => ({ jeu: "course" as const, ...resumerPourDebrief(JSON.parse(cleHistorique), preparation?.adaptation) }),
+    [cleHistorique, preparation?.adaptation],
+  )
 
   const montrerPiste = () => racine.current?.scrollTo({ top: 0 })
 
@@ -182,6 +189,8 @@ export function CourseAgent({ className, onPartieTerminee, onQuitter }: JeuProps
             })}
           </ol>
         )}
+
+        {phase === "mise" && !!donnees?.historique.length && <DebriefIA demande={demandeDebrief} />}
 
         <details className="text-xs text-white/60">
           <summary className="cursor-pointer">Comment ça marche ?</summary>

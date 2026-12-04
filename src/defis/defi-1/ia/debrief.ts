@@ -11,7 +11,8 @@
 export const JEUX_DEBRIEF = ["trou-noir", "course", "roulette", "machine-a-sous"] as const
 export type JeuDebrief = (typeof JEUX_DEBRIEF)[number]
 
-export type Unite = "jetons" | "pct" | "x" | "nombre"
+/** « solde » : variation signée (+/−) ; « jetons » : montant positif. */
+export type Unite = "solde" | "jetons" | "pct" | "x" | "nombre"
 export type DefChiffre = { libelle: string; unite: Unite }
 
 export const NOMS_JEUX: Record<JeuDebrief, string> = {
@@ -36,18 +37,18 @@ export const CHIFFRES: Record<JeuDebrief, Record<string, DefChiffre>> = {
     seuilMoyen: { libelle: "Seuil d'encaissement moyen visé", unite: "x" },
     tauxReussite: { libelle: "Part des manches gagnées", unite: "pct" },
     tauxAttendu: { libelle: "Part des manches gagnées attendue par la théorie", unite: "pct" },
-    bilan: { libelle: "Bilan sur ces manches", unite: "jetons" },
+    bilan: { libelle: "Bilan sur ces manches", unite: "solde" },
   },
   course: {
     courses: { libelle: "Courses jouées", unite: "nombre" },
-    bilan: { libelle: "Bilan sur ces courses", unite: "jetons" },
+    bilan: { libelle: "Bilan sur ces courses", unite: "solde" },
     perteAttendue: { libelle: "Perte attendue par la théorie sur ces mises", unite: "jetons" },
     partFavori: { libelle: "Part des paris sur le cheval le plus joué", unite: "pct" },
     marquage: { libelle: "Marquage de ce cheval par les jockeys IA", unite: "pct" },
   },
   roulette: {
     tours: { libelle: "Tours analysés", unite: "nombre" },
-    bilan: { libelle: "Bilan sur ces tours", unite: "jetons" },
+    bilan: { libelle: "Bilan sur ces tours", unite: "solde" },
     perteAttendue: { libelle: "Perte attendue par la théorie sur ces mises", unite: "jetons" },
     chanceTour: { libelle: "Chance que la grille posée gagne au moins une mise par tour", unite: "pct" },
     chanceBenefice: { libelle: "Chance de finir en bénéfice en rejouant cette grille 50 fois (Monte-Carlo)", unite: "pct" },
@@ -55,7 +56,7 @@ export const CHIFFRES: Record<JeuDebrief, Record<string, DefChiffre>> = {
   },
   "machine-a-sous": {
     tours: { libelle: "Tours analysés", unite: "nombre" },
-    bilan: { libelle: "Bilan sur ces tours", unite: "jetons" },
+    bilan: { libelle: "Bilan sur ces tours", unite: "solde" },
     perteAttendue: { libelle: "Perte attendue par la théorie sur ces mises", unite: "jetons" },
     tauxGain: { libelle: "Part des tours qui rapportent plus que la mise (calcul exact)", unite: "pct" },
     chanceBenefice: { libelle: "Chance de finir en bénéfice après 100 tours à cette mise (Monte-Carlo)", unite: "pct" },

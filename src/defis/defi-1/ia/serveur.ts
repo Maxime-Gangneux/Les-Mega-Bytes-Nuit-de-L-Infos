@@ -54,7 +54,8 @@ function formater(v: number, unite: Unite): string {
   if (unite === "pct") return `${(Math.round(v * 1000) / 10).toLocaleString("fr-FR")}${espace}%`
   if (unite === "x") return `×${(Math.round(v * 100) / 100).toLocaleString("fr-FR")}`
   const entier = Math.round(v).toLocaleString("fr-FR")
-  if (unite === "jetons") return `${v > 0 ? "+" : ""}${entier} jetons`
+  if (unite === "solde") return `${v > 0 ? "+" : ""}${entier} jetons`
+  if (unite === "jetons") return `${entier} jetons`
   return entier
 }
 

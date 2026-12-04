@@ -26,7 +26,7 @@ const JEUX = [
     nom: "Musée Jackpot",
     mecanique: "Machine à sous à 3 rouleaux dont les symboles sont des trésors du musée, modes Normal et Booster.",
     valeur: "Ressentir la variance : beaucoup de petits tours, de rares gros lots, un retour d'environ 95 %.",
-    ia: "Pas de conseiller (choix assumé : le joueur n'est pas influencé). La machine commente la série en cours.",
+    ia: "Conseiller IA (bouton 🤖) : loi exacte des gains sur les 8 000 arrêts, 2 000 simulations des 100 prochains tours à votre mise (bénéfice, ruine, solde médian), et repérage de la poursuite des pertes, du tapis et des « presque gagnés ».",
   },
 ] as const
 
@@ -99,6 +99,11 @@ export function GuideJury() {
           Bip, le copilote du musée (qwen3:32b via Ollama, appelé uniquement côté serveur), répond aux questions sur les
           bornes : il explique les règles et les vraies probabilités, rappelle que la banque garde l&apos;avantage et refuse
           de donner une « méthode pour gagner ». Touche T dans le jeu, ou Alt+A sur le site.
+        </p>
+        <p>
+          Dans les 4 jeux, le <strong>Débrief de Bip (IA)</strong> fait expliquer par le modèle de langage les chiffres
+          calculés par l&apos;algorithme du jeu. Seuls des nombres et des signaux d&apos;une liste fermée partent au serveur,
+          qui vérifie que chaque nombre cité par l&apos;IA est exact ; sinon, ou sans IA, il affiche le débrief local.
         </p>
         <p className="text-muted-foreground">
           Les IA des jeux sont des algorithmes locaux (statistiques, simulation, adaptation) : elles fonctionnent hors
