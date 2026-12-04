@@ -39,7 +39,7 @@ export const PERSONNES = [
     parcours: "",
     contribution: "",
     message: "",
-    photo: null,
+    photo: `remerciements/professeur-${n}.jpg`,
   })),
 ]
 
