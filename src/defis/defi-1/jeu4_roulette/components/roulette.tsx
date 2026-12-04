@@ -64,7 +64,7 @@ export function Roulette({ className, onPartieTerminee, onQuitter }: JeuProps) {
   const [resultat, setResultat] = useState<Resultat | null>(null)
   const [erreur, setErreur] = useState<string | null>(null)
   const [annonce, setAnnonce] = useState("")
-  const [popup, setPopup] = useState<Popup>("regles")
+  const [popup, setPopup] = useState<Popup>(null)
   const [lancement, setLancement] = useState<Lancement | null>(null)
   const [vue, setVue] = useState<"tapis" | "roue">("tapis")
   const [pluie, setPluie] = useState(0)
@@ -128,8 +128,11 @@ export function Roulette({ className, onPartieTerminee, onQuitter }: JeuProps) {
     } else {
       sonRef.current?.perte()
     }
+    // Retour au tapis après le résultat, sauf si un nouveau tour a déjà été lancé entre-temps.
     window.clearTimeout(minuterie.current)
-    minuterie.current = window.setTimeout(() => setVue("tapis"), 2600)
+    minuterie.current = window.setTimeout(() => {
+      if (manche.current?.reglee !== false) setVue("tapis")
+    }, 2600)
   }, [])
 
   // Démontage : le tirage est déjà fait, la manche en cours est donc réglée immédiatement.
@@ -242,6 +245,9 @@ export function Roulette({ className, onPartieTerminee, onQuitter }: JeuProps) {
       setErreur("Vous n'avez pas assez de jetons.")
       return
     }
+    // Un nouveau tour annule le retour au tapis programmé à la fin du précédent : la caméra reste sur la roue.
+    window.clearTimeout(minuterie.current)
+    window.clearTimeout(delaiBille.current)
     setErreur(null)
     setResultat(null)
     setPopup(null)

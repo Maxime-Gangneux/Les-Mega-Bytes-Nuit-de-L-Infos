@@ -8,6 +8,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js"
 import { AssetLoader } from "./AssetLoader.js"
 import { Audio } from "./Audio.js"
 import { SessionBorne } from "./Borne.js"
+import { SessionCoffre } from "./Coffre.js"
 import { CameraRig } from "./CameraRig.js"
 import { Controls } from "./Controls.js"
 import { Guide } from "./Guide.js"
@@ -114,6 +115,9 @@ ctx.scenes = scenes
 // Bornes du casino : on s'y installe pour jouer aux jeux du défi 1
 const borne = new SessionBorne(ctx)
 ctx.borne = borne
+// Le coffre du casino : on le crochète en tournant un cadran-horloge (Coffre.js)
+const coffre = new SessionCoffre(ctx)
+ctx.coffre = coffre
 ctx.allerA = (id, arrivee) => scenes.allerA(id, arrivee)
 let rechargementQualite = false
 ctx.surNouvelleSalle = (salle, point) => {
@@ -218,12 +222,13 @@ controls.on("interagir", () => {
 })
 controls.on("echap", () => {
   if (etat !== "jeu") return
+  if (coffre.actif) return coffre.fermer()
   if (borne.actif) return borne.fermer()
   if (ui.dialogueOuvert && !menu.ouvert) return ui.fermerDialogue()
   menu.basculer()
 })
 controls.on("verrouPerdu", () => {
-  if (etat === "jeu" && !menu.ouvert && !borne.actif) menu.ouvrir()
+  if (etat === "jeu" && !menu.ouvert && !borne.actif && !coffre.actif) menu.ouvrir()
 })
 
 function majInteractions() {
@@ -298,6 +303,10 @@ function boucle() {
     if (etat === "jeu" && borne.actif) {
       // Installé à une borne : la session anime la caméra, Bip attend à côté
       borne.update(dt)
+      guide.update(dt, salle, true)
+    } else if (etat === "jeu" && coffre.actif) {
+      // Crochetage du coffre : la session anime la caméra, Bip attend à côté
+      coffre.update(dt)
       guide.update(dt, salle, true)
     } else if (etat === "jeu") {
       const r = controls.consommerRegard()

@@ -4,6 +4,8 @@ import { boiteDepuisObjet } from "../Collisions.js"
 import { creerPanneau, creerPortail } from "./elements.js"
 import { Room } from "./Room.js"
 import { BORNES, creerHabillageBorne, defi1Actif } from "./casino/bornes.js"
+import { creerHabillageCoffre } from "./casino/coffre.js"
+import { lireEtatCoffre } from "../Coffre.js"
 import { creerHorloge, creerOndeTemporelle, creerPoussiere, creerSolTemporel, TempsFige } from "./casino/temps-fige.js"
 
 const PROPS = "models/casino/props.glb"
@@ -472,6 +474,7 @@ export default class Casino extends Room {
     this.poser("Chair_Office_01", -0.5, z - 1.05)
     this.personnage("caissiere", -0.5, z - 1.0, 0)
     const coffre = this.poser("SafeBox_01", 2.6, z - 1.2, { rot: -0.5, collision: true })
+    this.#crochetage(coffre, 2.6, z - 1.2, -0.5)
     const dessus = new THREE.Box3().setFromObject(coffre).max.y
     this.poser("Gold_Ingot_01", 2.5, z - 1.25, { rot: 0.6, y: dessus })
     this.poser("Gold_Ingot_01", 2.7, z - 1.1, { rot: 0.4, y: dessus })
@@ -501,6 +504,37 @@ export default class Casino extends Room {
         }
         this.ctx.ui.ouvrirInfo(FICHES.caissiere)
       },
+    })
+  }
+
+  /**
+   * Le coffre se crochète : un cadran-horloge sur sa porte (voir Coffre.js et casino/code-coffre.js).
+   * @param {THREE.Group} modele coffre posé
+   */
+  #crochetage(modele, x, z, rot) {
+    const session = this.ctx.coffre
+    let habillage
+    try {
+      habillage = creerHabillageCoffre(modele, { ouvert: lireEtatCoffre().ouvert })
+    } catch (erreur) {
+      // Un souci sur le coffre ne doit jamais empêcher le casino de se charger
+      console.warn("Coffre non crochetable :", erreur)
+      return
+    }
+    this.animations.push((dt, temps) => habillage.animer(dt, temps, this.temps))
+    if (!session) return
+    // Le visiteur se tient devant la porte, face au coffre
+    const avant = new THREE.Vector3(Math.sin(rot), 0, Math.cos(rot))
+    const debout = new THREE.Vector3(x + avant.x * 1.15, 0, z + avant.z * 1.15)
+    session.enregistrer({ habillage, debout, lacet: rot })
+    this.interactifs.push({
+      position: debout.clone(),
+      rayon: 1.6,
+      hauteur: 1.3,
+      get texte() {
+        return session.texte
+      },
+      action: () => session.ouvrir(),
     })
   }
 
@@ -724,6 +758,7 @@ export default class Casino extends Room {
 
   dispose() {
     this.ctx.borne?.oublierTout()
+    this.ctx.coffre?.oublier()
     for (const { habillage } of this.bornes) habillage.liberer()
     for (const i of this.instances) i.dispose()
     super.dispose()

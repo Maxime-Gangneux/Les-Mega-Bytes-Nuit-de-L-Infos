@@ -215,6 +215,7 @@ export class SessionBorne {
     if (!actif) {
       this.plat = false
       cam.style.transformStyle = "preserve-3d"
+      this.#restaurerProjection3D()
       return
     }
     const r = this.#rectEcran()
@@ -222,6 +223,20 @@ export class SessionBorne {
     cam.style.transform = "none"
     cam.style.transformStyle = "flat"
     this.borne.iframe.style.transform = `translate(-50%, -50%) translate(${r.x}px, ${r.y}px) scale(${r.l / this.taille.l})`
+  }
+
+  /**
+   * Retour à la projection 3D : en mode 2D, on a écrit nous-mêmes le `transform` de l'iframe. Le CSS3DRenderer
+   * ne le réécrit que si la matrice de l'objet change (il garde la dernière en cache) : sans cela, la page
+   * resterait avec son placement 2D, hors de l'écran de la machine, et l'écran apparaîtrait noir. Un écart
+   * imperceptible d'échelle (un millionième, alterné à chaque sortie) force la réécriture à la prochaine image.
+   */
+  #restaurerProjection3D() {
+    const b = this.borne
+    if (!b?.objet || !b.iframe) return
+    this.#placer(b)
+    this.projectionAlternee = !this.projectionAlternee
+    if (this.projectionAlternee) b.objet.scale.multiplyScalar(1.000001)
   }
 
   /** Rectangle de l'écran de la borne vu par la caméra (centre et taille, en pixels). */
