@@ -637,7 +637,9 @@ body.borne-active #jeu { pointer-events: none; }
 body.borne-plein #couche-bornes { z-index: 11; }
 /* Aucune invite d'interaction ne doit recouvrir un jeu */
 body.borne-active #invites { display: none; }
-#aide-borne {
+#aide-borne,
+#aide-coffre,
+#aide-atm {
   position: fixed;
   left: 50%;
   bottom: max(2.2vh, 10px);
@@ -657,8 +659,12 @@ body.borne-active #invites { display: none; }
   cursor: pointer;
   animation: apparaitre-aide 0.35s ease both;
 }
-#aide-borne:hover { background: rgba(255, 63, 164, 0.3); }
-#aide-borne[hidden] { display: none; }
+#aide-borne:hover,
+#aide-coffre:hover,
+#aide-atm:hover { background: rgba(255, 63, 164, 0.3); }
+#aide-borne[hidden],
+#aide-coffre[hidden],
+#aide-atm[hidden] { display: none; }
 @keyframes apparaitre-aide { from { opacity: 0; transform: translate(-50%, 10px); } }
 
 /* ---------- Discussion avec Bip (copilote IA) : même style que ses dialogues ---------- */

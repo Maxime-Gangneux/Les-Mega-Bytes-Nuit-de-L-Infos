@@ -66,7 +66,14 @@ function Acrobate({ spectacle, anime, children }: Pick<SceneProps, "spectacle" |
 
 export default function SceneMachine({ spectacle, bande, anime, visible }: SceneProps) {
   return (
-    <Canvas dpr={[1, 1.75]} frameloop={visible ? "always" : "never"} camera={{ position: [0, 0, RAYON + DISTANCE], far: 60 }} gl={{ localClippingEnabled: true }} aria-hidden="true">
+    <Canvas dpr={[1, 1.75]} frameloop={visible ? "always" : "never"} camera={{ position: [0, 0, RAYON + DISTANCE], far: 60 }} gl={{ localClippingEnabled: true, preserveDrawingBuffer: true }}
+      onCreated={({ gl, invalidate }) => {
+        // Perte du contexte WebGL (calque recomposé, trop de contextes ouverts) : on le laisse se restaurer, puis on redessine
+        gl.domElement.addEventListener("webglcontextlost", (e) => e.preventDefault())
+        gl.domElement.addEventListener("webglcontextrestored", () => invalidate())
+      }}
+      aria-hidden="true"
+    >
       <color attach="background" args={["#0b0416"]} />
       <hemisphereLight args={["#fff1d6", "#4a1260", 2]} />
       <directionalLight position={[3, 5, 12]} intensity={2} color="#fff4dd" />

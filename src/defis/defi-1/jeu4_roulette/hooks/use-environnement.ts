@@ -43,7 +43,10 @@ export function useVisible(ref: RefObject<HTMLElement | null>): boolean {
   useEffect(() => {
     const element = ref.current
     if (!element) return
-    const observateur = new IntersectionObserver(([entree]) => setALEcran(entree.isIntersecting))
+    // Dans une borne du casino 3D (iframe projetée en 3D), l'IntersectionObserver n'est pas fiable : la scène charge
+    // et décharge elle-même la page. On ne met donc la 3D en pause que si l'onglet est caché.
+    const embarque = window.parent !== window
+    const observateur = new IntersectionObserver(([entree]) => setALEcran(embarque || entree.isIntersecting))
     observateur.observe(element)
     const surOnglet = () => setOngletActif(!document.hidden)
     document.addEventListener("visibilitychange", surOnglet)

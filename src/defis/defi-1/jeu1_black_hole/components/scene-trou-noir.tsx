@@ -61,8 +61,11 @@ export function SceneTrouNoir({ etatRef, onImage, description, className }: Prop
     const observateurTaille = new ResizeObserver(redimensionner)
     observateurTaille.observe(canvas)
 
+    // Dans une borne du casino 3D (iframe projetée en 3D), l'IntersectionObserver n'est pas fiable : la scène
+    // charge et décharge elle-même la page.
+    const embarque = window.parent !== window
     const observateurVisible = new IntersectionObserver(([entree]) => {
-      visible = entree.isIntersecting
+      visible = embarque || entree.isIntersecting
       if (visible) demarrer()
       else arreter()
     })

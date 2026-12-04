@@ -30,8 +30,8 @@ export function MachineASous({ className, onPartieTerminee, onQuitter }: JeuProp
   const { solde, donnees } = useStock()
   const [mise, setMise] = useState(10)
   const [lot, setLot] = useState<LotJete | null>(null)
-  /** `null` : pas encore choisi, les règles s'affichent avant le tout premier tour. */
-  const [regles, setRegles] = useState<boolean | null>(null)
+  /** Les règles ne s'affichent que sur demande (bouton « Règles et probabilités »). */
+  const [regles, setRegles] = useState(false)
   const finLot = useCallback(() => setLot(null), [])
 
   const cadre = useRef<HTMLDivElement>(null)
@@ -88,7 +88,7 @@ export function MachineASous({ className, onPartieTerminee, onQuitter }: JeuProp
     action()
   }
 
-  const reglesOuvertes = regles ?? (!!donnees && !donnees.historique.length && !donnees.enCours)
+  const reglesOuvertes = regles
   const pastille = "rounded-full bg-black/55 px-3 py-1 font-black tabular-nums ring-1 backdrop-blur"
 
   return (

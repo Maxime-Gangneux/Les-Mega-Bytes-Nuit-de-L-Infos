@@ -90,7 +90,7 @@ export function TrouNoir({ className, onPartieTerminee, onQuitter }: JeuProps) {
   const [erreur, setErreur] = useState<string | null>(null)
   const [resultat, setResultat] = useState<ResultatAffiche | null>(null)
   const [annonce, setAnnonce] = useState("")
-  const [popup, setPopup] = useState<Popup>("regles")
+  const [popup, setPopup] = useState<Popup>(null)
   const [doree, setDoree] = useState(false)
   const [palier, setPalier] = useState<{ id: number; m: number } | null>(null)
   const [pluie, setPluie] = useState(0)
