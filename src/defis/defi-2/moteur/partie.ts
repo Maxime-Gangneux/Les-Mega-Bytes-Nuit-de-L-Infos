@@ -281,13 +281,16 @@ export class Partie {
     }
     if (id === "magnetique") {
       this.orbes = attirer(this.laby, this.orbes, this.joueur);
-      this.appliquerEffet({ type: "commandes-inversees", cible: "monde", duree: 5 });
     }
     if (id === "seisme") secouer(this.laby, this.alea);
     if (id === "ruee") dorer(this.laby, this.joueur, this.alea);
     if (id === "murailles") eriger(this.laby, [this.joueur, ...this.bots], this.joueur, this.alea);
     if (id === "meteores") this.meteores.push(...pluie(this.joueur, this.alea));
-    if (id === "panne") this.appliquerEffet({ type: "lampe-faible", cible: "monde", duree: 9 });
+    if (id === "panne") this.appliquerEffet({ type: "lampe-faible", cible: "monde", duree: 5 });
+    if (id === "aurore") {
+      this.appliquerEffet({ type: "lampe-puissante", cible: "monde", duree: 15 });
+      this.appliquerEffet({ type: "carte-revelee", cible: "monde", duree: 5 });
+    }
     if (id === "invasion") {
       const absents = PROFILS.map((_, i) => i).filter((i) => !this.bots.some((b) => b.id === i)).slice(0, 2);
       this.morts = this.morts.filter((m) => !absents.includes(m.id));
@@ -300,14 +303,6 @@ export class Partie {
     const j = this.joueur;
     if (e.visee !== null) j.angle = e.visee;
     let { dx, dy } = e;
-    if (this.effets.actif("commandes-inversees")) {
-      dx = -dx;
-      dy = -dy;
-    }
-    if (this.effets.actif("pilote-fou")) {
-      dx = Math.cos(this.ecoule * 4.3);
-      dy = Math.sin(this.ecoule * 2.9);
-    }
     const longueur = Math.hypot(dx, dy);
     if (longueur > 0) {
       dx /= longueur;
@@ -745,7 +740,7 @@ export class Partie {
     if (index < 0 || this.etourdi > 0) return;
     const id = this.accessoires[index];
     const t = CONFIG_JEU.tailleCase;
-    if (id === "radar") this.appliquerEffet({ type: "radar", cible: "soi", duree: 5 });
+    if (id === "radar") this.appliquerEffet({ type: "radar", cible: "soi", duree: 8 });
     if (id === "aimant") this.appliquerEffet({ type: "aimant", cible: "soi", duree: 10 });
     if (id === "dash") {
       deplacer(this.laby, this.joueur, Math.cos(this.joueur.angle) * t * 3, Math.sin(this.joueur.angle) * t * 3, CONFIG_JEU.rayonJoueur);

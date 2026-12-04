@@ -4,7 +4,7 @@ export type IdTir = "laser" | "rafale" | "rebond" | "large" | "lourd";
 
 export const ACCESSOIRES: Record<IdAccessoire, { nom: string; icone: string; description: string; passif?: boolean }> = {
   bouclier: { nom: "Bouclier", icone: "", description: "Annule la prochaine pénalité (automatique).", passif: true },
-  radar: { nom: "Radar", icone: "", description: "Révèle la sortie pendant 5 s." },
+  radar: { nom: "Radar", icone: "", description: "Révèle la sortie pendant 8 s." },
   bombe: { nom: "Bombe laser", icone: "", description: "Détruit les murs fragiles proches." },
   dash: { nom: "Dash", icone: "", description: "Bond en avant." },
   cle: { nom: "Clé", icone: "", description: "Rouvre la salle utilisée la plus proche." },

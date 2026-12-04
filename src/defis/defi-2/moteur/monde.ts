@@ -12,7 +12,8 @@ export const EVENEMENTS_MONDE = {
   murailles: { nom: "MURAILLES VIVANTES", sous: "Des murs surgissent : casse-les !" },
   panne: { nom: "PANNE GÉNÉRALE", sous: "Ta lampe faiblit…" },
   gel: { nom: "GEL TEMPOREL", sous: "Bots et Oubli figés : profites-en !" },
-  magnetique: { nom: "TEMPÊTE MAGNÉTIQUE", sous: "Les orbes affluent, mais tes commandes s'inversent !" },
+  magnetique: { nom: "TEMPÊTE MAGNÉTIQUE", sous: "Les orbes affluent autour de toi !" },
+  aurore: { nom: "AURORE", sous: "Le musée s'illumine : ta lampe porte loin !" },
 } as const;
 
 export type IdEvenement = keyof typeof EVENEMENTS_MONDE;

@@ -2,7 +2,7 @@
 
 /** Jeu 4 : Roulette américaine. Tapis 3D cliquable, glisser-déposer des jetons, blocage d'alvéole. */
 import dynamic from "next/dynamic"
-import { BookOpen, Coins, ListChecks, Lock, X } from "lucide-react"
+import { BookOpen, BrainCircuit, Coins, ListChecks, Lock, X } from "lucide-react"
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react"
 
 import { cn } from "@/lib/utils"
@@ -23,6 +23,7 @@ import { RECHARGE, SEUIL_RECHARGE, crediter, debiter, recharger, soldeActuel, us
 import { creerMoteurSon, type MoteurSon } from "../lib/sons"
 import { ajouterTirage } from "../lib/stockage"
 import type { JeuProps, PhaseManche } from "../types"
+import { Croupier } from "./croupier"
 import { ListeMises } from "./liste-mises"
 import type { Commande, JetonLance, Lancement, Pont } from "./scene/scene-roulette"
 
@@ -38,7 +39,7 @@ type Manche = {
   reglee: boolean
 }
 type Resultat = { id: number; numero: number; variation: number; totalDebit: number; totalGain: number; blocage: Blocage | null }
-type Popup = "mises" | "regles" | null
+type Popup = "mises" | "regles" | "croupier" | null
 
 const OMBRE = "[text-shadow:0_2px_8px_rgba(0,0,0,0.95)]"
 const BOUTON =
@@ -478,6 +479,10 @@ export function Roulette({ className, onPartieTerminee, onQuitter }: JeuProps) {
             <ListChecks className="size-4" aria-hidden />
             <span className="sr-only @xl:not-sr-only">Liste des mises</span>
           </button>
+          <button type="button" className={BOUTON} aria-pressed={popup === "croupier"} onClick={() => setPopup((p) => (p === "croupier" ? null : "croupier"))}>
+            <BrainCircuit className="size-4" aria-hidden />
+            <span className="sr-only @xl:not-sr-only">Croupier IA</span>
+          </button>
           <button type="button" className={BOUTON} aria-pressed={popup === "regles"} onClick={() => setPopup((p) => (p === "regles" ? null : "regles"))}>
             <BookOpen className="size-4" aria-hidden />
             <span className="sr-only @xl:not-sr-only">Règles</span>
@@ -524,7 +529,7 @@ export function Roulette({ className, onPartieTerminee, onQuitter }: JeuProps) {
       {popup && (
         <div
           role="dialog"
-          aria-label={popup === "mises" ? "Liste des mises" : "Règles du jeu"}
+          aria-label={popup === "mises" ? "Liste des mises" : popup === "croupier" ? "Croupier IA" : "Règles du jeu"}
           className="absolute right-3 top-14 z-30 max-h-[60%] w-[min(24rem,calc(100%-1.5rem))] overflow-y-auto rounded-lg border border-white/25 bg-black/90 p-3 text-sm backdrop-blur"
         >
           <button
@@ -547,6 +552,11 @@ export function Roulette({ className, onPartieTerminee, onQuitter }: JeuProps) {
                 onArmer={armer}
                 onDesarmer={desarmer}
               />
+            </>
+          ) : popup === "croupier" ? (
+            <>
+              <h3 className="mb-2 pr-6 font-semibold">Croupier IA : le statisticien</h3>
+              <Croupier mises={mises} solde={solde} />
             </>
           ) : (
             <>

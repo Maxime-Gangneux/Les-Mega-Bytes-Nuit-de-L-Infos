@@ -1,5 +1,6 @@
 /** Page du défi, servie sur /defis/defi-1 (Server Component par défaut). */
 import { BarreCasino } from "./components/barre-casino"
+import { GuideJury } from "./components/guide-jury"
 import { TrouNoir } from "./jeu1_black_hole"
 import { CourseAgent } from "./jeu3_course_ia/course-agent"
 import { Roulette } from "./jeu4_roulette"
@@ -36,6 +37,8 @@ export default function Page() {
           </a>
         ))}
       </nav>
+
+      <GuideJury />
 
       <div id="trou-noir" className="h-[44rem] max-h-[90dvh] scroll-mt-20 overflow-hidden rounded-2xl bg-neutral-950 ring-1 ring-white/15">
         <TrouNoir />

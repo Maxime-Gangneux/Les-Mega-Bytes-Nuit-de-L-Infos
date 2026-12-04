@@ -208,7 +208,6 @@ export class BandeSon {
         if (x.type === "son-surprise") this.surprise();
         if (x.type === "teleportation") this.note(200, 0.4, "sine", 0.25, 2400);
         if (x.type === "labyrinthe-melange") this.bruit(1.1, 0.3, 500);
-        if (x.type === "pilote-fou") this.arpege([600, 300, 700, 250, 800], 0.07, "square", 0.1);
       }),
       e.on("sequenceDeclenchee", () => this.arpege([392, 523, 659, 784, 1047, 1568], 0.09, "square", 0.14)),
       e.on("surchauffe", () => { this.note(150, 0.8, "sawtooth", 0.25, 1200); this.arpege([523, 784, 1047, 1568], 0.1); }),

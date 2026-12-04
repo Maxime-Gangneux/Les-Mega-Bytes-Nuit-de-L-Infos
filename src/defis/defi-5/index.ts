@@ -1,19 +1,17 @@
 import type { DefiManifest } from "../types"
 
 import Page from "./page"
-import Widget from "./widget"
 
 /** Manifeste du défi : c'est tout ce que le reste du site connaît de vous. */
 const defi: DefiManifest = {
-  id: "defi-5", // = nom du dossier
-  nom: "Défi 5",
-  description: "Description courte du défi (affichée dans le panneau).",
-  entreprise: "À compléter",
-  responsable: "À compléter",
+  id: "defi-5",
+  nom: "GreenSkill",
+  description:
+    "Deux skills Claude qui détectent et corrigent le code énergivore, mesurent le gain et le comparent au coût en tokens.",
+  entreprise: "IUT de Villetaneuse",
   activeParDefaut: true,
-  lienNav: "Défi 5", // supprimer pour ne pas avoir de lien dans le header
-  Page, // supprimer si le défi n'a pas de page dédiée
-  Widget, // supprimer si le défi n'injecte rien sur les autres pages
+  lienNav: "GreenSkill",
+  Page,
 }
 
 export default defi

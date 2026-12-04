@@ -31,15 +31,14 @@ const aleatoires: EffetPorte[] = [
   { type: "vitesse", cible: "soi", duree: 12 },
   { type: "lenteur", cible: "soi", duree: 8 },
   { type: "carte-revelee", cible: "soi", duree: 6 },
-  { type: "commandes-inversees", cible: "soi", duree: 8 },
+  { type: "lampe-puissante", cible: "soi", duree: 12 },
   { type: "points-double", cible: "soi", duree: 15 },
-  { type: "ecran-retourne", cible: "soi", duree: 8 },
+  { type: "radar", cible: "soi", duree: 6 },
   { type: "tir-different", cible: "soi", duree: 15, params: { tir: "rafale" satisfies IdTir } },
   { type: "teleportation", cible: "soi" },
 ];
 
 export const EFFETS: Record<string, DefinitionEffet> = {
-  "commandes-inversees": { nom: "Commandes inversées", icone: "" },
   "points-inverses": { nom: "Points inversés", icone: "" },
   "points-double": { nom: "Points ×2", icone: "" },
   "points-triple": { nom: "Points ×3", icone: "" },
@@ -52,7 +51,6 @@ export const EFFETS: Record<string, DefinitionEffet> = {
   "lampe-puissante": { nom: "Lampe puissante", icone: "" },
   "lampe-clignotante": { nom: "Lampe clignotante", icone: "" },
   "carte-revelee": { nom: "Carte révélée", icone: "" },
-  "ecran-retourne": { nom: "Écran retourné", icone: "" },
   "murs-invisibles": { nom: "Murs invisibles", icone: "" },
   seisme: { nom: "Séisme", icone: "", appliquer: (c) => c.evenementMonde("seisme") },
   meteores: { nom: "Météores", icone: "", appliquer: (c) => c.evenementMonde("meteores") },
@@ -60,7 +58,6 @@ export const EFFETS: Record<string, DefinitionEffet> = {
   ruee: { nom: "Ruée vers l'or", icone: "", appliquer: (c) => c.evenementMonde("ruee") },
   murailles: { nom: "Murailles vivantes", icone: "", appliquer: (c) => c.evenementMonde("murailles") },
   radar: { nom: "Radar", icone: "" },
-  "pilote-fou": { nom: "Commandes perdues", icone: "" },
   "son-surprise": { nom: "Son surprenant", icone: "" },
   teleportation: { nom: "Téléportation", icone: "", appliquer: (c) => c.teleporter() },
   "labyrinthe-melange": { nom: "Labyrinthe mélangé", icone: "", appliquer: (c) => c.melangerLabyrinthe() },

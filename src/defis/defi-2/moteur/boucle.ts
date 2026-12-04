@@ -26,12 +26,8 @@ export function lancerBoucle(canvas: HTMLCanvasElement, partie: Partie, visuels:
 
   const position = (e: PointerEvent) => {
     const r = canvas.getBoundingClientRect();
-    let x = ((e.clientX - r.left) / r.width) * CONFIG_JEU.camera.largeur;
-    let y = ((e.clientY - r.top) / r.height) * CONFIG_JEU.camera.hauteur;
-    if (partie.effets.actif("ecran-retourne")) {
-      x = CONFIG_JEU.camera.largeur - x;
-      y = CONFIG_JEU.camera.hauteur - y;
-    }
+    const x = ((e.clientX - r.left) / r.width) * CONFIG_JEU.camera.largeur;
+    const y = ((e.clientY - r.top) / r.height) * CONFIG_JEU.camera.hauteur;
     const zoom = visuels.camera.zoom || 1;
     return { x: x / zoom + visuels.camera.x, y: y / zoom + visuels.camera.y };
   };

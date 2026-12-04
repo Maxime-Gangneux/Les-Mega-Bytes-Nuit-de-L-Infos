@@ -4,7 +4,7 @@ export const textes = {
   versions: { laser: "Laser Game 2D", texte: "Dédale textuel" },
   accroche: "Le Grand Oubli a plongé le musée dans le noir. Rallume les 5 salles avant qu'il ne te rattrape.",
   instructions:
-    "ZQSD / WASD / flèches : bouger · Souris : viser · Clic : tirer (ou Espace) · E : accessoire. Bleu = mur solide (3 tirs, −3 s) · Orange = fragile (−1 s, parfois piégé) · Doré = trésor.",
+    "ZQSD / WASD / flèches : bouger · Souris : viser · Clic : tirer (ou Espace) · E : accessoire. Bleu = mur solide (2 tirs, −2 s) · Orange = fragile (−1 s, parfois piégé) · Doré = trésor.",
   objectif: "CASSE TOUT… mais chaque mur coûte du temps ! Trouve les 3 fragments , sors, et bats les bots rivaux.",
   pseudo: "Pseudo",
   aidePseudo: "Choisis un pseudo, pas ton vrai nom (3 à 12 lettres, chiffres, espaces ou tirets).",

@@ -57,7 +57,7 @@ export const PORTES: Porte[] = [
     theme: "aventure", risque: "moyen", apparence: "trompeuse",
     descriptionTrompeuse: "Un atterrissage parfaitement doux, sans le moindre rebond.",
     variantes: [
-      { condition: { apresPortes: 6 }, points: 70, effets: [effet("teleportation"), effet("meteores")] },
+      { condition: { apresPortes: 6 }, points: 70, effets: [effet("teleportation"), effet("carte-revelee", 6)] },
       { points: 40, effets: [effet("tir-different", 20, { tir: "rebond" })] },
     ],
   },
@@ -66,7 +66,7 @@ export const PORTES: Porte[] = [
     description: "La mission DART modifie la trajectoire d'un petit astéroïde.",
     theme: "aventure", risque: "eleve", apparence: "claire",
     variantes: [
-      { condition: { apresSecondes: 120 }, points: 90, effets: [effet("lampe-faible", 15)] },
+      { condition: { apresSecondes: 120 }, points: 90, effets: [effet("lampe-faible", 6)] },
       { points: 60, effets: [effet("meteores")], accessoire: "bombe" },
     ],
   },
@@ -75,8 +75,8 @@ export const PORTES: Porte[] = [
     description: "Primé à un concours d'inventeurs imaginaire, il vous emporte au vent.",
     theme: "invention", risque: "moyen", apparence: "claire",
     variantes: [
-      { condition: { apresPortes: 4 }, points: -20, effets: [effet("vitesse", 15), effet("commandes-inversees", 8), effet("son-surprise")] },
-      { points: 30, effets: [effet("vitesse", 15), effet("commandes-inversees", 8)] },
+      { condition: { apresPortes: 4 }, points: -20, effets: [effet("vitesse", 15), effet("son-surprise")] },
+      { points: 30, effets: [effet("vitesse", 15), effet("lampe-puissante", 12)] },
     ],
   },
   {
@@ -101,14 +101,14 @@ export const PORTES: Porte[] = [
     id: "foret", titre: "Le collectif de la forêt qui parle", annee: 2038, reel: false,
     description: "Ensemble, tout vaut double : la prochaine porte « collectif » rapporte ×2.",
     theme: "collectif", risque: "faible", apparence: "claire",
-    variantes: [{ points: 25, effets: [effet("pari-collectif"), effet("ruee")] }],
+    variantes: [{ points: 25, effets: [effet("pari-collectif"), effet("ruee"), effet("lampe-puissante", 15)] }],
   },
   {
     id: "fresque", titre: "La fresque d'un million de mains", annee: 2029, reel: false,
     description: "Une œuvre commune qui offre une seconde chance.",
     theme: "collectif", risque: "faible", apparence: "claire",
     variantes: [
-      { condition: { apresPortes: 4 }, points: 30, effets: [effet("points-double", 20)] },
+      { condition: { apresPortes: 4 }, points: 30, effets: [effet("points-double", 20), effet("carte-revelee", 6)] },
       { points: 20, effets: [effet("temps", undefined, { secondes: 20 }), effet("murailles")], accessoire: "cle" },
     ],
   },
@@ -117,7 +117,7 @@ export const PORTES: Porte[] = [
     description: "Faible gravité : ça glisse, et vite.",
     theme: "aventure", risque: "moyen", apparence: "claire",
     variantes: [
-      { condition: { apresPortes: 5 }, points: 80, effets: [effet("glissade", 15), effet("ecran-retourne", 10)] },
+      { condition: { apresPortes: 5 }, points: 80, effets: [effet("glissade", 15), effet("carte-revelee", 8)] },
       { points: 45, effets: [effet("glissade", 15), effet("vitesse", 15)] },
     ],
   },
@@ -125,7 +125,7 @@ export const PORTES: Porte[] = [
     id: "aimant", titre: "L'atelier des aimants gentils", annee: 2033, reel: false,
     description: "Tout ce qui brille vient à vous.",
     theme: "invention", risque: "faible", apparence: "claire",
-    variantes: [{ points: 15, effets: [effet("vitesse", 8), differe(10, effet("lenteur", 6))], accessoire: "aimant" }],
+    variantes: [{ points: 15, effets: [effet("vitesse", 8), effet("lampe-puissante", 10)], accessoire: "radar" }],
   },
   {
     id: "pickpocket", titre: "Le guichet très accueillant", reel: false,
@@ -152,15 +152,15 @@ export const PORTES: Porte[] = [
     descriptionTrompeuse: "Un trajet reposant, laissez-vous conduire.",
     theme: "invention", risque: "eleve", apparence: "trompeuse",
     variantes: [
-      { condition: { apresPortes: 4 }, points: 90, effets: [effet("pilote-fou", 4), differe(5, effet("vitesse", 10))] },
-      { points: 50, effets: [effet("pilote-fou", 3), effet("son-surprise")] },
+      { condition: { apresPortes: 4 }, points: 90, effets: [effet("teleportation"), differe(1, effet("vitesse", 10))] },
+      { points: 50, effets: [effet("teleportation"), effet("son-surprise")] },
     ],
   },
   {
     id: "valise", titre: "La valise qui fait tic-tac", reel: false,
     description: "Cadeau tout de suite… facture un peu plus tard.",
     theme: "hasard", risque: "moyen", apparence: "mystere",
-    variantes: [{ points: 60, effets: [differe(7, effet("son-surprise")), differe(7, effet("teleportation")), differe(8, effet("lampe-faible", 8))] }],
+    variantes: [{ points: 60, effets: [differe(7, effet("son-surprise")), differe(7, effet("teleportation")), differe(8, effet("lampe-faible", 4))] }],
   },
   {
     id: "grand-oubli", titre: "Le Grand Oubli", annee: 2046, reel: false,
@@ -168,7 +168,7 @@ export const PORTES: Porte[] = [
     theme: "oubli", risque: "eleve", apparence: "claire",
     variantes: [
       { condition: { apresSequence: "tempete-oubli" }, points: 100, effets: [effet("seisme")] },
-      { points: -30, effets: [effet("lampe-faible", 15), effet("points-inverses", 15), effet("invasion")] },
+      { points: -30, effets: [effet("lampe-faible", 6), effet("points-inverses", 15), effet("invasion")] },
     ],
   },
   {
@@ -176,7 +176,7 @@ export const PORTES: Porte[] = [
     description: "On entend des choses étranges.",
     theme: "oubli", risque: "moyen", apparence: "mystere",
     variantes: [
-      { condition: { apresPortes: 3 }, points: -25, effets: [effet("son-surprise"), effet("lampe-clignotante", 12)] },
+      { condition: { apresPortes: 3 }, points: -25, effets: [effet("son-surprise"), effet("lampe-clignotante", 6)] },
       { points: 20, effets: [effet("son-surprise")] },
     ],
   },

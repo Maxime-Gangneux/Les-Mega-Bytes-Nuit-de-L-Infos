@@ -343,10 +343,6 @@ export function dessiner(canvas: HTMLCanvasElement, ombreToile: HTMLCanvasElemen
   const vue = cadrer(partie, fx);
   const monde = (ctx: Ctx) => {
     ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    if (effets.actif("ecran-retourne")) {
-      ctx.translate(L, H);
-      ctx.rotate(Math.PI);
-    }
     ctx.scale(vue.z, vue.z);
     ctx.translate(-vue.x, -vue.y);
   };
@@ -565,7 +561,6 @@ export function dessiner(canvas: HTMLCanvasElement, ombreToile: HTMLCanvasElemen
   for (const x of fx.textes) {
     c.save();
     c.translate(x.x, x.y);
-    if (effets.actif("ecran-retourne")) c.rotate(Math.PI);
     c.globalAlpha = Math.min(1, x.vie * 2);
     c.lineWidth = 3;
     c.strokeStyle = "#020617";

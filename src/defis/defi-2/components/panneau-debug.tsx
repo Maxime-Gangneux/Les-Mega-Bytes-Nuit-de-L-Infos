@@ -26,7 +26,7 @@ export function PanneauDebug({ partie, fps }: { partie: Partie | null; fps: numb
         <Button size="sm" variant="outline" onClick={() => setTests([...lancerTests(), soakTest()])}>Tests + soak</Button>
         <Button size="sm" variant="outline" onClick={() => partie?.ouvrirSalle()}>Ouvrir une salle</Button>
       </div>
-      {tests.map((t) => <p key={t.nom}>{t.ok ? "" : ""} {t.nom}</p>)}
+      {tests.map((t) => <p key={t.nom} className={t.ok ? "text-emerald-600" : "font-semibold text-destructive"}>{t.ok ? "✓ réussi" : "✗ échec"} · {t.nom}</p>)}
       <div className="flex flex-wrap gap-1">
         {Object.keys(EVENEMENTS_MONDE).map((k) => <Button key={k} size="sm" variant="outline" onClick={() => enJeu() && partie?.annoncer(k as IdEvenement)}>{k}</Button>)}
       </div>
