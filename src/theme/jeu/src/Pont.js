@@ -16,7 +16,7 @@ export const SALLES_JEU = [
   { id: "musee", nom: "Musée des Étoiles" },
   { id: "casino", nom: "Casino Chronos" },
   { id: "surveillance", nom: "Salle de surveillance" },
-  { id: "bonus", nom: "Salle bonus" },
+  { id: "bonus", nom: "Galerie des remerciements" },
 ]
 
 /** « Plan de ville papier » → « plan-de-ville-papier » (même règle que le catalogue du copilote). */

@@ -177,7 +177,7 @@ export class Guide {
     const intro = INTROS[Math.floor(Math.random() * INTROS.length)]
     const cartel = fiche.cartel
     let lignes
-    if (cartel) {
+    if (cartel?.temoignage && !fiche.lignes) {
       // Pièce du musée : Bip suit le cartel, puis fait écouter l'archive audio
       lignes = [
         `${intro(cartel.titre)} Thème : ${cartel.theme.charAt(0).toLowerCase()}${cartel.theme.slice(1)}`,
@@ -195,7 +195,7 @@ export class Guide {
       tag: fiche.categorie,
       cartel,
       surLigne: (index) => {
-        if (!cartel) return
+        if (!cartel?.temoignage) return
         const archive = index === lignes.length - 1
         this.archiveEnCours = archive
         this.ctx.ui.marquerArchive(archive)

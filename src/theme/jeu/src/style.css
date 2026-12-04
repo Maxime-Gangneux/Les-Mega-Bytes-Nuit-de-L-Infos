@@ -871,3 +871,14 @@ body.mobile .db-pied span:not(.db-pied-ia) { display: none; }
 @media (prefers-reduced-motion: reduce) {
   #cartel, #cartel.archive .cartel-onde i { animation: none; }
 }
+
+/* Fiche d'une personne (galerie des remerciements) */
+.cartel-personne { display: flex; gap: 14px; align-items: center; margin-bottom: 6px; }
+.cartel-photo { flex: none; width: 84px; height: 116px; object-fit: cover; border-radius: 10px; border: 2px solid var(--cartel-accent); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); }
+.cartel-photo[hidden] { display: none; }
+.cartel-personne .cartel-theme { margin-bottom: 0; }
+.cartel-message { margin: 14px 0 0; padding: 10px 14px; border-left: 3px solid var(--cartel-accent); background: rgba(255, 255, 255, 0.05); border-radius: 0 10px 10px 0; font-style: italic; font-weight: 700; }
+.cartel-message[hidden] { display: none; }
+@media (max-width: 760px), (max-height: 520px) {
+  .cartel-photo { width: 60px; height: 84px; }
+}
