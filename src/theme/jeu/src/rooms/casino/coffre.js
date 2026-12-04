@@ -28,7 +28,7 @@ const ROSE = "#ff3fa4"
  * 3D de la roulette (jeu4_roulette/components/scene/jetons-3d.tsx) et que `components/jeton.tsx`.
  * Le code du site (React) n'est pas importable dans cette scène : seul le dessin est repris ici.
  */
-const JETONS = [
+export const JETONS = [
   { valeur: 10, fond: "#1d4ed8", bord: "#ffffff", poids: 4 },
   { valeur: 50, fond: "#dc2626", bord: "#ffffff", poids: 3 },
   { valeur: 100, fond: "#15803d", bord: "#fde68a", poids: 2 },
@@ -36,7 +36,7 @@ const JETONS = [
 ]
 
 /** Dessus d'un jeton : fond coloré, liseré en pointillés, valeur au centre. */
-function dessinerDessusJeton(valeur, fond, bord) {
+export function dessinerDessusJeton(valeur, fond, bord) {
   const { canvas, c, texture } = creerSurface(128, 128)
   c.fillStyle = fond
   c.fillRect(0, 0, 128, 128)
@@ -198,7 +198,7 @@ function creerPluieJetons(max = 280) {
 }
 
 /** Un canvas et sa texture, redessinés à la demande. */
-function creerSurface(largeur, hauteur) {
+export function creerSurface(largeur, hauteur) {
   const canvas = document.createElement("canvas")
   canvas.width = largeur
   canvas.height = hauteur

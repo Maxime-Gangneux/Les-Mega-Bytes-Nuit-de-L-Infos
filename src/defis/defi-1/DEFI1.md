@@ -631,3 +631,10 @@ npm run build
 - 04/12 : coffre : remis à zéro à chaque chargement aussi quand le site Next tourne en local (localhost, 127.0.0.1), car `npm run dev` sert la scène construite où `import.meta.env.DEV` est faux.
 - 04/12 : coffre : pluie de jetons 3D (jusqu'à 280 cylindres instanciés, gravité et rebonds) à l'ouverture, proportionnelle au gain, avec tintements.
 - 04/12 : coffre : la pluie de jetons reprend les jetons 3D du site (valeurs 10/50/100/500, mêmes couleurs et même dessus numéroté que la roulette et `components/jeton.tsx`).
+- 04/12 : distributeurs (ATM_01, ATM_03) : Easter egg facultatif « Cours du Temps » : courbe de trading jusqu'à un krach temporel caché, PRENDRE puis RETIRER ou REMISER (3 trades), jetons qui flottent et se ramassent au clic, un retrait par distributeur (`ndi:defi-1:atm`, remis à zéro en local) ; fichiers : `src/theme/jeu/src/Distributeur.js`, `rooms/casino/distributeur.js`, `rooms/casino/trading.js`, `main.js`, `rooms/Casino.js`, `style.css`.
+- 04/12 : distributeurs : le Cours du Temps devient une vraie bourse instable (marché tiré au hasard à chaque trade : ça monte, ça descend, sauts brusques, durée limitée, seuil de liquidation, sans avantage pour le joueur) ; l'interface couvre maintenant toute la vitre de l'écran (ATM_01 : 0,50 x 0,42 m au lieu de 0,31 x 0,15 m).
+- 04/12 : distributeurs : bouton Quitter en haut à droite de l'écran (et Échap direct), chrono du trade séparé du gain (dans le graphique), interface placée devant les pièces en saillie de la vitre (ATM_01).
+- 04/12 : distributeurs : correctif d'affichage (sur écran compact, deux lignes d'infos étaient dessinées à la même hauteur → texte sur texte) ; textes qui rétrécissent pour rester dans leur zone, effet de hoquet limité au graphique.
+- 04/12 : distributeurs : plus de lot de consolation, une liquidation fait tout perdre ; le gain retiré est exactement la valeur prise (arrondie à 10).
+- 04/12 : distributeurs : l'invite « E » est cachée pendant le retrait.
+- 04/12 : bornes et coffre : l'invite « E » est aussi cachée pendant la session.

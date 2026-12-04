@@ -35,7 +35,7 @@ const RECULER = ["ArrowLeft", "ArrowDown", "KeyA", "KeyS"]
  * - ou, n'importe où, avec ?coffre=reset dans l'adresse.
  * Sur le site publié, il ne s'ouvre qu'une fois par navigateur.
  */
-function developpement() {
+export function developpement() {
   const h = location.hostname
   return import.meta.env.DEV || h === "localhost" || h === "127.0.0.1" || h === "[::1]" || h.endsWith(".localhost")
 }
@@ -78,7 +78,7 @@ function ecrireEtat(etat) {
 }
 
 /** Crédite le solde commun des jeux du défi 1 et prévient les jeux ouverts dans la même page. */
-function crediterJetons(montant) {
+export function crediterJetons(montant) {
   try {
     const v = Number(localStorage.getItem(CLE_SOLDE))
     const base = Number.isInteger(v) && v >= 0 ? v : SOLDE_DEPART

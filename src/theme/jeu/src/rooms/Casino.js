@@ -6,6 +6,7 @@ import { instancierStatiques } from "./poseur-glb.js"
 import { Room } from "./Room.js"
 import { BORNES, creerHabillageBorne, defi1Actif } from "./casino/bornes.js"
 import { creerHabillageCoffre } from "./casino/coffre.js"
+import { creerHabillageDistributeur } from "./casino/distributeur.js"
 import { lireEtatCoffre } from "../Coffre.js"
 import { creerHorloge, creerOndeTemporelle, creerPoussiere, creerSolTemporel, TempsFige } from "./casino/temps-fige.js"
 
@@ -565,6 +566,39 @@ export default class Casino extends Room {
     })
   }
 
+  /**
+   * Easter egg facultatif : le « Cours du Temps » sur l'écran du distributeur (voir Distributeur.js).
+   * @param {THREE.Group} modele distributeur posé
+   */
+  #retraitDuTemps(modele, nom, x, z, rot) {
+    const session = this.ctx.distributeur
+    const id = nom.toLowerCase().replace("_", "-")
+    let habillage
+    try {
+      habillage = creerHabillageDistributeur(modele, { nom: nom.replace("ATM_", "DAB-") })
+    } catch (erreur) {
+      // Un souci sur un distributeur ne doit jamais empêcher le casino de se charger
+      console.warn("Distributeur non jouable :", erreur)
+      return
+    }
+    if (!session) return
+    const atm = { id, nom, habillage, debout: null, lacet: rot, etat: null }
+    this.animations.push((dt, temps) => habillage.animer(dt, temps, this.temps, session.actifSur(atm)))
+    // Le visiteur se tient devant l'écran, face au distributeur
+    const avant = new THREE.Vector3(Math.sin(rot), 0, Math.cos(rot))
+    atm.debout = new THREE.Vector3(x + avant.x * 1.0, 0, z + avant.z * 1.0)
+    session.enregistrer(atm)
+    this.interactifs.push({
+      position: atm.debout.clone(),
+      rayon: 0.9,
+      hauteur: 1.7,
+      get texte() {
+        return session.texte(atm)
+      },
+      action: () => session.ouvrir(atm),
+    })
+  }
+
   /** Salon au sud-est : canapé, fauteuils, table, fruits et plantes. */
   #salon() {
     const { x, z } = polaire(Math.PI / 4 + 0.05, 10.6)
@@ -605,7 +639,9 @@ export default class Casino extends Room {
       ["ATM_03", -Math.PI / 4 + 0.05],
     ]) {
       const { x, z } = polaire(angle, RAYON - 0.9)
-      this.poser(nom, x, z, { rot: regarder(x, z), collision: true })
+      const rot = regarder(x, z)
+      const modele = this.poser(nom, x, z, { rot, collision: true })
+      this.#retraitDuTemps(modele, nom, x, z, rot)
     }
 
     const vigile = polaire(0.2, RAYON - 2.6)
@@ -794,6 +830,7 @@ export default class Casino extends Room {
   dispose() {
     this.ctx.borne?.oublierTout()
     this.ctx.coffre?.oublier()
+    this.ctx.distributeur?.oublier()
     for (const { habillage } of this.bornes) habillage.liberer()
     for (const i of this.instances) i.dispose()
     super.dispose()
