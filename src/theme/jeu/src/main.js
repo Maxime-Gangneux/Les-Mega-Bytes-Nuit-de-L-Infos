@@ -10,6 +10,7 @@ import { Audio } from "./Audio.js"
 import { CameraRig } from "./CameraRig.js"
 import { Controls } from "./Controls.js"
 import { Guide } from "./Guide.js"
+import { Invites } from "./Invites.js"
 import { Menu } from "./Menu.js"
 import { Player } from "./Player.js"
 import { detecterQualite, estMobile, NIVEAUX } from "./Quality.js"
@@ -37,6 +38,8 @@ renderer.outputColorSpace = THREE.SRGBColorSpace
 renderer.toneMapping = THREE.ACESFilmicToneMapping
 renderer.toneMappingExposure = 0.95
 renderer.shadowMap.type = THREE.PCFSoftShadowMap
+// Les ombres ne sont recalculées qu'une image sur deux (voir boucle) : gros gain GPU, invisible à l'œil
+renderer.shadowMap.autoUpdate = false
 
 const scene = new THREE.Scene()
 const camera = new THREE.PerspectiveCamera(sauvegarde.reglage("champVision"), window.innerWidth / window.innerHeight, 0.05, 700)
@@ -48,10 +51,28 @@ scene.environmentIntensity = 0.35
 pmrem.dispose()
 
 let composer = null
+/**
+ * Échelle de résolution dynamique (1 = pleine résolution).
+ * Sur ordinateur on reste toujours en pleine résolution (plancher à 1) ; seul le mobile peut descendre.
+ */
+let echelleResolution = 1
+const ECHELLE_MIN = mobile ? 0.75 : 1
+/** Sur ordinateur : toujours la pleine définition de l'écran, quelle que soit la qualité. */
+const ratioPixels = (q) => Math.min(window.devicePixelRatio, mobile ? q.pixelRatioMax : 2)
+function appliquerResolution() {
+  const q = NIVEAUX[idQualite]
+  const ratio = Math.max(0.5, ratioPixels(q) * echelleResolution)
+  if (Math.abs(renderer.getPixelRatio() - ratio) < 0.01) return
+  renderer.setPixelRatio(ratio)
+  composer?.setPixelRatio(ratio)
+  composer?.setSize(window.innerWidth, window.innerHeight)
+}
 function preparerRendu() {
   const q = NIVEAUX[idQualite]
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, q.pixelRatioMax))
+  echelleResolution = 1
+  renderer.setPixelRatio(ratioPixels(q))
   renderer.shadowMap.enabled = q.ombres
+  renderer.shadowMap.needsUpdate = true
   if (q.bloom && !composer) {
     const cible = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, { type: THREE.HalfFloatType, samples: 4 })
     composer = new EffectComposer(renderer, cible)
@@ -69,6 +90,7 @@ window.addEventListener("resize", () => {
   camera.updateProjectionMatrix()
   renderer.setSize(window.innerWidth, window.innerHeight)
   composer?.setSize(window.innerWidth, window.innerHeight)
+  renderer.shadowMap.needsUpdate = true
 })
 
 // ---------- Jeu ----------
@@ -108,6 +130,10 @@ scene.add(guide.objet)
 
 const scenes = new SceneManager(ctx)
 ctx.scenes = scenes
+scenes.surCharge = () => {
+  renderer.shadowMap.needsUpdate = true
+  reinitialiserMesureFps() // la mesure de performance ne doit pas compter le chargement
+}
 ctx.allerA = (id, arrivee) => scenes.allerA(id, arrivee)
 let rechargementQualite = false
 ctx.surNouvelleSalle = (salle, point) => {
@@ -130,7 +156,7 @@ const menu = new Menu({
     controls.actif = false
     controls.reinitialiser()
     controls.libererSouris()
-    ui.bulle(null)
+    invites.cacher()
     audio.ui("ouvrir")
   },
   surFermeture: () => {
@@ -194,8 +220,8 @@ async function changerQualite() {
 
 // ---------- Interactions ----------
 let interactifProche = null
+const invites = new Invites({ mobile, surToucher: () => controls.declencher("interagir") })
 let interactifPrecedent = null
-const projection = new THREE.Vector3()
 const regard = new THREE.Vector3()
 
 // Les fiches (ui.ouvrirInfo) sont racontées par Bip, à côté de l'objet
@@ -205,6 +231,7 @@ controls.on("interagir", () => {
   if (menu.ouvert) return
   if (ui.dialogueOuvert) return ui.avancerDialogue()
   if (interactifProche) {
+    invites.appuyer()
     audio.ui("clic")
     return interactifProche.action()
   }
@@ -243,22 +270,14 @@ function majInteractions() {
   if (interactifProche && interactifProche !== interactifPrecedent) audio.ui("interaction")
   interactifPrecedent = interactifProche
 
-  if (interactifProche && !ui.dialogueOuvert) {
-    projection.copy(interactifProche.position)
-    projection.y = interactifProche.hauteur ?? 2
-    projection.project(camera)
-    const visible = projection.z < 1
-    ui.bulle(
-      visible ? { x: (projection.x * 0.5 + 0.5) * window.innerWidth, y: (-projection.y * 0.5 + 0.5) * window.innerHeight } : null,
-      interactifProche.texte,
-    )
-  } else {
-    ui.bulle(null)
-  }
+  // Invites sur les objets : cachées pendant que Bip parle
+  if (ui.dialogueOuvert) invites.cacher()
+  else invites.update(salle.interactifs, interactifProche, camera, p, cameraRig.lacet)
+  ui.interactionDisponible(Boolean(interactifProche) && !ui.dialogueOuvert)
 
   for (const portail of salle.portails) {
     if (Math.hypot(portail.position.x - p.x, portail.position.z - p.z) < portail.rayon) {
-      ui.bulle(null)
+      invites.cacher()
       ui.fermerDialogue()
       if (!scenes.enTransition) audio.ui("portail")
       scenes.allerA(portail.vers, portail.arrivee)
@@ -273,9 +292,69 @@ const horloge = new THREE.Clock()
 let temps = 0
 let images = 0
 let tempsFps = 0
+let numeroImage = 0
+
+// Résolution adaptative : mesure sur des fenêtres de 2 s du temps réel entre images
+let imagesPerf = 0
+let tempsPerf = 0
+let bonnesFenetres = 0
+function reinitialiserMesureFps() {
+  imagesPerf = 0
+  tempsPerf = 0
+  bonnesFenetres = 0
+  horloge.getDelta()
+}
+function adapterResolution(dtReel) {
+  if (dtReel > 0.25) return // à-coup isolé (onglet, chargement) : ignoré
+  imagesPerf++
+  tempsPerf += dtReel
+  if (tempsPerf < 2) return
+  const fps = imagesPerf / tempsPerf
+  imagesPerf = 0
+  tempsPerf = 0
+  if (fps < 50 && echelleResolution > ECHELLE_MIN) {
+    echelleResolution = Math.max(ECHELLE_MIN, echelleResolution - 0.15)
+    bonnesFenetres = 0
+    appliquerResolution()
+  } else if (fps >= 58 && echelleResolution < 1) {
+    // Remonte prudemment : 3 fenêtres fluides d'affilée (évite le yo-yo)
+    if (++bonnesFenetres >= 3) {
+      echelleResolution = Math.min(1, echelleResolution + 0.1)
+      bonnesFenetres = 0
+      appliquerResolution()
+    }
+  } else bonnesFenetres = 0
+}
+
+// Pause du rendu quand l'onglet est caché ou le jeu (iframe) hors de l'écran
+let visibleOnglet = !document.hidden
+let visibleEcran = true
+let boucleActive = false
+function majBoucle() {
+  const doitTourner = etat !== "chargement" && visibleOnglet && visibleEcran
+  if (doitTourner === boucleActive) return
+  boucleActive = doitTourner
+  if (doitTourner) {
+    horloge.getDelta() // pas de saut de temps à la reprise
+    reinitialiserMesureFps()
+    renderer.shadowMap.needsUpdate = true
+  }
+  renderer.setAnimationLoop(doitTourner ? boucle : null)
+}
+document.addEventListener("visibilitychange", () => {
+  visibleOnglet = !document.hidden
+  majBoucle()
+})
+if ("IntersectionObserver" in window) {
+  new IntersectionObserver((entrees) => {
+    visibleEcran = entrees[entrees.length - 1].isIntersecting
+    majBoucle()
+  }).observe(canvas)
+}
 
 function boucle() {
-  const dt = Math.min(horloge.getDelta(), 0.05)
+  const dtReel = horloge.getDelta()
+  const dt = Math.min(dtReel, 0.05)
   const salle = scenes.salle
 
   images++
@@ -285,6 +364,11 @@ function boucle() {
     images = 0
     tempsFps = 0
   }
+  if (!menu.ouvert) adapterResolution(dtReel)
+
+  // Ombres : une image sur deux (les objets animés restent fluides à 30 Hz d'ombre)
+  numeroImage++
+  if (renderer.shadowMap.enabled && numeroImage % 2 === 0) renderer.shadowMap.needsUpdate = true
 
   if (salle && !menu.ouvert) {
     temps += dt
@@ -322,10 +406,10 @@ async function demarrer() {
   ui.progression(0.3, "Construction du musée")
   await scenes.charger("musee", "depart", (p) => ui.progression(0.3 + p * 0.65, p < 0.85 ? "Construction du musée" : "Préparation des lumières"))
   ui.progression(1, "Prêt !")
-  renderer.setAnimationLoop(boucle)
+  etat = "titre"
+  majBoucle()
   await new Promise((r) => setTimeout(r, 350))
   ui.cacherChargement()
-  etat = "titre"
   ui.afficherTitre(jouer)
 }
 

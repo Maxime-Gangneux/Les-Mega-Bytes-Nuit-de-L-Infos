@@ -2,6 +2,7 @@ import * as THREE from "three"
 
 import { boiteDepuisObjet } from "../Collisions.js"
 import { creerPanneau, creerPortail } from "./elements.js"
+import { instancierStatiques } from "./poseur-glb.js"
 import { Room } from "./Room.js"
 import { creerHorloge, creerOndeTemporelle, creerPoussiere, creerSolTemporel, TempsFige } from "./casino/temps-fige.js"
 
@@ -71,6 +72,13 @@ export default class Casino extends Room {
     this.#jackpotFige()
     this.#effetsTemporels()
     this.#lumieres()
+    // Copies identiques (machines, chaises, murs, poutres…) : un appel de dessin par modèle
+    this.instances.push(
+      ...instancierStatiques(this.racine, {
+        exclure: this.bloqueursCamera,
+        filtre: (o) => o.userData.partage || o.userData.instanciable,
+      }),
+    )
   }
 
   // ---------- Assets ----------
@@ -218,6 +226,16 @@ export default class Casino extends Room {
     })
     const neonCyan = new THREE.MeshStandardMaterial({ color: "#000", emissive: "#3fd8ff", emissiveIntensity: 3 })
     const neonRose = new THREE.MeshStandardMaterial({ color: "#000", emissive: "#ff3fa4", emissiveIntensity: 3 })
+    // Géométries communes aux huit pans (libérées une seule fois avec la salle)
+    const geoBas = new THREE.BoxGeometry(longueur, 0.9, 0.5)
+    const geoBande = new THREE.BoxGeometry(longueur, 0.06, 0.52)
+    const geoVitre = new THREE.BoxGeometry(longueur, HAUTEUR - 1.5, 0.06)
+    const geoHaut = new THREE.BoxGeometry(longueur, 0.55, 0.5)
+    const geoBande2 = new THREE.BoxGeometry(longueur, 0.05, 0.52)
+    const geoMontant = new THREE.BoxGeometry(0.08, HAUTEUR - 1.5, 0.14)
+    const geoPilier = new THREE.BoxGeometry(0.8, HAUTEUR + 0.3, 0.8)
+    const geoStrie = new THREE.BoxGeometry(0.1, HAUTEUR - 0.6, 0.84)
+    const instanciable = (...meshes) => meshes.forEach((m) => (m.userData.instanciable = true))
 
     for (let i = 0; i < 8; i++) {
       const angle = (i * Math.PI) / 4
@@ -226,23 +244,25 @@ export default class Casino extends Room {
       pan.position.set(x, 0, z)
       pan.rotation.y = angle
 
-      const bas = new THREE.Mesh(new THREE.BoxGeometry(longueur, 0.9, 0.5), metal)
+      const bas = new THREE.Mesh(geoBas, metal)
       bas.position.y = 0.45
-      const bande = new THREE.Mesh(new THREE.BoxGeometry(longueur, 0.06, 0.52), neonCyan)
+      const bande = new THREE.Mesh(geoBande, neonCyan)
       bande.position.y = 0.92
-      const vitre = new THREE.Mesh(new THREE.BoxGeometry(longueur, HAUTEUR - 1.5, 0.06), verre)
+      const vitre = new THREE.Mesh(geoVitre, verre)
       vitre.position.y = 0.95 + (HAUTEUR - 1.5) / 2
       vitre.renderOrder = 2
-      const haut = new THREE.Mesh(new THREE.BoxGeometry(longueur, 0.55, 0.5), metal)
+      const haut = new THREE.Mesh(geoHaut, metal)
       haut.position.y = HAUTEUR - 0.27
-      const bande2 = new THREE.Mesh(new THREE.BoxGeometry(longueur, 0.05, 0.52), neonRose)
+      const bande2 = new THREE.Mesh(geoBande2, neonRose)
       bande2.position.y = HAUTEUR - 0.56
       // Montants de la baie
       for (const dx of [-longueur / 6, longueur / 6]) {
-        const montant = new THREE.Mesh(new THREE.BoxGeometry(0.08, HAUTEUR - 1.5, 0.14), metal)
+        const montant = new THREE.Mesh(geoMontant, metal)
         montant.position.set(dx, 0.95 + (HAUTEUR - 1.5) / 2, 0)
         pan.add(montant)
+        instanciable(montant)
       }
+      instanciable(bande, bande2)
       pan.add(bas, bande, vitre, haut, bande2)
       pan.traverse((o) => {
         if (o.isMesh && o !== vitre) {
@@ -255,14 +275,15 @@ export default class Casino extends Room {
 
       // Pilier au sommet de l'octogone
       const sommet = polaire(angle + Math.PI / 8, RAYON / Math.cos(Math.PI / 8))
-      const pilier = new THREE.Mesh(new THREE.BoxGeometry(0.8, HAUTEUR + 0.3, 0.8), metal)
+      const pilier = new THREE.Mesh(geoPilier, metal)
       pilier.position.set(sommet.x, (HAUTEUR + 0.3) / 2, sommet.z)
       pilier.rotation.y = angle + Math.PI / 8
       pilier.castShadow = true
-      const strie = new THREE.Mesh(new THREE.BoxGeometry(0.1, HAUTEUR - 0.6, 0.84), i % 2 ? neonRose : neonCyan)
+      const strie = new THREE.Mesh(geoStrie, i % 2 ? neonRose : neonCyan)
       strie.position.copy(pilier.position)
       strie.rotation.y = pilier.rotation.y
       this.ajouter(pilier, strie)
+      instanciable(strie)
       this.bloqueursCamera.push(pilier)
     }
 
@@ -287,13 +308,16 @@ export default class Casino extends Room {
     halo2.position.y = 7.0
     this.ajouter(halo2)
 
+    let geoPoutre = null // les huit poutres ont la même longueur (octogone régulier)
     for (let i = 0; i < 8; i++) {
       const angle = (i * Math.PI) / 4 + Math.PI / 8
       const sommet = polaire(angle, RAYON / Math.cos(Math.PI / 8))
       const depart = new THREE.Vector3(sommet.x, HAUTEUR + 0.2, sommet.z)
       const arrivee = new THREE.Vector3(Math.sin(angle) * 9.5, 7.4, Math.cos(angle) * 9.5)
       const longueur = depart.distanceTo(arrivee)
-      const poutre = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.25, longueur), metal)
+      geoPoutre ??= new THREE.BoxGeometry(0.25, 0.25, longueur)
+      const poutre = new THREE.Mesh(geoPoutre, metal)
+      poutre.userData.instanciable = true
       poutre.position.copy(depart).lerp(arrivee, 0.5)
       poutre.lookAt(arrivee)
       this.ajouter(poutre)
@@ -473,7 +497,7 @@ export default class Casino extends Room {
 
   /** Entrée au sud : portail de retour, distributeurs et vigile figé. */
   #entree() {
-    const { objet, animer } = creerPortail({ texte: "Retour au Musée", couleur: "#ffd36e" })
+    const { objet, animer } = creerPortail({ texte: "Retour au Musée", couleur: "#ffd36e", lumiere: this.ctx.qualite.ombres })
     objet.position.set(0, 0, RAYON - 1.2)
     objet.rotation.y = Math.PI
     this.ajouter(objet)

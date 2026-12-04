@@ -61,6 +61,11 @@ export class Controls {
     return () => this.ecouteurs[evenement].delete(fn)
   }
 
+  /** Déclenche un événement comme si le joueur avait appuyé (ex. toucher une invite). */
+  declencher(evenement) {
+    this.#emettre(evenement)
+  }
+
   #emettre(evenement) {
     if (!this.actif && evenement !== "echap" && evenement !== "verrouPerdu") return
     for (const fn of this.ecouteurs[evenement]) fn()

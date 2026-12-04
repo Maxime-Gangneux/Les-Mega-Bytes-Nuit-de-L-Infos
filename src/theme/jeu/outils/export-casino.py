@@ -14,6 +14,9 @@ On évalue donc une image de leur animation dans Blender (IK et contraintes comp
 puis on exporte le mesh déformé, sans squelette. Plus léger et sans risque de T-pose.
 
 Le fichier .blend n'est jamais enregistré : toutes les modifications restent en mémoire.
+
+Ensuite, alléger le résultat :
+    python3 src/theme/jeu/outils/optimiser-glb.py <fichiers .glb produits>
 """
 
 import os

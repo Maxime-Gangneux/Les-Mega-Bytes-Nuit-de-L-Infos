@@ -245,6 +245,17 @@ export function peindre(type, ratio, graine = 1) {
  * @param {(ratio: number) => THREE.Texture} fabrique reçoit le ratio largeur/hauteur de la toile
  */
 export function habillerToile(toile, fabrique) {
+  habillerToileDifferee(toile, fabrique)()
+}
+
+/**
+ * Comme habillerToile, mais la peinture (dessin coûteux dans un canvas 1024 px) n'est faite
+ * qu'à l'appel de la fonction renvoyée : on l'appelle quand la toile entre dans le champ de vision.
+ * En attendant, la toile reçoit un aplat sombre.
+ * @returns {() => void} peint la toile (sans effet au-delà du premier appel)
+ */
+export function habillerToileDifferee(toile, fabrique) {
+  const aPeindre = []
   toile.traverse((o) => {
     if (!o.isMesh) return
     const geometrie = o.geometry.clone()
@@ -258,11 +269,32 @@ export function habillerToile(toile, fabrique) {
     }
     geometrie.setAttribute("uv", new THREE.BufferAttribute(uv, 2))
     o.geometry = geometrie
-    // Légèrement auto-éclairée, comme une toile sous son spot
-    o.material = new THREE.MeshBasicMaterial({ map: fabrique((max.x - min.x) / (max.y - min.y)), toneMapped: true })
-    o.material.color.setScalar(0.92)
+    // Même programme de shader avant et après la peinture (carte 1×1) : pas de recompilation
+    o.material = new THREE.MeshBasicMaterial({ map: textureAttente(), toneMapped: true })
     o.userData.partage = false
+    aPeindre.push([o, (max.x - min.x) / (max.y - min.y)])
   })
+  let peinte = false
+  return () => {
+    if (peinte) return
+    peinte = true
+    for (const [o, ratio] of aPeindre) {
+      // Légèrement auto-éclairée, comme une toile sous son spot
+      o.material.map = fabrique(ratio)
+      o.material.color.setScalar(0.92)
+    }
+  }
+}
+
+let _attente = null
+/** Texture 1×1 sombre affichée sur une toile pas encore peinte. */
+function textureAttente() {
+  if (!_attente) {
+    _attente = new THREE.DataTexture(new Uint8Array([42, 33, 64, 255]), 1, 1)
+    _attente.colorSpace = THREE.SRGBColorSpace
+    _attente.needsUpdate = true
+  }
+  return _attente
 }
 
 /**
