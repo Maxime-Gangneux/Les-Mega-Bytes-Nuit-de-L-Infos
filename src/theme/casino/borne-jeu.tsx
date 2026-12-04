@@ -12,6 +12,8 @@ import { LogOut } from "lucide-react"
 import { DefiGate } from "@/components/defis/defi-gate"
 import { Button } from "@/components/ui/button"
 import { TrouNoir } from "@/defis/defi-1/jeu1_black_hole"
+import { Roulette } from "@/defis/defi-1/jeu4_roulette"
+import { MachineASous } from "@/defis/defi-1/jeu5_machine_a_sous/machine-a-sous"
 import { cn } from "@/lib/utils"
 
 import { BORNES, type BorneId, type MessageBorne } from "./bornes"
@@ -100,7 +102,14 @@ export function BorneJeu({ jeu }: { jeu: BorneId }) {
         </Button>
       </header>
 
-      <main data-borne-jeu className={cn("relative min-h-0 flex-1", jeu === "trou-noir" && "bg-neutral-950")}>
+      <main
+        data-borne-jeu
+        className={cn(
+          // Habillage commun des quatre bornes : même fond de salle, même liseré néon, jeu en plein écran
+          "relative min-h-0 flex-1 overflow-hidden shadow-[inset_0_0_0_1px_rgba(255,63,164,0.35)]",
+          (jeu === "trou-noir" || jeu === "roulette") && "bg-neutral-950",
+        )}
+      >
         <DefiGate
           id="defi-1"
           fallback={
@@ -116,7 +125,10 @@ export function BorneJeu({ jeu }: { jeu: BorneId }) {
             </div>
           }
         >
-          {jeu === "trou-noir" ? <TrouNoir {...props} /> : <CourseBorne {...props} />}
+          {jeu === "trou-noir" && <TrouNoir {...props} />}
+          {jeu === "course-agent" && <CourseBorne {...props} />}
+          {jeu === "roulette" && <Roulette {...props} />}
+          {jeu === "machine-a-sous" && <MachineASous {...props} />}
         </DefiGate>
       </main>
     </div>

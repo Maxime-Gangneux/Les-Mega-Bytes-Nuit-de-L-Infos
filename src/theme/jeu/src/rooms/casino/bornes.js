@@ -20,8 +20,20 @@ export const BORNES = {
     couleur: "#3fd8ff",
     couleur2: "#ffd36e",
     picto: "drapeau",
-    /** Une fois installé, le jeu s'agrandit jusqu'à occuper tout l'affichage. */
-    pleinEcran: true,
+  },
+  roulette: {
+    titre: "Roulette",
+    accroche: "Jette tes jetons, lance la bille",
+    couleur: "#2fe08a",
+    couleur2: "#ffd36e",
+    picto: "roulette",
+  },
+  "machine-a-sous": {
+    titre: "Musée Jackpot",
+    accroche: "Tire les rouleaux, tente le jackpot",
+    couleur: "#ff3fa4",
+    couleur2: "#ffd36e",
+    picto: "machine",
   },
 }
 
@@ -75,6 +87,59 @@ function dessinerPicto(c, borne, x, y, r) {
     c.lineWidth = r * 0.08
     c.strokeStyle = "#ffd36e"
     c.stroke()
+  } else if (borne.picto === "roulette") {
+    // Roue de roulette vue de dessus : anneau doré, cases alternées, moyeu et bille
+    const n = 24
+    c.fillStyle = "#111"
+    c.beginPath()
+    c.arc(x, y, r * 1.35, 0, Math.PI * 2)
+    c.fill()
+    for (let i = 0; i < n; i++) {
+      c.fillStyle = i % 2 ? "#b3121f" : "#15151a"
+      c.beginPath()
+      c.moveTo(x, y)
+      c.arc(x, y, r * 1.2, (i / n) * Math.PI * 2, ((i + 1) / n) * Math.PI * 2)
+      c.closePath()
+      c.fill()
+    }
+    c.shadowBlur = 0
+    c.lineWidth = r * 0.12
+    c.strokeStyle = borne.couleur2
+    c.beginPath()
+    c.arc(x, y, r * 1.28, 0, Math.PI * 2)
+    c.stroke()
+    c.fillStyle = "#0d0526"
+    c.beginPath()
+    c.arc(x, y, r * 0.55, 0, Math.PI * 2)
+    c.fill()
+    c.fillStyle = borne.couleur2
+    c.beginPath()
+    c.arc(x, y, r * 0.18, 0, Math.PI * 2)
+    c.fill()
+    c.fillStyle = "#fff"
+    c.beginPath()
+    c.arc(x + r * 0.95, y - r * 0.4, r * 0.11, 0, Math.PI * 2)
+    c.fill()
+  } else if (borne.picto === "machine") {
+    // Trois rouleaux de machine à sous : symboles 7, étoile et jeton
+    const l = r * 0.95
+    const h = r * 1.7
+    const x0 = x - l * 1.6
+    for (let i = 0; i < 3; i++) {
+      const cx = x0 + i * l * 1.15
+      c.fillStyle = "#fff"
+      c.fillRect(cx, y - h / 2, l, h)
+      c.shadowBlur = 0
+      c.lineWidth = 4
+      c.strokeStyle = borne.couleur2
+      c.strokeRect(cx, y - h / 2, l, h)
+      c.fillStyle = i === 1 ? borne.couleur : "#b3121f"
+      c.font = `900 ${Math.round(r * 1.3)}px Nunito, "Segoe UI", system-ui, sans-serif`
+      c.textAlign = "center"
+      c.textBaseline = "middle"
+      c.fillText(i === 1 ? "★" : "7", cx + l / 2, y + r * 0.05)
+    }
+    c.shadowBlur = 30
   } else {
     // Drapeau à damier d'arrivée
     const n = 5

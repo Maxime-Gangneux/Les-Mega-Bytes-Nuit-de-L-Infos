@@ -1,5 +1,5 @@
 /* eslint-disable */
-import{o as e,t}from"./index-01QAqGH2.js";import{A as n,D as r,F as i,K as a,N as o,O as s,S as c,T as l,U as u,W as d,X as f,Y as p,Z as m,b as h,dt as g,it as _,j as v,lt as y,ot as b,st as x,x as S,y as C}from"./three-DzWg3KoS.js";function w({haut:e=`#1a0f3d`,horizon:t=`#5b3a9e`,bas:n=`#120a2a`,nebuleuseA:i=`#ff7ac8`,nebuleuseB:a=`#59d6ff`,etoiles:s=900}={}){let c=new o;c.name=`Ciel`;let l=new b({side:1,depthWrite:!1,uniforms:{uHaut:{value:new r(e)},uHorizon:{value:new r(t)},uBas:{value:new r(n)},uNebA:{value:new r(i)},uNebB:{value:new r(a)}},vertexShader:`
+import{o as e,t}from"./index-CorKRfsn.js";import{A as n,D as r,F as i,K as a,N as o,O as s,S as c,T as l,U as u,W as d,X as f,Y as p,Z as m,b as h,dt as g,it as _,j as v,lt as y,ot as b,st as x,x as S,y as C}from"./three-DzWg3KoS.js";function w({haut:e=`#1a0f3d`,horizon:t=`#5b3a9e`,bas:n=`#120a2a`,nebuleuseA:i=`#ff7ac8`,nebuleuseB:a=`#59d6ff`,etoiles:s=900}={}){let c=new o;c.name=`Ciel`;let l=new b({side:1,depthWrite:!1,uniforms:{uHaut:{value:new r(e)},uHorizon:{value:new r(t)},uBas:{value:new r(n)},uNebA:{value:new r(i)},uNebB:{value:new r(a)}},vertexShader:`
       varying vec3 vDir;
       void main() {
         vDir = normalize(position);

@@ -173,10 +173,29 @@ export class SessionBorne {
     }
     const p = this.ctx.player.position
     const actif = defi1Actif()
+    const distance = (b) => Math.hypot(p.x - b.debout.x, p.z - b.debout.z)
+    // Une seule page de jeu à la fois : celle de la borne où l'on est installé, sinon la plus proche.
+    // (Les quatre machines sont voisines : charger toutes les pages ferait apparaître les jeux en double
+    // sur les mauvais écrans et alourdirait la scène.)
+    let chargee = null
+    if (this.borne) {
+      chargee = this.borne
+    } else if (actif) {
+      let dmin = DISTANCE_CHARGEMENT
+      for (const b of this.bornes) {
+        const d = distance(b)
+        if (d < dmin) {
+          dmin = d
+          chargee = b
+        }
+      }
+      // Pas de va-et-vient entre deux bornes : on garde la page déjà chargée tant qu'elle reste à peu près aussi proche
+      const garde = this.bornes.find((b) => b.iframe)
+      if (garde && garde !== chargee && distance(garde) < Math.min(DISTANCE_LIBERATION, dmin + 1)) chargee = garde
+    }
     for (const b of this.bornes) {
-      const d = Math.hypot(p.x - b.debout.x, p.z - b.debout.z)
-      if (actif && d < DISTANCE_CHARGEMENT) this.#charger(b)
-      else if (b !== this.borne && (!actif || d > DISTANCE_LIBERATION)) this.#liberer(b)
+      if (actif && b === chargee) this.#charger(b)
+      else if (b !== this.borne) this.#liberer(b)
       if (b.habillage.etat !== "installation") b.habillage.changerEtat(actif ? (b.iframe && !b.pret ? "chargement" : "veille") : "hors")
     }
   }
