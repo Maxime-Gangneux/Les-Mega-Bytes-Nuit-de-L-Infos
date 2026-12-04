@@ -24,7 +24,7 @@ export function BarreCasino() {
         )}
       </div>
       <p className="font-mono text-lg font-bold tabular-nums">
-        {formaterJetons(solde)} <span className="font-sans text-sm font-normal text-white/75">jetons fictifs · partagés par les deux jeux · aucun argent réel</span>
+        {formaterJetons(solde)} <span className="font-sans text-sm font-normal text-white/75">jetons fictifs · partagés par les quatre jeux · aucun argent réel</span>
       </p>
       {solde < SEUIL_RECHARGE && (
         <button
