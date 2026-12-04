@@ -1,6 +1,6 @@
 import * as THREE from "three"
 
-import { capturerReflets, creerEtincelles, creerGuirlande, creerHalo, creerLumiereEcran, creerVitre } from "./effets-borne.js"
+import { capturerReflets, creerEtincelles, creerGuirlande, creerHalo, creerVitre } from "./effets-borne.js"
 
 /**
  * Bornes de jeu du casino : chaque machine ouvre un jeu du défi 1 (page Next.js /casino/borne/<id>).
@@ -187,11 +187,6 @@ export function creerHabillageBorne(id) {
   lueur.objet.position.copy(surDalle(0.036)) // devant le rebord du cadre (3 cm)
   groupe.add(vitre.objet, lueur.objet)
 
-  // Lumière émise par l'écran (orientée lors de la préparation, une fois la borne dans la scène)
-  const lumiereEcran = creerLumiereEcran(ECRAN, borne.couleur)
-  lumiereEcran.position.copy(surDalle(0.01))
-  groupe.add(lumiereEcran)
-
   const guirlande = creerGuirlande(64)
   const etincelles = creerEtincelles(borne.couleur2)
   groupe.add(guirlande, etincelles.objet)
@@ -205,9 +200,11 @@ export function creerHabillageBorne(id) {
   halo.position.set(0, 0.03, 1.25)
   groupe.add(halo)
 
-  const lumiere = new THREE.PointLight(borne.couleur, 2, 3.5, 1.6)
-  lumiere.position.set(0, 1.7, 0.9)
+  // Lumière émise par l'écran : une seule lumière ponctuelle, juste devant la dalle (peu coûteuse)
+  const lumiere = new THREE.PointLight(borne.couleur, 2, 3.8, 1.6)
+  lumiere.position.copy(surDalle(0.4))
   groupe.add(lumiere)
+  let minuteurAmpoules = 0
 
   let etat = null
   let intensiteCible = 1
@@ -247,13 +244,12 @@ export function creerHabillageBorne(id) {
       flash = 1
       gainDore = gagne
       intensite = gagne ? 3.2 : 2
-      lumiere.color.set(gagne ? "#ffd36e" : borne.couleur2)
       if (gagne) etincelles.jaillir(surDalle(0.05), normale, true)
     },
 
     /**
      * Une fois la borne dans la scène : ampoules posées sur la carrosserie (lancers de rayons),
-     * lumière de l'écran orientée, lampes voisines pour les reflets, capture du décor pour la vitre.
+     * lampes voisines pour les reflets, capture du décor pour la vitre.
      * @param {THREE.WebGLRenderer} renderer
      * @param {THREE.Scene} scene
      * @param {THREE.Object3D} machine modèle de la machine (même position que la borne)
@@ -287,9 +283,6 @@ export function creerHabillageBorne(id) {
       guirlande.count = points.length
       guirlande.instanceMatrix.needsUpdate = true
 
-      // La lumière de l'écran éclaire vers l'avant
-      lumiereEcran.lookAt(versMonde(surDalle(1)))
-
       // Lampes de la salle les plus proches : leurs reflets glissent sur la vitre
       const centre = versMonde(ECRAN.centre)
       const lampes = []
@@ -312,32 +305,34 @@ export function creerHabillageBorne(id) {
       const cible = intensiteCible * (etat === "veille" ? 0.9 + Math.sin(temps * 3) * 0.1 : 1)
       intensite += (cible - intensite) * (1 - Math.exp(-4 * dt))
       flash = Math.max(0, flash - dt * 0.8)
-      if (Math.abs(intensite - intensiteCible) < 0.05) lumiere.color.set(borne.couleur)
       affiche.color.setScalar(intensite)
-      lumiere.intensity = 1.6 * intensite + (proche ? 1 : 0)
 
       // L'écran « vit » : sa lumière varie doucement entre les deux couleurs du jeu, et dore les gains
       const melange = 0.5 + 0.5 * Math.sin(temps * 0.9 + (id === "trou-noir" ? 0 : 2))
       tmpCouleur.copy(couleurA).lerp(couleurB, melange * 0.6)
       if (flash > 0) tmpCouleur.lerp(gainDore ? or : couleurB, Math.min(1, flash * 1.5))
-      lumiereEcran.color.copy(tmpCouleur)
-      lumiereEcran.intensity = (etat === "hors" ? 0.8 : 3.2) + flash * 10
+      lumiere.color.copy(tmpCouleur)
+      lumiere.intensity = 1.6 * intensite + (proche ? 1 : 0) + flash * 8
       lueur.uniforms.uCouleur.value.copy(tmpCouleur)
       lueur.uniforms.uIntensite.value = (etat === "hors" ? 0.25 : 0.85 + Math.sin(temps * 2.3) * 0.1) + flash * 2.5
       vitre.uniforms.uTeinte.value.copy(tmpCouleur)
       vitre.uniforms.uFlash.value = flash
       vitre.uniforms.uTemps.value = temps
 
-      // Chenillard d'ampoules : plus rapide après une partie
-      const vitesse = 9 + flash * 30
-      for (let i = 0; i < guirlande.count; i++) {
-        const phase = (((i - temps * vitesse) % 6) + 6) % 6
-        if (etat === "hors") tmpCouleur.set("#3a2a40")
-        else if (phase < 2) tmpCouleur.copy(flash > 0 && gainDore ? or : couleurB).multiplyScalar(3)
-        else tmpCouleur.copy(couleurA).multiplyScalar(0.35)
-        guirlande.setColorAt(i, tmpCouleur)
+      // Chenillard d'ampoules : plus rapide après une partie (mis à jour 20 fois par seconde suffit)
+      minuteurAmpoules -= dt
+      if (minuteurAmpoules <= 0) {
+        minuteurAmpoules = 0.05
+        const vitesse = 9 + flash * 30
+        for (let i = 0; i < guirlande.count; i++) {
+          const phase = (((i - temps * vitesse) % 6) + 6) % 6
+          if (etat === "hors") tmpCouleur.set("#3a2a40")
+          else if (phase < 2) tmpCouleur.copy(flash > 0 && gainDore ? or : couleurB).multiplyScalar(3)
+          else tmpCouleur.copy(couleurA).multiplyScalar(0.35)
+          guirlande.setColorAt(i, tmpCouleur)
+        }
+        if (guirlande.instanceColor) guirlande.instanceColor.needsUpdate = true
       }
-      if (guirlande.instanceColor) guirlande.instanceColor.needsUpdate = true
 
       etincelles.animer(dt)
       halo.material.opacity = (proche ? 0.75 : 0.35) + Math.sin(temps * 4) * 0.12

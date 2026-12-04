@@ -2,7 +2,7 @@ import * as THREE from "three"
 
 import { boiteDepuisObjet } from "../Collisions.js"
 import { creerPortail } from "./elements.js"
-import { PoseurGlb } from "./poseur-glb.js"
+import { instancierStatiques, PoseurGlb } from "./poseur-glb.js"
 import { Room } from "./Room.js"
 import { brancherEcran, DESSINS } from "./surveillance/ecrans.js"
 
@@ -34,6 +34,13 @@ export default class Surveillance extends Room {
     /** @type {Map<string, ReturnType<typeof brancherEcran>>} */
     this.ecrans = new Map()
     this.materiauxLocaux = []
+    /** @type {THREE.InstancedMesh[]} */
+    this.instances = []
+    /** Qualité basse : moins de lumières dynamiques (chacune coûte sur chaque pixel). */
+    this.economie = !ctx.qualite.ombres
+    this.frustum = new THREE.Frustum()
+    this.matriceVue = new THREE.Matrix4()
+    this.sphere = new THREE.Sphere()
     this.apparitions.depart = { position: new THREE.Vector3(0, 0, 3.4), orientation: Math.PI }
   }
 
@@ -52,6 +59,8 @@ export default class Surveillance extends Room {
     this.#coinRepos()
     this.#rangements()
     this.#entree()
+    // Dalles, roulettes, unités centrales… : un appel de dessin par modèle au lieu d'un par copie
+    this.instances = instancierStatiques(this.racine, { exclure: this.bloqueursCamera })
   }
 
   /** Branche un vrai flux vidéo (texture) sur un écran, à la place de son contenu provisoire. */
@@ -99,10 +108,11 @@ export default class Surveillance extends Room {
       ["#e3ecff", 0, 2.3, 1.2, 5, 7],
       ["#3f9dff", 0, 1.7, -4.5, 8, 7],
       ["#ffcf8a", -5.2, 2.2, 3.4, 4, 5],
-      ["#3dff9a", 5.9, 1.4, -2.85, 2.5, 4],
-      ["#e3ecff", -5.3, 2.3, -3.2, 4, 6],
+      ["#3dff9a", 5.9, 1.4, -2.85, 2.5, 4, true],
+      ["#e3ecff", -5.3, 2.3, -3.2, 4, 6, true],
     ]
-    for (const [couleur, x, y, z, intensite, portee] of points) {
+    for (const [couleur, x, y, z, intensite, portee, secondaire] of points) {
+      if (secondaire && this.economie) continue
       const l = new THREE.PointLight(couleur, intensite, portee, 1.5)
       l.position.set(x, y, z)
       this.ajouter(l)
@@ -393,9 +403,11 @@ export default class Surveillance extends Room {
         pack.poser("Book_Pile_1", { parent: g, x: 0.55, y: dessus, z: -0.2, rot: -0.2 })
       },
     })
-    const l = new THREE.PointLight("#ffd9a0", 2.5, 3, 1.6)
-    l.position.set(gauche.groupe.position.x - 0.6, gauche.dessus + 0.35, z - 0.1)
-    this.ajouter(l)
+    if (!this.economie) {
+      const l = new THREE.PointLight("#ffd9a0", 2.5, 3, 1.6)
+      l.position.set(gauche.groupe.position.x - 0.6, gauche.dessus + 0.35, z - 0.1)
+      this.ajouter(l)
+    }
 
     this.#poste({
       x: 0.79,
@@ -562,7 +574,7 @@ export default class Surveillance extends Room {
     pack.poser("Door_2", { x: -0.505, z, centrer: false })
     pack.poser("Door_Handle_1", { x: 0.36, y: 1.0, z: z - 0.08, rot: Math.PI, centrer: false })
 
-    const { objet, animer } = creerPortail({ texte: "Retour au Musée", couleur: "#ffd36e" })
+    const { objet, animer } = creerPortail({ texte: "Retour au Musée", couleur: "#ffd36e", lumiere: !this.economie })
     objet.position.set(0, 0, z - 1.1)
     objet.rotation.y = Math.PI
     objet.scale.setScalar(0.72)
@@ -574,7 +586,17 @@ export default class Surveillance extends Room {
   // ---------- Animation ----------
 
   animer(dt, temps) {
-    for (const ecran of this.ecrans.values()) ecran.update(temps)
+    // Les écrans hors champ ne sont pas redessinés (dessin canvas + envoi de texture = coûteux)
+    const camera = this.ctx.camera
+    this.matriceVue.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+    this.frustum.setFromProjectionMatrix(this.matriceVue)
+    for (const ecran of this.ecrans.values()) {
+      if (!ecran.actif || temps < ecran.prochain) continue
+      const { mesh } = ecran
+      if (!mesh.geometry.boundingSphere) mesh.geometry.computeBoundingSphere()
+      this.sphere.copy(mesh.geometry.boundingSphere).applyMatrix4(mesh.matrixWorld)
+      if (this.frustum.intersectsSphere(this.sphere)) ecran.update(temps)
+    }
 
     if (temps > this.prochainClignotement) {
       this.prochainClignotement = temps + 0.12
@@ -596,6 +618,7 @@ export default class Surveillance extends Room {
     this.leds?.geometry.dispose()
     this.leds?.material.dispose()
     this.leds?.dispose()
+    for (const i of this.instances) i.dispose()
     super.dispose()
   }
 }

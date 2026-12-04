@@ -25,17 +25,11 @@ export function creerCiel({
       uNebA: { value: new THREE.Color(nebuleuseA) },
       uNebB: { value: new THREE.Color(nebuleuseB) },
     },
+    // Les nébuleuses (bruit fbm, coûteux) sont calculées par sommet et interpolées :
+    // le motif est très doux, l'écart est invisible, mais le coût par pixel devient quasi nul.
     vertexShader: /* glsl */ `
       varying vec3 vDir;
-      void main() {
-        vDir = normalize(position);
-        vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        gl_Position = p.xyww;
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      uniform vec3 uHaut, uHorizon, uBas, uNebA, uNebB;
-      varying vec3 vDir;
+      varying vec2 vNeb;
       float hash(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
       float bruit(vec3 p) {
         vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -45,19 +39,31 @@ export function creerCiel({
       }
       float fbm(vec3 p) { float v = 0.0; float a = 0.5; for (int i = 0; i < 4; i++) { v += a * bruit(p); p *= 2.03; a *= 0.5; } return v; }
       void main() {
+        vDir = normalize(position);
+        vNeb = vec2(
+          smoothstep(0.45, 0.85, fbm(vDir * 2.5 + vec3(3.0))),
+          smoothstep(0.5, 0.9, fbm(vDir * 3.1 + vec3(-7.0, 1.0, 4.0)))
+        );
+        vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        gl_Position = p.xyww;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uHaut, uHorizon, uBas, uNebA, uNebB;
+      varying vec3 vDir;
+      varying vec2 vNeb;
+      void main() {
         vec3 d = normalize(vDir);
         float h = d.y;
         vec3 c = h > 0.0 ? mix(uHorizon, uHaut, pow(h, 0.6)) : mix(uHorizon, uBas, pow(-h, 0.5));
-        float n1 = smoothstep(0.45, 0.85, fbm(d * 2.5 + vec3(3.0)));
-        float n2 = smoothstep(0.5, 0.9, fbm(d * 3.1 + vec3(-7.0, 1.0, 4.0)));
-        c += uNebA * n1 * 0.35 + uNebB * n2 * 0.3;
+        c += uNebA * vNeb.x * 0.35 + uNebB * vNeb.y * 0.3;
         gl_FragColor = vec4(c, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }
     `,
   })
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(300, 48, 24), materiau)
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(300, 128, 64), materiau)
   dome.frustumCulled = false
   dome.renderOrder = -10
   groupe.add(dome)
@@ -65,11 +71,14 @@ export function creerCiel({
   // Étoiles
   const positions = new Float32Array(etoiles * 3)
   const tailles = new Float32Array(etoiles)
+  const v = new THREE.Vector3()
   for (let i = 0; i < etoiles; i++) {
-    const v = new THREE.Vector3().randomDirection()
+    v.randomDirection()
     if (v.y < -0.2) v.y = -v.y
     v.multiplyScalar(250)
-    positions.set([v.x, v.y, v.z], i * 3)
+    positions[i * 3] = v.x
+    positions[i * 3 + 1] = v.y
+    positions[i * 3 + 2] = v.z
     tailles[i] = Math.random()
   }
   const geo = new THREE.BufferGeometry()

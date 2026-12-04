@@ -63,3 +63,56 @@ export class PoseurGlb {
     return groupe
   }
 }
+
+/**
+ * Regroupe en InstancedMesh les copies statiques partagées (même géométrie + même matériau)
+ * d'une salle : un seul appel de dessin par groupe au lieu d'un par copie.
+ * À appeler à la fin de `construire()`, quand plus rien ne bouge.
+ * Ignorés : maillages refusés par `filtre` (par défaut : non partagés), animés (skinned),
+ * déjà instanciés, à échelle miroir ou listés dans `exclure` (ex. bloqueurs de caméra).
+ * Un groupe de maillages non partagés garde sa géométrie, libérée avec la salle.
+ * @param {THREE.Object3D} racine
+ * @param {{ exclure?: Iterable<THREE.Object3D>, minimum?: number, filtre?: (o: THREE.Mesh) => boolean }} [options]
+ * @returns {THREE.InstancedMesh[]} à libérer (`.dispose()`) avec la salle
+ */
+export function instancierStatiques(racine, { exclure = [], minimum = 2, filtre = (o) => o.userData.partage } = {}) {
+  const exclus = new Set(exclure)
+  racine.updateMatrixWorld(true)
+  const inverse = racine.matrixWorld.clone().invert()
+  /** @type {Map<string, THREE.Mesh[]>} */
+  const groupes = new Map()
+  racine.traverse((o) => {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || exclus.has(o) || !filtre(o)) return
+    if (Array.isArray(o.material) || o.morphTargetInfluences || !o.visible) return
+    if (o.matrixWorld.determinant() < 0) return
+    const cle = `${o.geometry.uuid}|${o.material.uuid}|${o.castShadow}|${o.receiveShadow}|${o.renderOrder}|${!!o.userData.partage}`
+    let liste = groupes.get(cle)
+    if (!liste) groupes.set(cle, (liste = []))
+    liste.push(o)
+  })
+  const crees = []
+  const m = new THREE.Matrix4()
+  for (const liste of groupes.values()) {
+    if (liste.length < minimum) continue
+    const [premier] = liste
+    const instances = new THREE.InstancedMesh(premier.geometry, premier.material, liste.length)
+    instances.name = `${premier.name || "statique"}×${liste.length}`
+    instances.castShadow = premier.castShadow
+    instances.receiveShadow = premier.receiveShadow
+    instances.renderOrder = premier.renderOrder
+    // Partagé : géométrie et matériau restent ceux du cache. Sinon, libérés avec la salle.
+    instances.userData.partage = !!premier.userData.partage
+    liste.forEach((mesh, i) => {
+      instances.setMatrixAt(i, m.multiplyMatrices(inverse, mesh.matrixWorld))
+      mesh.removeFromParent()
+    })
+    instances.instanceMatrix.needsUpdate = true
+    instances.computeBoundingSphere()
+    instances.computeBoundingBox()
+    instances.matrixAutoUpdate = false
+    racine.add(instances)
+    instances.updateMatrixWorld(true)
+    crees.push(instances)
+  }
+  return crees
+}

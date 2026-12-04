@@ -19,8 +19,13 @@ export function estBorne(id: string): id is BorneId {
   return id in BORNES
 }
 
-/** Messages envoyés à la scène 3D (fenêtre parente). */
+/**
+ * Messages envoyés à la scène 3D (fenêtre parente).
+ * - chargee : la page est prête, le jeu n'est pas encore lancé (il ne consomme rien) ;
+ * - prete : le jeu est lancé et affiché (après le message « activer » de la scène).
+ */
 export type MessageBorne =
+  | { source: "ndi-borne"; jeu: BorneId; type: "chargee" }
   | { source: "ndi-borne"; jeu: BorneId; type: "prete" }
   | { source: "ndi-borne"; jeu: BorneId; type: "quitter" }
   | { source: "ndi-borne"; jeu: BorneId; type: "partie"; gagne: boolean; variationJetons: number }

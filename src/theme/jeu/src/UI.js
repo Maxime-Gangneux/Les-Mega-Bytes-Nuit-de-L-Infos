@@ -117,6 +117,11 @@ export class UI {
     this.el.fps.textContent = `${valeur} ips`
   }
 
+  /** Allume le bouton E tactile quand une interaction est possible. */
+  interactionDisponible(oui) {
+    this.el.boutonInteragir.classList.toggle("actif", oui)
+  }
+
   afficherBoutonTirer(visible) {
     this.el.boutonTirer.hidden = !visible
   }

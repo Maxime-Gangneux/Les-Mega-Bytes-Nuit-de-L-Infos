@@ -1,13 +1,12 @@
 import * as THREE from "three"
-import { RectAreaLightUniformsLib } from "three/addons/lights/RectAreaLightUniformsLib.js"
 
 /**
  * Effets visuels des bornes du casino : tout ce qui fait croire que le jeu est DANS la machine.
  *
  * Le jeu (page projetée sous le rendu WebGL, voir Borne.js) est vu à travers un trou de l'écran.
  * Tout ce que l'on dessine ici en WebGL par-dessus ce trou se superpose au jeu, en alpha prémultiplié :
- * la vitre (reflets du vrai décor, reflets des lampes, ombre du cadre, trame d'écran, traces),
- * le halo émis sur le cadre et la lumière réelle que l'écran projette sur la machine et le sol.
+ * la vitre (reflets du vrai décor, reflets des lampes, ombre du cadre, trame d'écran, traces)
+ * et le halo émis sur le cadre.
  */
 
 // ---------- Vitre de l'écran ----------
@@ -194,21 +193,6 @@ export function creerHalo(taille, couleur) {
   halo.renderOrder = 3
   halo.name = "Halo écran"
   return { objet: halo, uniforms }
-}
-
-// ---------- Lumière réelle émise par l'écran ----------
-
-let lumieresSurfaciquesPretes = false
-
-/** Lumière rectangulaire de la taille de l'écran : éclaire la machine, la chaise, le sol, le joueur. */
-export function creerLumiereEcran(taille, couleur) {
-  if (!lumieresSurfaciquesPretes) {
-    RectAreaLightUniformsLib.init()
-    lumieresSurfaciquesPretes = true
-  }
-  const lumiere = new THREE.RectAreaLight(couleur, 4, taille.largeur, taille.hauteur)
-  lumiere.name = "Lumière écran"
-  return lumiere
 }
 
 // ---------- Guirlande d'ampoules autour de l'écran ----------
