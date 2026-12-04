@@ -19,6 +19,7 @@ import { findDotsTarget } from "@/lib/dots/scene"
 import type { Action } from "@/lib/dots/types"
 import { cn } from "@/lib/utils"
 import type { PetPose } from "../engine/rules"
+import { usePontJeuMascotte } from "../engine/pont-jeu"
 import { useMnemoSettings } from "../engine/settings"
 import { useMnemoTriggers, type Draft, type MnemoMessage } from "../engine/triggers"
 import { Bubble } from "./bubble"
@@ -60,6 +61,8 @@ export function MnemoWidget() {
   )
 
   useMnemoTriggers(settings, enabled, { copiloteDispo, chatOuvert }, emit)
+  // Mêmes réglages pour le Bip du jeu 3D (accueil) ; Alt+M pressé dans le jeu le réduit / le rappelle
+  usePontJeuMascotte(settings, ready, () => update({ minimized: !settings.minimized }))
 
   const clearSpot = useCallback(() => setSpot(null), [])
   const close = useCallback(() => setMessage(null), [])

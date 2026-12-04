@@ -45,6 +45,14 @@ const SITUATIONS = [
   },
 ]
 
+/** Les mêmes situations, sur l'accueil (jeu 3D) : c'est le Bip du jeu qui parle, avec les mêmes réglages. */
+const SITUATIONS_JEU = [
+  { titre: "Arrivée dans une salle", texte: "Il présente la salle la première fois, puis la salue au retour (dès « Équilibrée »)." },
+  { titre: "Blocage", texte: "Plus de jetons : il t'emmène à la caissière. Borne éteinte : il dit quel défi activer, et où." },
+  { titre: "Réussite", texte: "Partie gagnée, jackpot, salle terminée : il te félicite (dès « Discrète »)." },
+  { titre: "Hésitation", texte: "Tu ne bouges plus (≈ 30 s en « Équilibrée ») : il t'indique le prochain objet à voir." },
+]
+
 export default function Page() {
   return (
     <div className="relative">
@@ -125,6 +133,25 @@ export default function Page() {
             </CardContent>
           </Card>
         </div>
+
+        <Section
+          titre="Dans le jeu 3D de l'accueil"
+          sousTitre="Sur l'accueil, c'est le robot du jeu qui parle. Il suit les mêmes réglages : curseur, muet, réduit, mode Clippy."
+        >
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {SITUATIONS_JEU.map((s) => (
+              <div key={s.titre} className="flex flex-col gap-1.5 rounded-xl border bg-card p-4">
+                <p className="font-medium">{s.titre}</p>
+                <p className="text-sm text-muted-foreground">{s.texte}</p>
+              </div>
+            ))}
+          </div>
+          <p className="text-sm text-muted-foreground">
+            En muet ou réduit, il ne parle plus de lui-même, mais il répond toujours si tu lui parles (E, T).{" "}
+            <kbd className="rounded border px-1 font-mono text-xs">Alt</kbd>+<kbd className="rounded border px-1 font-mono text-xs">M</kbd>{" "}
+            marche aussi dans le jeu, et le menu pause (Échap) rappelle où sont les réglages.
+          </p>
+        </Section>
 
         <div className="grid gap-6 md:grid-cols-2">
           <Section titre="Avec le copilote" niveau={3}>

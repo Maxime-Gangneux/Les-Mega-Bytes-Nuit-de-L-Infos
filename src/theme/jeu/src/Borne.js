@@ -523,13 +523,11 @@ export class SessionBorne {
     const { parties, variation } = this.bilan
     if (parties > 0) {
       const pluriel = parties > 1 ? "s" : ""
-      guide.reagir(variation > 0 ? "content" : "surpris", 2400)
-      guide.remarque(
-        variation > 0
-          ? `Bravo ! ${parties} partie${pluriel}, +${variation} jetons. Le temps lui-même est jaloux.`
-          : `${parties} partie${pluriel}, ${variation} jetons… La prochaine sera la bonne !`,
-        4200,
-      )
+      if (variation > 0) guide.feliciter(`Bravo ! ${parties} partie${pluriel}, +${variation} jetons. Le temps lui-même est jaloux.`)
+      else if (guide.regles.parle) {
+        guide.reagir("surpris", 2400)
+        guide.remarque(`${parties} partie${pluriel}, ${variation} jetons… Les jetons sont fictifs, mais le hasard, lui, ne se rattrape pas.`, 4200)
+      }
     }
   }
 

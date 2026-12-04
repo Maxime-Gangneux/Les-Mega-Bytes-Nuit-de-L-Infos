@@ -39,6 +39,43 @@ const ASTUCES_GENERALES = [
   "Les portails lumineux mènent aux autres salles. On va voir ?",
 ]
 /** Façons d'indiquer un objet ; `t` = titre, `d` = direction. */
+/** Mode Clippy (réglage de la mascotte, défi 4) : volontairement insistant, pour comparer avec le réglage sobre. */
+const CLIPPY = [
+  "On dirait que tu marches. Veux-tu de l'aide pour marcher ?",
+  "Tu regardes un mur ! Veux-tu que je t'explique les murs ?",
+  "Coucou ! C'est encore moi ! Toujours moi !",
+  "Astuce du jour : avancer, ça fait avancer. Tu le savais ?",
+  "Je vois que tu respires. Puis-je t'assister dans cette tâche ?",
+  "Il semble que tu explores un musée. Veux-tu de l'aide pour explorer un musée ?",
+]
+
+/**
+ * Réglages de la mascotte (défi 4, envoyés par le site) → règles concrètes, mêmes seuils que sur les pages.
+ * Sans défi 4 : le réglage « Bip bavard » du menu pause.
+ *  - silence (muet ou réduit) : Bip ne parle plus de lui-même, mais répond toujours (E, T, dialogues)
+ *  - curseur 0 → 100 : délai entre deux remarques, inactivité avant relance, commentaires d'objets et de salles
+ */
+function reglesBavardage(mascotte, bavard) {
+  if (!mascotte) {
+    return { parle: bavard, objets: bavard, salles: true, succes: bavard, immobile: 15, astuce: 40, pause: 10, clippy: false }
+  }
+  const silence = mascotte.muet || mascotte.reduit
+  if (mascotte.clippy && !silence) {
+    return { parle: true, objets: true, salles: true, succes: true, immobile: 8, astuce: 8, pause: 2.5, clippy: true }
+  }
+  const l = mascotte.intrusion / 100
+  return {
+    parle: !silence && mascotte.intrusion >= 10,
+    objets: !silence && mascotte.intrusion >= 30,
+    salles: !silence && mascotte.intrusion >= 30,
+    succes: !silence && mascotte.intrusion >= 15,
+    immobile: Math.round(45 - l * 30), // 50 → 30 s
+    astuce: Math.round(70 - l * 40),
+    pause: Math.round(25 - l * 22),
+    clippy: false,
+  }
+}
+
 const INDICATIONS = [
   (t, d) => `Par ici ! « ${t} » est ${d}.`,
   (t, d) => `On n'a pas encore vu « ${t} ». C'est ${d}, viens !`,
@@ -90,6 +127,8 @@ export class Guide {
     this.guidage = null
     /** Humeur du copilote IA (même nom que sur le site) : idle | listen | think | talk | celebrate | point | fade… */
     this.humeurIA = "idle"
+    /** Réglages de la mascotte (défi 4) : null tant que le site ne les a pas envoyés. */
+    this.mascotte = null
 
     this.tmp = new THREE.Vector3()
     this.tmpVitesse = new THREE.Vector3()
@@ -129,6 +168,49 @@ export class Guide {
   }
 
   // ---------- Paroles ----------
+
+  /** Règles de bavardage en cours (réglages de la mascotte ou menu pause). */
+  get regles() {
+    return reglesBavardage(this.mascotte, this.ctx.sauvegarde.reglage("guideBavard"))
+  }
+
+  /** Bip est-il réduit au silence (muet ou réduit depuis les réglages de la mascotte) ? */
+  get silencieux() {
+    return Boolean(this.mascotte && (this.mascotte.muet || this.mascotte.reduit))
+  }
+
+  /** Réglages de la mascotte reçus du site ({ intrusion, muet, reduit, clippy }), ou null si le défi 4 est désactivé. */
+  reglerMascotte(m) {
+    const avant = this.silencieux
+    this.mascotte = m
+    if (this.silencieux && !avant) this.ctx.ui.cacherBulleBip()
+    this.tempsImmobile = 0
+  }
+
+  /**
+   * Aide sur un blocage (pas assez de jetons, borne hors service…) : toujours dite, sauf si Bip est réduit au silence,
+   * même avec le curseur sur « discrète ». `guider` : Bip emmène le visiteur vers la solution.
+   */
+  aider(texte, { guider = null } = {}) {
+    if (this.silencieux || this.parle) return false
+    this.reagir("surpris", 1600)
+    if (guider) {
+      this.guidage = { it: guider, prochaineRelance: this.temps + 9 }
+      const { cote } = this.#direction(guider.position)
+      this.indication = { position: guider.position.clone(), cote, fin: this.temps + 30 }
+      this.derniereIndication = this.temps
+    }
+    this.remarque(texte, 5500)
+    return true
+  }
+
+  /** Réussite (partie gagnée, salle terminée…) : selon le curseur. */
+  feliciter(texte) {
+    if (!this.regles.succes || this.parle) return false
+    this.reagir("content", 2400)
+    this.remarque(texte, 4200)
+    return true
+  }
 
   /** Petite expression temporaire du visage. */
   reagir(expression, duree = 1800) {
@@ -203,7 +285,7 @@ export class Guide {
       },
       // Après une présentation, le guide propose la suite de la visite
       surFin: () => {
-        if (!nouveau || !this.ctx.sauvegarde.reglage("guideBavard")) return
+        if (!nouveau || !this.regles.parle) return
         setTimeout(() => {
           const salle = this.ctx.scenes?.salle
           if (salle && !this.parle) this.#indiquer(salle, true)
@@ -247,13 +329,14 @@ export class Guide {
     this.tempsImmobile = 0
     this.derniereIndication = this.temps
     this.guidage = null
-    if (premiereFois && salle.accueil?.length) {
+    const regles = this.regles
+    if (premiereFois && salle.accueil?.length && !this.silencieux) {
       const lignes = [...salle.accueil]
       if (this.ctx.pont?.connecte && this.vuesSalles.size === 1) {
         lignes.push("Et si tu as une question, appuie sur T : je réfléchis avec mon cerveau IA et je t'emmène où tu veux !")
       }
       setTimeout(() => this.dire(lignes), 700)
-    } else {
+    } else if (regles.salles) {
       setTimeout(() => this.remarque(salle.retour ?? `Nous voilà dans la salle « ${salle.nom} » !`), 600)
     }
   }
@@ -603,14 +686,22 @@ export class Guide {
   }
 
   #remarques(dt, salle) {
-    const { player, sauvegarde } = this.ctx
-    if (!sauvegarde.reglage("guideBavard") || this.ctx.pont?.discussionOuverte || this.guidage) return
+    const { player } = this.ctx
+    const regles = this.regles
+    if (!regles.parle || this.ctx.pont?.discussionOuverte || this.guidage) return
     this.tempsImmobile = player.allure > 0.05 ? 0 : this.tempsImmobile + dt
-    if (this.parle || this.temps - this.derniereParole < 10) return
+    if (this.parle || this.temps - this.derniereParole < regles.pause) return
+
+    // Mode Clippy : il commente tout, tout le temps (bouger ne le calme pas)
+    if (regles.clippy) {
+      if (this.temps - this.derniereParole < regles.astuce) return
+      this.reagir("content", 1200)
+      return this.remarque(CLIPPY[Math.floor(Math.random() * CLIPPY.length)], 4000)
+    }
 
     // Remarque en approchant d'un objet pas encore commenté
     let proche = null
-    let meilleure = DISTANCE_REMARQUE
+    let meilleure = regles.objets ? DISTANCE_REMARQUE : 0
     for (const it of salle.interactifs) {
       if (!it.remarque || this.remarquees.has(it) || this.presentes.has(this.#cle(it))) continue
       const d = Math.hypot(it.position.x - player.position.x, it.position.z - player.position.z)
@@ -626,15 +717,15 @@ export class Guide {
     }
 
     // Le visiteur hésite (immobile) ou se promène longtemps sans rien regarder : Bip le guide
-    const hesite = this.tempsImmobile > 15
-    const sePromene = this.temps - this.derniereIndication > 60
+    const hesite = this.tempsImmobile > regles.immobile
+    const sePromene = regles.objets && this.temps - this.derniereIndication > 60
     if ((hesite || sePromene) && this.temps - this.derniereIndication > 25 && this.#indiquer(salle)) {
       this.tempsImmobile = 0
       return
     }
 
     // Astuce si le visiteur ne bouge plus du tout
-    if (this.tempsImmobile > 40) {
+    if (this.tempsImmobile > regles.astuce) {
       this.tempsImmobile = 0
       if (this.ctx.pont?.connecte && Math.random() < 0.5) return this.remarque("Une question ? Appuie sur T, je te réponds !")
       const astuces = salle.astuces ?? ASTUCES_GENERALES
