@@ -2,7 +2,7 @@
 import { CONFIG_JEU } from "../config";
 import { melanger } from "./aleatoire";
 import { caseDe } from "./joueur";
-import { estBordure, FRAGILE, MUR, PASSAGE, PIEGE, TRESOR, type Labyrinthe, type Position } from "./labyrinthe";
+import { estBordure, FRAGILE, INDESTRUCTIBLE, MUR, PASSAGE, PIEGE, TRESOR, type Labyrinthe, type Position } from "./labyrinthe";
 
 export const EVENEMENTS_MONDE = {
   seisme: { nom: "SÉISME", sous: "Les murs s'écroulent !" },
@@ -28,7 +28,7 @@ function cases(laby: Labyrinthe, filtre: (type: number, x: number, y: number) =>
 }
 
 export function secouer(laby: Labyrinthe, alea: () => number): Position[] {
-  const murs = melanger(cases(laby, (t) => t !== PASSAGE), alea);
+  const murs = melanger(cases(laby, (t) => t !== PASSAGE && t !== INDESTRUCTIBLE), alea);
   const tombes = murs.slice(0, Math.round(murs.length * 0.09));
   tombes.forEach((p) => (laby.grille[p.y][p.x] = PASSAGE));
   murs.slice(tombes.length, tombes.length * 3).forEach((p) => (laby.grille[p.y][p.x] = alea() < 0.12 ? PIEGE : FRAGILE));

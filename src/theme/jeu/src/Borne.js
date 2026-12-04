@@ -38,6 +38,21 @@ const DISTANCE_LIBERATION = 9
 /** En dev, la scène tourne sur Vite et les bornes sur Next.js (port 3000). En prod, tout est servi par Next.js. */
 const ORIGINE_SITE = import.meta.env.DEV ? `${location.protocol}//${location.hostname}:3000` : location.origin
 
+/**
+ * En plein écran, un appui court sur Échap doit quitter la borne, pas le plein écran (Chrome et Edge ;
+ * un appui long reste réservé au navigateur). Le verrou ne marche que depuis la fenêtre principale :
+ * quand la scène est dans l'iframe de l'accueil (même origine), on passe par `window.top`.
+ */
+function retenirEchap(actif) {
+  try {
+    const clavier = window.top.navigator.keyboard
+    if (actif) clavier?.lock?.(["Escape"])?.catch(() => {})
+    else clavier?.unlock?.()
+  } catch {
+    // Fenêtre principale d'une autre origine : comportement normal du navigateur.
+  }
+}
+
 const lisse = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2)
 const doux = (k) => k * k * (3 - 2 * k)
 
@@ -420,6 +435,7 @@ export class SessionBorne {
     const { camera, controls, ui, player, guide, audio, cameraRig } = ctx
     this.borne = borne
     this.phase = "approche"
+    retenirEchap(true)
     this.t = 0
     this.demandeFermeture = false
     this.bilan = { parties: 0, variation: 0 }
@@ -507,6 +523,7 @@ export class SessionBorne {
   #terminer(force = false) {
     const { ctx } = this
     if (this.borne) this.#veille(this.borne)
+    retenirEchap(false)
     const { controls, ui, player, cameraRig, guide, camera } = ctx
     const d = this.depart
     camera.up.set(0, 1, 0)

@@ -4,7 +4,7 @@ import { salleDuNiveau } from "../donnees/salles-musee";
 import { STYLES_SALLES } from "../donnees/styles-salles";
 import type { Theme } from "../donnees/types";
 import { centreCase } from "./joueur";
-import { DIRECTIONS, estBordure, FRAGILE, genreMur, PASSAGE, PIEGE, TRESOR, type Position } from "./labyrinthe";
+import { DIRECTIONS, INDESTRUCTIBLE, estBordure, FRAGILE, genreMur, PASSAGE, PIEGE, TRESOR, type Position } from "./labyrinthe";
 import { PROFILS } from "./bots";
 import type { EffetsVisuels } from "./particules";
 import type { Partie } from "./partie";
@@ -198,7 +198,7 @@ function murs(c: Ctx, partie: Partie, teinte: number, centre: Position, vue: { x
   for (const b of blocs) {
     const px = b.x * t;
     const py = b.y * t;
-    const fragile = b.type === FRAGILE || b.type === PIEGE;
+    const fragile = b.type === FRAGILE || b.type === PIEGE || b.type === INDESTRUCTIBLE;
     const or = b.type === TRESOR;
     const coins = [[px, py], [px + t, py], [px + t, py + t], [px, py + t]];
     for (let i = 0; i < 4; i += 1) {

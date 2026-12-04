@@ -54,7 +54,7 @@ export default function JeuLaserGame() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [pseudo, setPseudo] = useState("");
   const mode: Mode = "classique";
-  const [tableaux, setTableaux] = useState(false);
+  const [panneau, setPanneau] = useState<"classements" | "visiteur" | null>(null);
   const [partie, setPartie] = useState<Partie | null>(null);
   const [vue, setVue] = useState<Affichage | null>(null);
   const [version, setVersion] = useState(0);
@@ -201,8 +201,16 @@ export default function JeuLaserGame() {
           <p className="max-w-md text-center text-sm text-slate-300">{textes.objectif}</p>
           <SaisiePseudo valeur={pseudo} changer={setPseudo} />
           <Button type="submit" size="lg" className={`px-16 ${PRINCIPAL}`} disabled={!pseudoValide}>{textes.jouer}</Button>
-          <p className="max-w-lg text-center text-xs text-slate-500">{textes.instructions}</p>
-          <Button type="button" variant="ghost" size="sm" aria-expanded={tableaux} onClick={() => setTableaux((v) => !v)}>{textes.classements}</Button>
+          <ul className="max-w-lg list-disc pl-5 text-xs text-slate-400">
+            {textes.regles.map((r) => <li key={r}>{r}</li>)}
+          </ul>
+          <div className="flex gap-2">
+            {(["classements", "visiteur"] as const).map((p) => (
+              <Button key={p} type="button" variant="outline" size="sm" aria-expanded={panneau === p} onClick={() => setPanneau(panneau === p ? null : p)}>
+                {textes[p]}
+              </Button>
+            ))}
+          </div>
         </form>
       )}
 
@@ -226,7 +234,7 @@ export default function JeuLaserGame() {
             <Button variant="ghost" size="sm" onClick={quitter}>{textes.abandonner}</Button>
             <Button variant="outline" size="sm" onClick={(e) => {
               e.currentTarget.blur();
-              void navigator.clipboard?.writeText(`${window.location.origin}${window.location.pathname}?visiteur=${code}`).then(() => setCopie(true));
+              void navigator.clipboard?.writeText(`${window.location.origin}/defis/defi-2?visiteur=${code}`).then(() => setCopie(true));
             }}>
               {copie ? textes.copie : textes.partager} · {code}
             </Button>
@@ -260,8 +268,8 @@ export default function JeuLaserGame() {
         </div>
       )}
 
-      {!partie && !visiteur && tableaux && <PartiesEnDirect regarder={setVisiteur} />}
-      {((!partie && !visiteur && tableaux) || fini) && <Classements version={version} />}
+      {!partie && !visiteur && panneau === "visiteur" && <PartiesEnDirect regarder={setVisiteur} />}
+      {((!partie && !visiteur && panneau === "classements") || fini) && <Classements version={version} />}
       {debug && <PanneauDebug partie={partie} fps={vue?.fps ?? 0} />}
     </section>
   );

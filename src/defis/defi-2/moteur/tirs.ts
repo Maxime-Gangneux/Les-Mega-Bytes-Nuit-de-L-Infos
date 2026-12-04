@@ -1,6 +1,6 @@
 /** Lancer de rayon sur la grille (algorithme DDA) : utilisé par les tirs et la lampe. */
 import { CONFIG_JEU } from "../config";
-import { endommager, estSolide, type GenreMur, type Labyrinthe, type Position } from "./labyrinthe";
+import { endommager, estSolide, INDESTRUCTIBLE, type GenreMur, type Labyrinthe, type Position } from "./labyrinthe";
 import type { TypeTir } from "../donnees/accessoires";
 
 export interface Impact {
@@ -52,11 +52,13 @@ export interface ResultatTir {
   detruits: (Position & { genre: GenreMur })[];
   /** Murs abîmés mais encore debout. */
   touches: Position[];
+  /** Le rayon a fini sur un mur indestructible. */
+  indestructible: boolean;
 }
 
 /** Résout un projectile instantané et modifie la grille. Le tir « lourd » frappe deux fois plus fort. */
 export function resoudreTir(laby: Labyrinthe, depart: Position, angle: number, type: TypeTir): ResultatTir {
-  const resultat: ResultatTir = { segments: [], detruits: [], touches: [] };
+  const resultat: ResultatTir = { segments: [], detruits: [], touches: [], indestructible: false };
   let origine = depart;
   let direction = angle;
   let rebonds = type.rebonds;
@@ -78,6 +80,11 @@ export function resoudreTir(laby: Labyrinthe, depart: Position, angle: number, t
       origine = { x: impact.x - Math.cos(direction) * 0.01, y: impact.y - Math.sin(direction) * 0.01 };
       direction = impact.faceVerticale ? Math.PI - direction : -direction;
       continue;
+    }
+
+    if (laby.grille[impact.ligne][impact.colonne] === INDESTRUCTIBLE) {
+      resultat.indestructible = true;
+      break;
     }
 
     const casse = frapper(impact.colonne, impact.ligne, type.epaisseurs);

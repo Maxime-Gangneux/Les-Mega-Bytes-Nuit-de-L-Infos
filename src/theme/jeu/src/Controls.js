@@ -90,7 +90,7 @@ export class Controls {
 
   #clavier() {
     window.addEventListener("keydown", (e) => {
-      if (e.code === "Escape") return this.#emettre("echap")
+      if (e.code === "Escape") return e.repeat ? undefined : this.#emettre("echap")
       if (!this.actif) return
       if ([...AVANT, ...ARRIERE, ...GAUCHE, ...DROITE, "Space"].includes(e.code)) e.preventDefault()
       this.touches.add(e.code)

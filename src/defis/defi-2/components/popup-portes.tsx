@@ -57,7 +57,7 @@ export function PopupPortes({ theme, propositions, ameliorations, delai, choisir
 
   const titre = ameliorations ? textes.ameliorer : textes.choisir;
   return (
-    <div role="dialog" aria-label={titre} className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 overflow-auto bg-slate-950/85 p-3 backdrop-blur-sm">
+    <div role="group" aria-label={titre} className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 overflow-auto bg-slate-950/85 p-3 backdrop-blur-sm">
       {theme && !ameliorations && (
         <p className="rounded-full border-2 px-5 py-1 text-xl font-black uppercase" style={{ borderColor: STYLES_SALLES[theme].couleur, color: STYLES_SALLES[theme].couleur }}>
           {STYLES_SALLES[theme].nom}

@@ -3,6 +3,7 @@ export interface EvenementsJeu {
   tir: { type: string };
   murDetruit: { x: number; y: number; genre: string };
   murTouche: { x: number; y: number };
+  murIndestructible: Record<string, never>;
   botAlerte: { pan: number };
   botTir: { pan: number; volume: number };
   ennemiProche: { pan: number; proximite: number; ombre: boolean };

@@ -344,6 +344,7 @@ export class Partie {
     this.bruit = true;
     this.evenements.emettre("tir", { type: id });
     let reussi = false;
+    let bloque = false;
     for (let i = 0; i < type.projectiles; i += 1) {
       const ecart = type.dispersion ? (this.alea() - 0.5) * 2 * type.dispersion : 0;
       const resultat = resoudreTir(this.laby, { x: this.joueur.x, y: this.joueur.y }, this.joueur.angle + ecart, type);
@@ -365,9 +366,20 @@ export class Partie {
       for (const point of resultat.touches) this.evenements.emettre("murTouche", point);
       for (const mur of resultat.detruits) this.murDetruit(mur, mur.genre);
       if (resultat.detruits.length > 0 || resultat.touches.length > 0) reussi = true;
+      if (resultat.indestructible) bloque = true;
     }
     this.stats.tirs += 1;
     if (reussi) this.stats.tirsReussis += 1;
+    // Une seule pénalité par tir, même en rafale.
+    if (bloque && this.surchauffe === 0) {
+      const regle = CONFIG_JEU.indestructibles;
+      this.tempsRestant -= regle.temps;
+      this.etourdi = Math.max(this.etourdi, regle.etourdissement);
+      this.demolition = 0;
+      this.appliquerPoints("mur", regle.points);
+      this.message = `Mur indestructible ! −${regle.temps} s`;
+      this.evenements.emettre("murIndestructible", {});
+    }
   }
 
   /** Cœur du jeu : chaque mur abattu coûte du temps, mais ouvre un chemin et fait monter la démolition. */

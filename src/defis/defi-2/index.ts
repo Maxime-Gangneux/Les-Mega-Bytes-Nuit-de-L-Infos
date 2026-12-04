@@ -6,9 +6,9 @@ const defi: DefiManifest = {
   id: "defi-2",
   nom: "Laser Game",
   description:
-    "Explore un labyrinthe obscur, trouve la sortie et découvre les portes mystérieuses.",
-  entreprise: "À définir",
-  responsable: "À définir",
+    "Labyrinthe dans le noir contre la montre : portes à surprises, murs à abattre, bots et classements.",
+  entreprise: "Laser Game Evolution",
+  responsable: "Alexis",
   activeParDefaut: true,
   lienNav: "Laser Game",
   Page,

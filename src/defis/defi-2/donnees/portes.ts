@@ -75,7 +75,7 @@ export const PORTES: Porte[] = [
     description: "Primé à un concours d'inventeurs imaginaire, il vous emporte au vent.",
     theme: "invention", risque: "moyen", apparence: "claire",
     variantes: [
-      { condition: { apresPortes: 4 }, points: -20, effets: [effet("vitesse", 15), effet("commandes-inversees", 8)] },
+      { condition: { apresPortes: 4 }, points: -20, effets: [effet("vitesse", 15), effet("commandes-inversees", 8), effet("son-surprise")] },
       { points: 30, effets: [effet("vitesse", 15), effet("commandes-inversees", 8)] },
     ],
   },
@@ -84,7 +84,7 @@ export const PORTES: Porte[] = [
     description: "Un heureux accident qui change votre façon de tirer.",
     theme: "hasard", risque: "faible", apparence: "mystere",
     variantes: [
-      { condition: { apresPortes: 5 }, points: 25, effets: [effet("tir-different", 20, { tir: "rafale" })] },
+      { condition: { apresPortes: 5 }, points: 25, effets: [effet("tir-different", 20, { tir: "rafale" }), effet("son-surprise")] },
       { points: 15, effets: [effet("tir-different", 20, { tir: "rebond" })], accessoire: "dash" },
     ],
   },
@@ -94,7 +94,7 @@ export const PORTES: Porte[] = [
     theme: "invention", risque: "eleve", apparence: "mystere",
     variantes: [
       { condition: { apresPortes: 3 }, points: 50, effets: [effet("aleatoire"), effet("aleatoire")] },
-      { points: 10, effets: [effet("aleatoire"), differe(8, effet("aleatoire"))] },
+      { points: 10, effets: [effet("aleatoire"), effet("son-surprise"), differe(8, effet("aleatoire"))] },
     ],
   },
   {
@@ -134,7 +134,7 @@ export const PORTES: Porte[] = [
     theme: "hasard", risque: "eleve", apparence: "trompeuse",
     variantes: [
       { condition: { apresPortes: 6 }, points: 120, effets: [effet("invasion")] },
-      { points: -10, effets: [effet("vol-points", undefined, { montant: 30 })] },
+      { points: -10, effets: [effet("vol-points", undefined, { montant: 30 }), effet("points-inverses", 12)] },
     ],
   },
   {
@@ -143,7 +143,7 @@ export const PORTES: Porte[] = [
     theme: "hasard", risque: "moyen", apparence: "mystere",
     variantes: [
       { condition: { apresPortes: 4 }, points: 40, effets: [effet("temps", undefined, { secondes: -30 })] },
-      { points: 15, effets: [effet("temps", undefined, { secondes: 30 })] },
+      { points: 15, effets: [effet("temps", undefined, { secondes: 30 }), differe(6, effet("points-inverses", 10))] },
     ],
   },
   {
@@ -153,7 +153,7 @@ export const PORTES: Porte[] = [
     theme: "invention", risque: "eleve", apparence: "trompeuse",
     variantes: [
       { condition: { apresPortes: 4 }, points: 90, effets: [effet("pilote-fou", 4), differe(5, effet("vitesse", 10))] },
-      { points: 50, effets: [effet("pilote-fou", 3)] },
+      { points: 50, effets: [effet("pilote-fou", 3), effet("son-surprise")] },
     ],
   },
   {
