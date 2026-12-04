@@ -6,7 +6,7 @@ import { useDefis } from "@/lib/defis/store"
 import { emitDots } from "@/lib/dots/bus"
 import { readScene } from "@/lib/dots/scene"
 import { MAX_HISTORY, MAX_MESSAGE, type ChatReply, type Level, type StepStatus, type StreamEvent } from "../server/dto"
-import { contexteJeu, elementsJeu } from "./pont-jeu"
+import { contexteJeu, elementsJeu, memoriserCibles } from "./pont-jeu"
 
 export type Etape = { id: string; label: string; detail?: string; status: StepStatus }
 export type MessageVisiteur = { id: number; role: "user"; text: string }
@@ -105,7 +105,7 @@ export function useCopilote() {
             profile: { level, minutes },
             forceDegraded: sansIA,
             defis: defis.map((d) => ({ id: d.id, nom: d.nom, description: d.description, actif: isActif(d.id) })),
-            jeu: jeu ? { salle: jeu.salle, nomSalle: jeu.nomSalle, proche: jeu.proche, vus: jeu.vus } : undefined,
+            jeu: jeu ? { salle: jeu.salle, nomSalle: jeu.nomSalle, proche: jeu.proche, vus: jeu.vus, jetons: jeu.jetons } : undefined,
           }),
         })
         if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`)
@@ -131,7 +131,10 @@ export function useCopilote() {
               parle = true
               emitDots("dots:evenement", { type: "copilote-etat", defi: "defi-3", etat: "parle" })
             }
-            if (evt.t === "final") final = evt.reply
+            if (evt.t === "final") {
+              final = evt.reply
+              memoriserCibles(evt.reply.sourcesDetail)
+            }
             patch(idReponse, (m) => appliquer(m, evt))
           }
         }

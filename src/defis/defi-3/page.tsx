@@ -256,7 +256,7 @@ export default function Page() {
               <p className="mb-3 text-sm font-medium">Aperçu du plan : demande une visite et clique « Me montrer »</p>
               <PlanMusee />
               <BoutonOuvrirCopilote requete={SCENARIOS_JURY[0].requete} envoyer variant="outline" size="sm" className="mt-4">
-                Essayer avec « les trésors en 5 minutes » <ArrowRight />
+                Essayer avec « les objets de 2026 en 5 minutes » <ArrowRight />
               </BoutonOuvrirCopilote>
             </div>
           </div>

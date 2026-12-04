@@ -16,7 +16,9 @@ export function libelleAction(a: Action): string | null {
     case "focus": {
       // Cible dans le jeu 3D : Bip t'y emmène
       const jeu = libelleCibleJeu(a.target)
-      if (jeu) return jeu.salle ? `Téléporte-moi : ${jeu.libelle}` : `Guide-moi vers : ${jeu.libelle}`
+      if (jeu?.salle) return `Téléporte-moi : ${jeu.libelle}`
+      if (jeu?.autreSalle) return `Téléporte-moi devant : ${jeu.libelle} (${jeu.nomSalle})`
+      if (jeu) return `Guide-moi vers : ${jeu.libelle}`
       const label = findDotsTarget(a.target)?.dataset.dotsLabel ?? a.target
       return `Me montrer : ${label}`
     }
@@ -36,7 +38,7 @@ export function genreAction(a: Action): GenreAction {
   if (a.type === "navigate" || a.type === "open") return "page"
   if (a.type === "say") return "montrer"
   if (a.target.startsWith(`${PREFIXE_JEU}salle-`)) return "teleport"
-  if (a.target.startsWith(PREFIXE_JEU)) return "guide"
+  if (a.target.startsWith(PREFIXE_JEU)) return libelleCibleJeu(a.target)?.autreSalle ? "teleport" : "guide"
   return "montrer"
 }
 
@@ -60,7 +62,8 @@ export function executerAction(a: Action, router: Router) {
   if (a.type === "navigate") return router.push(a.to)
   if (a.type === "open") return emitDots("dots:ouvrir", { defi: a.defi, prefill: a.prefill })
   if (a.type === "say") return
-  if (a.target.startsWith(PREFIXE_JEU) && envoyerAuJeu({ type: "action", cible: a.target })) return
+  if (a.target.startsWith(PREFIXE_JEU) && envoyerAuJeu({ type: "action", cible: a.target, salle: libelleCibleJeu(a.target)?.autreSalle }))
+    return
   if (hasDotsExecutor()) {
     emitDots("dots:actions", { source: "copilote", actions: [a] })
   } else {

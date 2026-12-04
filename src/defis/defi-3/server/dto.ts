@@ -1,7 +1,11 @@
 import type { Action, Scene } from "@/lib/dots/types"
 import { ACTION_TYPES } from "@/lib/dots/types"
+import { completerDefi } from "./defis"
 
 export type Clarity = "clear" | "blurry" | "erased"
+
+/** Rôle des cibles ajoutées par le serveur : œuvres des autres salles (non listées dans la SCÈNE du prompt). */
+export const ROLE_AUTRE_SALLE = "autre-salle"
 export type Level = "child" | "curious" | "expert"
 export type Turn = { role: "user" | "assistant"; text: string }
 export type Profile = { level: Level; minutes?: number }
@@ -17,6 +21,8 @@ export type ContexteJeu = {
   proche?: string
   /** Objets déjà présentés par Bip dans la salle. */
   vus: string[]
+  /** Jetons du visiteur dans le jeu 3D (machines du casino). */
+  jetons?: number
 }
 
 export type ChatRequest = {
@@ -114,6 +120,7 @@ export function parseChatRequest(raw: unknown): ChatRequest | null {
     .slice(0, 8)
     .map((d) => ({ id: str(d.id, 20), nom: str(d.nom, 60), description: str(d.description, 200), actif: d.actif === true }))
     .filter((d) => /^defi-\d$/.test(d.id))
+    .map(completerDefi)
 
   const j = isObj(raw.jeu) ? raw.jeu : null
   const jeu: ContexteJeu | undefined =
@@ -123,6 +130,7 @@ export function parseChatRequest(raw: unknown): ChatRequest | null {
           nomSalle: str(j.nomSalle, 60),
           proche: j.proche ? str(j.proche, 80) : undefined,
           vus: (Array.isArray(j.vus) ? j.vus : []).map((v) => str(v, 80)).filter(Boolean).slice(0, 40),
+          jetons: typeof j.jetons === "number" && j.jetons >= 0 ? Math.floor(Math.min(j.jetons, 1e6)) : undefined,
         }
       : undefined
 

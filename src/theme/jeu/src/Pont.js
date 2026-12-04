@@ -49,7 +49,9 @@ export class Pont {
         this.#emettre("discussion", { ouverte: Boolean(msg.ouverte), vue: msg.vue === "jeu" ? "jeu" : "site" })
       } else if (msg.type === "fil") this.#emettre("fil", msg)
       else if (msg.type === "humeur" && typeof msg.pose === "string") this.#emettre("humeur", msg.pose)
-      else if (msg.type === "action" && typeof msg.cible === "string") this.#emettre("action", msg.cible)
+      else if (msg.type === "action" && typeof msg.cible === "string") {
+        this.#emettre("action", { cible: msg.cible, salle: typeof msg.salle === "string" ? msg.salle : undefined })
+      }
     })
 
     // Le copilote peut être activé plus tard (panneau « Défis ») : on se signale tant qu'il n'a pas répondu

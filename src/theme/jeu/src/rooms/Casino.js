@@ -442,6 +442,11 @@ export default class Casino extends Room {
       position: new THREE.Vector3(chaise.x, 0, chaise.z),
       rayon: 2,
       hauteur: 2.1,
+      // Nommée : Bip (copilote IA) peut y guider le visiteur ; à l'arrivée il l'invite à s'installer
+      nom: titre,
+      guidageSansAction: true,
+      // Là où Bip pose le visiteur quand il le téléporte devant la borne : debout, face à l'écran
+      pointDeVue: { position: debout, regarde: new THREE.Vector3(x, 0, z) },
       get texte() {
         return defi1Actif() ? `${titre} · S'installer` : `${titre} · Hors service`
       },

@@ -10,7 +10,7 @@ export const RACCOURCIS_SITE: { touches: string[]; action: string }[] = [
   { touches: ["Échap"], action: "Fermer" },
 ]
 
-export type IdCapacite = "teleport" | "guide" | "visite" | "raconte" | "defis"
+export type IdCapacite = "teleport" | "guide" | "visite" | "raconte" | "quiz" | "defis"
 
 /** Ce que Bip sait faire, avec un exemple cliquable (même liste dans le panneau et dans le jeu). */
 export type Capacite = { id: IdCapacite; titre: string; detail: string; exemple: string }
@@ -19,15 +19,15 @@ export type Capacite = { id: IdCapacite; titre: string; detail: string; exemple:
  * Les capacités de Bip, avec des exemples adaptés à l'endroit où se trouve le visiteur.
  * Hors du jeu, la téléportation et le guidage sont possibles seulement depuis le jeu de l'accueil : on le dit.
  */
-export function capacitesBip(jeu?: { salle: string; proche?: string; objets: { nom: string }[] } | null): Capacite[] {
+export function capacitesBip(jeu?: { salle: string; proche?: string; objets: { nom: string }[]; vus: string[] } | null): Capacite[] {
   const dansJeu = Boolean(jeu)
   const autreObjet = jeu?.objets.find((o) => o.nom !== jeu.proche)?.nom
   return [
     {
       id: "teleport",
       titre: "Je te téléporte",
-      detail: dansJeu ? "Dans une autre salle, en un clic." : "Dans le jeu 3D de l'accueil.",
-      exemple: jeu?.salle === "casino" ? "Emmène-moi au musée" : "Emmène-moi au casino",
+      detail: dansJeu ? "Dans une salle, ou juste devant une œuvre." : "Dans le jeu 3D de l'accueil.",
+      exemple: jeu?.salle === "casino" ? "Téléporte-moi devant le Robot réparateur" : "Téléporte-moi devant la Roulette",
     },
     {
       id: "guide",
@@ -42,7 +42,13 @@ export function capacitesBip(jeu?: { salle: string; proche?: string; objets: { n
       detail: "Une œuvre, une salle, l'histoire du musée.",
       exemple: jeu?.proche ? `Parle-moi de « ${jeu.proche} »` : dansJeu ? "Qu'y a-t-il à voir ici ?" : "Qu'y a-t-il au Casino Chronos ?",
     },
-    { id: "defis", titre: "Je t'explique les défis", detail: "Les modules du site, et j'ouvre leur page.", exemple: "C'est quoi les défis du site ?" },
+    {
+      id: "quiz",
+      titre: "Je te fais un quiz",
+      detail: dansJeu ? "Sur ce que tu as vu, ou ce qu'il te reste à voir." : "Sur les œuvres du musée.",
+      exemple: jeu?.vus.length ? "Fais-moi un quiz sur ce que j'ai vu !" : "Qu'est-ce qu'il me reste à voir ici ?",
+    },
+    { id: "defis", titre: "Je t'explique les défis", detail: "Et les règles des bornes du casino.", exemple: "C'est quoi les défis du site ?" },
   ]
 }
 
@@ -60,10 +66,10 @@ export const SCENARIOS_JURY: ScenarioJury[] = [
   {
     id: "normale",
     titre: "Requête normale",
-    chip: "Les trésors en 5 minutes",
-    requete: "Compose-moi une visite de 5 minutes des trésors du musée",
+    chip: "Les objets de 2026 en 5 minutes",
+    requete: "Compose-moi une visite de 5 minutes des objets du quotidien de la rotonde",
     attendu:
-      "Une visite des trésors de la rotonde qui tient en 5 minutes, fiches citées. Dans le jeu, un bouton « Guide-moi vers » : Bip marche jusqu'à la première œuvre. Les étapes de travail s'affichent pendant la réponse.",
+      "Une visite des objets du quotidien de la rotonde qui tient en 5 minutes, fiches citées. Dans le jeu, un bouton « Guide-moi vers » : Bip marche jusqu'à la première œuvre. Les étapes de travail s'affichent pendant la réponse.",
     type: "normale",
   },
   {

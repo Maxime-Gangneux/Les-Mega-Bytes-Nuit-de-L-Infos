@@ -10,6 +10,7 @@ import { Audio } from "./Audio.js"
 import { SessionBorne } from "./Borne.js"
 import { CameraRig } from "./CameraRig.js"
 import { Controls } from "./Controls.js"
+import { resoudreCollisions } from "./Collisions.js"
 import { Discussion } from "./Discussion.js"
 import { VisageMini } from "./robot/VisageMini.js"
 import { Guide } from "./Guide.js"
@@ -159,7 +160,10 @@ ctx.surNouvelleSalle = (salle, point) => {
 if (import.meta.env.DEV) window.__jeu = ctx
 
 ui.majHud({ jetons: sauvegarde.jetons, score: 0 })
-sauvegarde.surChangement((data) => ui.majHud({ jetons: data.jetons }))
+sauvegarde.surChangement((data) => {
+  ui.majHud({ jetons: data.jetons })
+  envoyerContexte() // Bip sait combien il te reste de jetons
+})
 ui.afficherFps(sauvegarde.reglage("afficherFps"))
 
 // ---------- Menu pause et réglages ----------
@@ -331,6 +335,7 @@ function envoyerContexte() {
     objets: objets.map((it) => ({ id: slug(it.nom), nom: it.nom })),
     salles: SALLES_JEU,
     enJeu: etat === "jeu",
+    jetons: sauvegarde.jetons,
   })
 }
 
@@ -345,7 +350,7 @@ const discussion = new Discussion({
 
 /** Ouvre la discussion avec Bip (T, bouton 💬, E sans rien autour). Renvoie true si elle s'est ouverte. */
 function ouvrirDiscussion() {
-  if (etat !== "jeu" || menu.ouvert) return false
+  if (etat !== "jeu" || menu.ouvert || borne.actif) return false
   if (pont.connecte) {
     discussion.ouvrir()
     return true
@@ -374,10 +379,62 @@ function reprendreJeu() {
   else ui.toast("Clique dans le jeu pour reprendre")
 }
 
-/** Action validée par un clic dans la discussion : changer de salle, ou aller voir une œuvre. */
-function executerActionIA(cible) {
+/** Point d'arrivée quand Bip téléporte le visiteur dans une salle (au musée : devant l'arche de la salle quittée). */
+function arriveeVers(salle) {
+  const depuis = scenes.idSalle
+  return salle === "musee" ? `retour${depuis[0].toUpperCase()}${depuis.slice(1)}` : "depart"
+}
+
+const trouverObjet = (id) => scenes.salle?.interactifs.find((x) => x.nom && slug(x.nom) === id)
+
+/** Pose le visiteur juste devant un objet, tourné vers lui, Bip à ses côtés. Renvoie false s'il n'y a pas de place. */
+function placerDevant(it) {
+  const salle = scenes.salle
+  const poser = (p, cible) => {
+    // Regard vers la cible : la caméra regarde vers (-sin lacet, -cos lacet), et lacet = orientation + π
+    const lacet = Math.atan2(p.x - cible.x, p.z - cible.z)
+    const orientation = lacet - Math.PI
+    player.placer(p, orientation)
+    cameraRig.recaler(p, orientation)
+    guide.placerPres(p, orientation)
+    return true
+  }
+  // L'objet indique où se tenir (borne de jeu : debout, face à l'écran)
+  if (it.pointDeVue) {
+    const p = it.pointDeVue.position.clone().setY(player.position.y)
+    return poser(p, it.pointDeVue.regarde)
+  }
+  const rayon = it.rayon ?? 2
+  const vers = new THREE.Vector3().subVectors(player.position, it.position).setY(0)
+  const base = vers.lengthSq() > 0.01 ? Math.atan2(vers.x, vers.z) : 0
+  const recul = Math.min(1.7, rayon * 0.8)
+  for (const ecart of [0, 0.6, -0.6, 1.2, -1.2, 2, -2, Math.PI]) {
+    const a = base + ecart
+    const p = new THREE.Vector3(it.position.x + Math.sin(a) * recul, player.position.y, it.position.z + Math.cos(a) * recul)
+    resoudreCollisions(p, player.rayon, salle.obstacles)
+    if (Math.hypot(p.x - it.position.x, p.z - it.position.z) >= rayon) continue
+    return poser(p, it.position)
+  }
+  return false
+}
+
+/** Arrivé devant l'objet : Bip le raconte (ou invite à s'installer devant une borne). */
+function presenterApresTeleportation(it) {
+  envoyerContexte()
+  // Après le petit mot d'accueil de la salle (qui arrive 0,6 s après le chargement)
+  setTimeout(() => {
+    if (it.guidageSansAction) guide.remarque(`Et voilà « ${it.nom} » ! Appuie sur E pour t'installer.`, 4500)
+    else if (!ui.dialogueOuvert) it.action()
+  }, 900)
+}
+
+/**
+ * Action validée par un clic dans la discussion : changer de salle, aller voir une œuvre de la salle,
+ * ou être téléporté devant une œuvre d'une autre salle (`salleObjet`).
+ */
+async function executerActionIA({ cible, salle: salleObjet }) {
   if (etat === "titre") jouer()
-  if (etat !== "jeu" || !scenes.salle) return
+  if (etat !== "jeu" || !scenes.salle || scenes.enTransition) return
   if (ui.dialogueOuvert) ui.fermerDialogue()
   const salle = /^jeu-salle-(\w+)$/.exec(cible)?.[1]
   if (salle) {
@@ -386,8 +443,7 @@ function executerActionIA(cible) {
     if (salle === scenes.idSalle) return guide.remarque(`On y est déjà : c'est ici, ${info.nom} !`)
     guide.reagir("content", 1500)
     guide.remarque(`Accroche-toi, je te téléporte : ${info.nom} !`, 2200)
-    const depuis = scenes.idSalle
-    const arrivee = salle === "musee" ? `retour${depuis[0].toUpperCase()}${depuis.slice(1)}` : "depart"
+    const arrivee = arriveeVers(salle)
     setTimeout(() => {
       audio.ui("portail")
       scenes.allerA(salle, arrivee)
@@ -395,9 +451,22 @@ function executerActionIA(cible) {
     return
   }
   const objet = /^jeu-objet-([\w-]+)$/.exec(cible)?.[1]
-  const it = objet && scenes.salle.interactifs.find((x) => x.nom && slug(x.nom) === objet)
-  if (it) guide.guiderVers(it)
-  else guide.remarque("Hum… je ne le trouve pas dans cette salle.")
+  if (!objet) return
+  const ici = trouverObjet(objet)
+  if (ici) return guide.guiderVers(ici)
+
+  // L'objet est dans une autre salle : téléportation directe devant lui
+  const info = SALLES_JEU.find((s) => s.id === salleObjet)
+  if (!info || salleObjet === scenes.idSalle) return guide.remarque("Hum… je ne le trouve pas dans cette salle.")
+  guide.reagir("content", 1500)
+  guide.remarque(`Accroche-toi, je te téléporte : direction ${info.nom} !`, 2200)
+  await new Promise((r) => setTimeout(r, 1000))
+  audio.ui("portail")
+  await scenes.allerA(salleObjet, arriveeVers(salleObjet))
+  const la = trouverObjet(objet)
+  if (!la) return guide.remarque("Hum… je ne le trouve pas ici. Il a dû changer de place !")
+  if (placerDevant(la)) presenterApresTeleportation(la)
+  else guide.guiderVers(la)
 }
 
 pont.on("connexion", (connecte) => {

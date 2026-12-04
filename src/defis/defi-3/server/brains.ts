@@ -153,9 +153,16 @@ const SALLE_DEMANDEE: [SalleJeu, RegExp][] = [
   ["musee", /mus[ée]e|hall|rotonde/i],
 ]
 
-/** « Emmène-moi au casino » → "casino" : une salle nommée avec un verbe de déplacement. */
+const sansAccents = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+
+/**
+ * « Emmène-moi au casino » → "casino" : une salle nommée avec un verbe de déplacement.
+ * Pas quand une œuvre précise est nommée (« téléporte-moi devant l'Écran du climat ») : là, c'est l'œuvre qui compte.
+ */
 export function salleDemandee(message: string): SalleJeu | undefined {
-  if (!/emm[eè]ne|am[eè]ne|aller|allons|\bva\b|direction|conduis|guide-moi|o[uù] est/i.test(message)) return undefined
+  if (!/emm[eè]ne|am[eè]ne|aller|allons|\bva\b|direction|conduis|guide-moi|o[uù] est|t[ée]l[ée]port/i.test(message)) return undefined
+  const m = sansAccents(message)
+  if (EXHIBITS.some((e) => m.includes(sansAccents(e.title)))) return undefined
   return SALLE_DEMANDEE.find(([, re]) => re.test(message))?.[0]
 }
 
@@ -180,6 +187,22 @@ export const rulesBrain: Brain = async (req, _mood, ctx) => {
     }
   }
 
+  // Ce qu'il reste à voir dans la salle du jeu (calculé, sans IA)
+  if (req.jeu && /reste [àa] voir|pas encore vu|quoi d'autre/i.test(req.message)) {
+    const reste = EXHIBITS.filter((e) => e.room === req.jeu?.salle && e.cible !== false && !req.jeu.vus.includes(e.title))
+    const premier = reste.find((e) => ids.has(`jeu-objet-${e.id}`))
+    return {
+      text: reste.length
+        ? `Il te reste ${reste.length} chose${reste.length > 1 ? "s" : ""} à voir ici : ${reste.map((e) => `**${e.title}**`).join(", ")}.`
+        : `Tu as tout vu dans cette salle, bravo ! On se téléporte ailleurs ?`,
+      clarity: "clear",
+      sources: reste.slice(0, 6).map((e) => e.id),
+      limits: "Mode manuel : liste calculée à partir des fiches.",
+      actions: premier ? [{ type: "point", target: `jeu-objet-${premier.id}` }] : [],
+      suggestions: ["Emmène-moi au casino", "Fais-moi un quiz"],
+    }
+  }
+
   // Questions sur le jeu ou les défis : réponses écrites à l'avance
   if (/que (sais|peux)[- ]tu|[àa] quoi tu sers|tu peux m'aider|qui es[- ]tu|tu es qui/i.test(req.message)) {
     return {
@@ -201,7 +224,7 @@ export const rulesBrain: Brain = async (req, _mood, ctx) => {
       sources: [],
       limits: "Mode manuel : réponse préparée à l'avance.",
       actions: [],
-      suggestions: ["Les trésors en 5 minutes", "C'est quoi les défis ?"],
+      suggestions: ["Les objets de 2026 en 5 minutes", "C'est quoi les défis ?"],
     }
   }
   if (/d[ée]fis?\b/i.test(req.message) && req.defis.length) {
@@ -222,12 +245,12 @@ export const rulesBrain: Brain = async (req, _mood, ctx) => {
   const hits = ctx.hits.length ? ctx.hits : searchExhibits(req.message)
   if (!hits.length) {
     return {
-      text: `${ERASED} Essaie : les trésors, les tableaux, le casino ou la surveillance.`,
+      text: `${ERASED} Essaie : les objets du quotidien, les tableaux, les bornes du casino ou la surveillance.`,
       clarity: "erased",
       sources: [],
       limits: "Mode manuel : recherche par mots-clés uniquement.",
       actions: [],
-      suggestions: ["Les trésors de la rotonde", "Le Casino Chronos"],
+      suggestions: ["Les objets de la rotonde", "Les bornes du casino"],
     }
   }
   let left = budget ?? Infinity

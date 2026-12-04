@@ -13,10 +13,11 @@ const CAPACITES = [
   { id: "teleport", titre: "Je te téléporte", detail: "Dans une autre salle, en un clic.", exemple: "Emmène-moi au casino" },
   { id: "guide", titre: "Je te guide vers une œuvre", detail: "Je marche devant toi jusqu'à elle.", exemple: "Montre-moi les tableaux" },
   { id: "visite", titre: "Je compose ta visite", detail: "Selon le temps que tu as.", exemple: "Compose-moi une visite de 5 minutes" },
+  { id: "quiz", titre: "Je te fais un quiz", detail: "Sur ce que tu as vu, ou ce qu'il te reste à voir.", exemple: "Qu'est-ce qu'il me reste à voir ici ?" },
   { id: "raconte", titre: "Je te raconte", detail: "Une œuvre, une salle, l'histoire du musée.", exemple: "Qu'y a-t-il à voir ici ?" },
   { id: "defis", titre: "Je t'explique les défis", detail: "Les modules du site, et j'ouvre leur page.", exemple: "C'est quoi les défis du site ?" },
 ]
-const ICONES_CAPACITE = { teleport: "🌀", guide: "👣", visite: "⏱️", raconte: "📖", defis: "🧩" }
+const ICONES_CAPACITE = { teleport: "🌀", guide: "👣", visite: "⏱️", raconte: "📖", quiz: "🏆", defis: "🧩" }
 /** Même code que les capacités : on sait ce que fait un bouton avant de cliquer. */
 const ICONES_ACTION = { teleport: "🌀", guide: "👣", page: "↗", montrer: "➜" }
 

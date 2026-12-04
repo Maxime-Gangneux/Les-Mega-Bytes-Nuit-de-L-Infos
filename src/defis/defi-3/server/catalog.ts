@@ -19,78 +19,105 @@ export type Exhibit = {
   summary: string
   /** Fiche incomplète : Bip doit le dire (« Réponse partielle »). */
   partial?: boolean
+  /** false : pas d'objet nommé dans le jeu, Bip ne peut pas y guider ni téléporter (accueil, zones…). */
+  cible?: false
 }
 
 export const SALLES: Record<SalleJeu, { nom: string; description: string }> = {
   musee: {
     nom: "Musée des Étoiles",
     description:
-      "Le hall principal, qui flotte au milieu des étoiles. Au centre, la rotonde et ses six trésors ; des tableaux sur tous les murs ; les arches mènent aux autres salles (rouge à gauche : casino, bleue à droite : surveillance, verte au fond : salle bonus).",
+      "Le hall principal, un musée de 2046 qui flotte dans l'espace. Exposition « Objets du quotidien, futur en devenir » : au centre, la rotonde avec dix objets de 2006–2026 autour d'un satellite ; dans les niches du fond, le robot réparateur et la serre urbaine ; de part et d'autre de l'aile mystère, l'écran du climat et la caisse « Seconde vie ». Des tableaux cosmiques sur les murs, l'accueil au sud-ouest (il offre 30 jetons), le coin lecture au sud-est. Les arches mènent aux autres salles (rouge à gauche : casino, bleue à droite : surveillance, verte au fond : salle bonus).",
   },
   casino: {
     nom: "Casino Chronos",
     description:
-      "Un casino spatial figé dans le temps à 23:59:59, au moment exact d'un jackpot. Les machines libres permettent de jouer 5 jetons ; la caissière dépanne quand on n'a plus de jetons.",
+      "Un casino spatial figé dans le temps à 23:59:59, au moment exact d'un jackpot. Au centre, quatre bornes font jouer pour de vrai aux jeux du défi 1 (Black Hole Crash, Course de l'IA, Roulette, Musée Jackpot) avec des jetons fictifs ; autour, des machines à 5 jetons et des personnages figés. La caissière dépanne quand on n'a plus de jetons.",
   },
   surveillance: {
     nom: "Salle de surveillance",
     description:
-      "La salle de contrôle de la station : mur d'écrans, postes opérateurs, baie de serveurs. Elle diffusera bientôt le labyrinthe du Laser Game.",
+      "La salle de contrôle de la station : mur d'écrans, postes opérateurs, poste de supervision, baie de serveurs. Elle diffusera le labyrinthe du Laser Game (défi 2).",
   },
   bonus: {
     nom: "Salle bonus",
-    description: "L'aile mystère, derrière l'arche verte. Elle est encore en construction : on ne sait presque rien de ce qu'elle contiendra.",
+    description: "L'aile mystère, derrière l'arche verte. Salle provisoire, encore en construction : on ne sait presque rien de ce qu'elle contiendra.",
   },
 }
 
+const Q = "Quotidien 2006–2026"
+const C = "Objet connecté"
+const F = "Futur en devenir"
+
 export const EXHIBITS: Exhibit[] = [
-  // ---- Musée : les six trésors de la rotonde ----
-  { id: "equilibre", title: "Équilibre", room: "musee", zone: "rotonde", category: "Sculpture abstraite", minutes: 1,
-    summary: "Cinq galets de marbre en équilibre depuis des siècles, sans colle ni magie. Le robot sculpteur n'a jamais osé éternuer depuis." },
-  { id: "planete-douceane", title: "Planète Doucéane", room: "musee", zone: "rotonde", category: "Corps céleste miniature", minutes: 1,
-    summary: "Une planète de poche capturée dans un champ de gravité. Ses océans sentent la menthe, sa petite lune fait le tour du socle en huit secondes." },
-  { id: "rouille-modele-1", title: "Rouillé, modèle 1", room: "musee", zone: "rotonde", category: "Archives robotiques", minutes: 1,
-    summary: "L'ancêtre de tous les robots du musée (et l'arrière-arrière-grand-robot de Bip). Il ne marche plus depuis 300 ans mais tourne encore la tête." },
-  { id: "cristal-d-aurore", title: "Cristal d'aurore", room: "musee", zone: "rotonde", category: "Minéral stellaire", minutes: 1,
-    summary: "Né au cœur d'une étoile filante, il flotte, chante doucement et change de couleur selon l'humeur des visiteurs." },
-  { id: "la-pionniere", title: "La Pionnière", room: "musee", zone: "rotonde", category: "Histoire de l'exploration", minutes: 1,
-    summary: "La toute première fusée à avoir atteint le musée flottant. Ses réacteurs ronronnent encore, par habitude." },
-  { id: "la-nuit-des-circuits", title: "La Nuit des Circuits", room: "musee", zone: "rotonde", category: "Peinture numérique", minutes: 1,
-    summary: "Un ciel tourbillonnant vu par un robot rêveur, peint avec de la poussière de condensateur. Le tableau préféré de Bip." },
+  // ---- Musée : la rotonde, dix objets du quotidien autour du satellite ----
+  { id: "satellite-d-observation", title: "Satellite d'observation", room: "musee", zone: "au centre de la rotonde", category: "Espace", minutes: 1,
+    summary: "Des milliers de satellites tournaient autour de la Terre (GPS, météo, internet). Celui-ci surveillait le climat ; il est revenu en un seul morceau, une chance : beaucoup sont restés là-haut en débris." },
+  { id: "smartphone-fissure-2026", title: "Smartphone fissuré, 2026", room: "musee", zone: "rotonde", category: Q, minutes: 1,
+    summary: "Presque tout le monde en avait un, consulté des dizaines de fois par jour et changé tous les deux ou trois ans, souvent pour une vitre cassée. Ses métaux rares venaient de l'autre bout du monde." },
+  { id: "gobelet-jetable", title: "Gobelet jetable", room: "musee", zone: "rotonde", category: Q, minutes: 1,
+    summary: "Un café bu en dix minutes, un gobelet jeté pour des siècles. Doublé de plastique, il était presque impossible à recycler." },
+  { id: "sac-plastique", title: "Sac plastique", room: "musee", zone: "rotonde", category: Q, minutes: 1,
+    summary: "Utilisé une vingtaine de minutes, il mettait des centaines d'années à disparaître ; on en a retrouvé au fond des océans. Interdit petit à petit, pays après pays." },
+  { id: "plan-de-ville-en-papier", title: "Plan de ville en papier", room: "musee", zone: "rotonde", category: Q, minutes: 1,
+    summary: "Avant le GPS dans la poche, on dépliait ce grand papier au coin des rues ; le replier était un vrai défi. Certaines rues n'existent même plus." },
+  { id: "piece-de-bitcoin", title: "Pièce de bitcoin", room: "musee", zone: "rotonde", category: Q, minutes: 1,
+    summary: "Une monnaie qui n'existait que dans les ordinateurs : cette pièce dorée n'est qu'un symbole. Le réseau consommait autant d'électricité que certains pays." },
+  { id: "lunettes-connectees", title: "Lunettes connectées", room: "musee", zone: "rotonde", category: C, minutes: 1,
+    summary: "Elles affichaient des informations devant les yeux et pouvaient filmer tout ce qu'on regardait. Pratique pour les uns, inquiétant pour les autres : qui regardait qui ?" },
+  { id: "casque-de-realite-virtuelle", title: "Casque de réalité virtuelle", room: "musee", zone: "rotonde", category: C, minutes: 1,
+    summary: "Pour voyager sans bouger : concerts, jeux, visites de musées virtuels. Un demi-kilo sur le visage, et parfois le mal de mer." },
+  { id: "drone-de-livraison", title: "Drone de livraison", room: "musee", zone: "rotonde", category: C, minutes: 1,
+    summary: "Ces petits engins volants filmaient, surveillaient les champs et livraient des colis. Celui-ci a fait plus de mille vols avant sa retraite." },
+  { id: "gourde-connectee", title: "Gourde connectée", room: "musee", zone: "rotonde", category: F, minutes: 1,
+    summary: "Elle rappelait de boire et comptait chaque gorgée. Réutilisable, elle a remplacé des milliers de bouteilles en plastique." },
+  { id: "casque-neuronal", title: "Casque neuronal", room: "musee", zone: "rotonde", category: F, minutes: 1,
+    summary: "Il captait l'activité du cerveau pour piloter des machines par la pensée ; il a d'abord aidé des personnes paralysées à écrire et communiquer." },
+
+  // ---- Musée : le futur en devenir (niches du fond, abords de l'aile mystère) ----
+  { id: "robot-reparateur", title: "Robot réparateur", room: "musee", zone: "niche du fond, à gauche", category: F, minutes: 1,
+    summary: "Sa mission : réparer plutôt que jeter. Il démontait, soudait et remettait en marche les appareils en panne. Le cousin bricoleur de Bip." },
+  { id: "serre-urbaine-sous-cloche", title: "Serre urbaine sous cloche", room: "musee", zone: "niche du fond, à droite", category: F, minutes: 1,
+    summary: "Une graine, un peu de terre et une ville en hologramme : des villes où chaque toit et chaque balcon font pousser leurs légumes." },
+  { id: "ecran-du-climat", title: "Écran du climat", room: "musee", zone: "à gauche de l'aile mystère", category: F, minutes: 1,
+    summary: "Il affiche +1,8 °C, le réchauffement par rapport à l'époque d'avant les usines. Chaque dixième de degré comptait." },
+  { id: "caisse-seconde-vie", title: "Caisse « Seconde vie »", room: "musee", zone: "à droite de l'aile mystère", category: F, minutes: 1,
+    summary: "On y déposait téléphones, câbles et petits appareils : réparés, reconditionnés ou recyclés. Un objet a plusieurs vies." },
 
   // ---- Musée : tableaux aux murs ----
-  { id: "la-nebuleuse-du-chat", title: "La Nébuleuse du Chat", room: "musee", zone: "mur ouest", category: "Tableau", minutes: 1,
-    summary: "Peinte depuis une station orbitale : un chat géant de gaz et de poussière d'étoiles qui fait la sieste depuis deux millions d'années." },
-  { id: "portrait-de-rouille", title: "Portrait de Rouillé", room: "musee", zone: "mur ouest", category: "Tableau", minutes: 1,
-    summary: "Rouillé a posé onze jours sans bouger : facile pour un robot, il s'était mis en veille." },
-  { id: "aurore-sur-cephee", title: "Aurore sur Céphée", room: "musee", zone: "mur est", category: "Tableau", minutes: 1,
-    summary: "Sur Céphée, les aurores sont si fortes qu'on lit la nuit à leur lumière : « les rideaux du ciel »." },
-  { id: "note-sur-fond-bicolore", title: "Note sur fond bicolore", room: "musee", zone: "mur est", category: "Tableau", minutes: 1,
-    summary: "Une œuvre venue de la Terre : un papier entre deux couleurs. Les critiques robots y voient l'infini, ou un pense-bête oublié." },
-  { id: "le-systeme-doux", title: "Le Système Doux", room: "musee", zone: "mur nord", category: "Tableau", minutes: 1,
-    summary: "Le plus petit système solaire connu : cinq planètes autour d'un soleil qu'on peut regarder sans lunettes." },
-  { id: "le-trou-noir-amoureux", title: "Le Trou Noir amoureux", room: "musee", zone: "mur nord", category: "Tableau", minutes: 1,
-    summary: "Un trou noir qui attire tout, sauf la tristesse : « le câlin cosmique »." },
-  { id: "constellation-de-bip", title: "Constellation de Bip", room: "musee", zone: "façade de la mezzanine", category: "Tableau", minutes: 1,
-    summary: "Quinze étoiles qui dessinent un petit robot. Elles auraient brillé plus fort le jour où Bip a été allumé… c'est Bip qui le raconte." },
+  { id: "la-nebuleuse-du-chat", title: "La Nébuleuse du Chat", room: "musee", zone: "mur gauche (ouest)", category: "Peinture", minutes: 1,
+    summary: "Peinte depuis une station orbitale : un chat géant de gaz et de poussière d'étoiles, qui fait la sieste depuis deux millions d'années." },
+  { id: "portrait-de-rouille", title: "Portrait de Rouillé", room: "musee", zone: "mur gauche (ouest)", category: "Peinture", minutes: 1,
+    summary: "Rouillé a posé onze jours sans bouger pour ce portrait ; pour un robot c'était facile, il s'était mis en veille." },
+  { id: "aurore-sur-cephee", title: "Aurore sur Céphée", room: "musee", zone: "mur droit (est)", category: "Peinture", minutes: 1,
+    summary: "Sur Céphée, les aurores sont si fortes qu'on peut lire la nuit à leur lumière : « les rideaux du ciel »." },
+  { id: "note-sur-fond-bicolore", title: "Note sur fond bicolore", room: "musee", zone: "mur droit (est)", category: "Peinture", minutes: 1,
+    summary: "Une œuvre venue de la Terre : un simple papier entre deux couleurs. Les critiques robots en débattent encore." },
+  { id: "le-systeme-doux", title: "Le Système Doux", room: "musee", zone: "mur du fond (nord)", category: "Peinture", minutes: 1,
+    summary: "Le plus petit système solaire connu : cinq planètes autour d'un soleil si doux qu'on peut le regarder sans lunettes." },
+  { id: "le-trou-noir-amoureux", title: "Le Trou Noir amoureux", room: "musee", zone: "mur du fond (nord)", category: "Peinture", minutes: 1,
+    summary: "Ce trou noir attire tout… sauf la tristesse. Les astronomes l'ont surnommé « le câlin cosmique »." },
+  { id: "constellation-de-bip", title: "Constellation de Bip", room: "musee", zone: "petit panneau du hall", category: "Peinture", minutes: 1,
+    summary: "Quinze étoiles qui dessinent un petit robot ; le jour où Bip a été allumé, elles ont brillé plus fort. Enfin, c'est Bip qui le raconte." },
 
-  // ---- Musée : autres pièces ----
-  { id: "le-penseur-de-silice", title: "Le Penseur de silice", room: "musee", zone: "niche", category: "Sculpture", minutes: 1,
-    summary: "Il réfléchit depuis sa création à une seule question : pourquoi les étoiles clignotent-elles ?" },
-  { id: "vague-de-marbre", title: "Vague de marbre", room: "musee", zone: "niche", category: "Sculpture", minutes: 1,
-    summary: "Taillée dans le marbre de la lune Thétys : une vague de l'océan de Doucéane, qui sent toujours un peu la menthe." },
-  { id: "la-pyramide-de-cephee", title: "La Pyramide de Céphée", room: "musee", zone: "sous cordon", category: "Archéologie spatiale", minutes: 1,
-    summary: "Retrouvée sous les sables violets de Céphée ; personne ne sait qui l'a bâtie, elle pointe vers l'étoile la plus proche." },
-  { id: "le-diamant-d-orion", title: "Le Diamant d'Orion", room: "musee", zone: "sous cordon", category: "Minéral précieux", minutes: 1,
-    summary: "Le diamant le plus pur de la galaxie. Le Casino Chronos a proposé un million de jetons : le musée a refusé." },
-  { id: "les-carnets-de-bord", title: "Les carnets de bord", room: "musee", zone: "vitrine", category: "Archives", minutes: 2,
-    summary: "Les journaux des pionniers : « Jour 1. Le musée flotte. Personne ne sait pourquoi. On reste quand même. »" },
-  { id: "plan-du-musee", title: "Plan du musée", room: "musee", zone: "près de l'entrée", category: "Information", minutes: 1,
-    summary: "Au centre la rotonde et ses six trésors ; à gauche l'arche rouge du Casino ; à droite l'arche bleue de la Surveillance ; au fond l'aile mystère." },
-  { id: "billetterie", title: "Billetterie du musée", room: "musee", zone: "accueil, au sud-ouest", category: "Accueil", minutes: 1,
-    summary: "Entrée gratuite pour les robots et leurs amis. Le guichet offre 30 jetons pour le casino à qui n'en a presque plus." },
-  { id: "galerie-haute", title: "Galerie haute", room: "musee", zone: "mezzanine", category: "Fermée", minutes: 1, partial: true,
-    summary: "La galerie des Anciens est fermée pour restauration (tableaux vieux de mille ans). Date de réouverture inconnue." },
+  // ---- Musée : autres lieux ----
+  { id: "les-carnets-de-bord", title: "Les carnets de bord", room: "musee", zone: "coin lecture, au sud-est", category: "Archives", minutes: 1,
+    summary: "Les journaux des pionniers du musée flottant. Le premier commence par : « Jour 1. Le musée flotte. Personne ne sait pourquoi. On reste quand même. »" },
+  { id: "billetterie-du-musee", title: "Billetterie du musée", room: "musee", zone: "accueil, au sud-ouest", category: "Accueil", minutes: 1,
+    summary: "L'entrée est gratuite pour les robots et leurs amis ; l'accueil offre 30 jetons pour le casino à qui n'en a plus. Un plan « Où aller ? » est affiché juste à côté.", cible: false },
+  { id: "galerie-haute", title: "Galerie haute", room: "musee", zone: "escaliers du fond", category: "Fermée", minutes: 1, partial: true,
+    summary: "La galerie des Anciens est fermée pour restauration : on y nettoie des tableaux vieux de mille ans. Date de réouverture inconnue.", cible: false },
+
+  // ---- Casino Chronos : les bornes du défi 1 (on y joue pour de vrai, jetons fictifs) ----
+  // Les 4 bornes partagent un solde de 1 000 jetons fictifs au départ (distinct des jetons du HUD du jeu 3D).
+  { id: "black-hole-crash", title: "Black Hole Crash", room: "casino", zone: "borne est, au centre", category: "Borne de jeu (défi 1)", minutes: 3,
+    summary: "Jeu de « crash » : tu mises, un multiplicateur grimpe pendant que le trou noir grossit, et tu dois encaisser avant l'effondrement. Trop tard, la mise est perdue. Le moment de l'effondrement est tiré au hasard : aucune stratégie ne le prévoit." },
+  { id: "course-de-l-ia", title: "Course de l'IA", room: "casino", zone: "borne ouest, au centre", category: "Borne de jeu (défi 1)", minutes: 3,
+    summary: "Six chevaux, six cotes (de ×1 à ×20) calculées en simulant 5 000 courses. Tu choisis un cheval et une mise (10, 50, 100, 500 ou tapis) ; s'il gagne, tu touches mise × cote. Les jockeys rivaux surveillent les chevaux que tu joues souvent." },
+  { id: "roulette", title: "Roulette", room: "casino", zone: "borne nord, au centre", category: "Borne de jeu (défi 1)", minutes: 3,
+    summary: "Roulette américaine : 38 cases (1 à 36, 0 et 00). Plein ×36 (2,6 % de chances), douzaine ×3 (31,6 %), rouge/noir ×2 (47,4 %). Le 0 et le 00 donnent l'avantage à la banque (retour ≈ 95 %). Un croupier-statisticien explique que le hasard n'a pas de mémoire." },
+  { id: "musee-jackpot", title: "Musée Jackpot", room: "casino", zone: "borne sud, devant le jackpot figé", category: "Borne de jeu (défi 1)", minutes: 3,
+    summary: "Machine à sous à 3 rouleaux, symboles de trésors du musée et joker. Mode Normal (jusqu'à ×60) ou Booster (gains plus rares, jusqu'à ×350), retour ≈ 95 % dans les deux. Le bouton « Ne pas appuyer » déclenche 5 secondes de folie." },
 
   // ---- Casino Chronos ----
   { id: "le-gagnant-eternel", title: "Le gagnant éternel", room: "casino", zone: "machine sud, au centre", category: "Figé à 23:59:59", minutes: 1,
@@ -105,14 +132,14 @@ export const EXHIBITS: Exhibit[] = [
     summary: "Il surveille l'entrée depuis 23:59:59. Rien ne lui échappe, sauf peut-être la minuit." },
   { id: "l-applaudissement-suspendu", title: "L'applaudissement suspendu", room: "casino", zone: "scène", category: "Spectacle", minutes: 1,
     summary: "Ses mains ne se sont jamais rejointes ; le jour où elles le feront, le temps repartira peut-être." },
-  { id: "machines-a-sous", title: "Machines à sous", room: "casino", zone: "rangées est et ouest", category: "Jeu", minutes: 2,
-    summary: "Les machines libres se jouent pour 5 jetons. Le temps est figé : quand on perd, la machine rembobine la mise… mais pas les jetons." },
+  { id: "machines-a-sous", title: "Machines à sous", room: "casino", zone: "rangées est et ouest", category: "Jeu", minutes: 1,
+    summary: "Les machines libres des rangées se jouent pour 5 jetons. Le temps est figé : quand on perd, la machine rembobine la mise… mais pas les jetons.", cible: false },
 
   // ---- Salle de surveillance ----
   { id: "labyrinthe-vue-generale", title: "Labyrinthe · vue générale", room: "surveillance", zone: "mur d'écrans", category: "Mur d'écrans", minutes: 1, partial: true,
     summary: "C'est ici que s'affichera en direct la partie de Laser Game / Escape Game du labyrinthe. Le signal n'est pas encore branché." },
   { id: "postes-operateurs", title: "Postes opérateurs", room: "surveillance", zone: "bureaux", category: "Poste opérateur", minutes: 1,
-    summary: "Quatre postes : caméras de l'entrée, capteurs laser, contrôle des accès, réseau. La caméra 6 ne répond plus depuis ce matin." },
+    summary: "Quatre postes : caméras de l'entrée, capteurs laser, contrôle des accès, réseau. La caméra 6 ne répond plus depuis ce matin.", cible: false },
   { id: "supervision", title: "Supervision", room: "surveillance", zone: "poste superviseur", category: "Poste superviseur", minutes: 1,
     summary: "D'ici on suit toute la station : la ronde du robot, les alertes, et une assiette de donuts qui ne restera pas pleine longtemps." },
   { id: "baie-de-serveurs", title: "Baie de serveurs", room: "surveillance", zone: "fond de la salle", category: "Équipement", minutes: 1,
@@ -120,7 +147,7 @@ export const EXHIBITS: Exhibit[] = [
 
   // ---- Salle bonus ----
   { id: "aile-mystere", title: "Aile mystère", room: "bonus", zone: "derrière l'arche verte", category: "En construction", minutes: 1, partial: true,
-    summary: "Salle encore en construction. Même Bip, le guide, ne sait pas ce qu'elle contiendra." },
+    summary: "Salle encore en construction. Même Bip, le guide, ne sait pas ce qu'elle contiendra.", cible: false },
 ]
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
@@ -140,8 +167,9 @@ const STOP = new Set([
 ])
 // Synonymes utiles pour le mode sans IA
 const SYNONYMES: Record<string, string> = {
-  tresor: "rotonde", peinture: "tableau", toile: "tableau", oeuvre: "tableau", jackpot: "casino", jeton: "casino",
-  jeu: "casino", camera: "surveillance", ecran: "surveillance", laser: "surveillance", mystere: "bonus", robot: "rouille",
+  tresor: "rotonde", peinture: "tableau", toile: "tableau", jackpot: "casino", jeton: "casino",
+  borne: "casino", camera: "surveillance", laser: "surveillance", mystere: "bonus", objet: "quotidien",
+  telephone: "smartphone", portable: "smartphone", ecologie: "climat", recyclage: "seconde",
 }
 const tokens = (s: string) =>
   norm(s)

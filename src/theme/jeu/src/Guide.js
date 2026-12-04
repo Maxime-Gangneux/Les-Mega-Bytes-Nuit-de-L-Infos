@@ -284,7 +284,10 @@ export class Guide {
       // Arrivés : Bip raconte l'objet (comme si le visiteur avait appuyé sur E)
       this.guidage = null
       this.indication = null
-      if (!this.parle) g.it.action()
+      if (this.parle) return
+      // Une borne de jeu ne s'ouvre pas toute seule : le visiteur choisit de s'installer
+      if (g.it.guidageSansAction) this.remarque(`Voilà « ${g.it.nom} » ! Appuie sur E pour t'installer.`, 4500)
+      else g.it.action()
       return
     }
     this.indication = { position: g.it.position, cote: this.indication?.cote ?? 1, fin: this.temps + 5 }
