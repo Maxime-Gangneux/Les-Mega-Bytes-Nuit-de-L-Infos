@@ -337,8 +337,8 @@ jeu5_machine_a_sous/
 - [ ] Jeu 4 : tapis, bille 3D, caméra, sons
 - [ ] Jeu 4 : croupier-statisticien et simulateur d'avenir
 - [ ] Jeu 4 : œuvres, finitions, accessibilité, repli sans WebGL
-- [ ] Jeu 5 : logique (bandes, gains, profils) + énumération exacte du retour
-- [ ] Jeu 5 : machine 3D, levier, rouleaux, sons
+- [x] Jeu 5 : logique (bandes, gains, profils) + énumération exacte du retour
+- [x] Jeu 5 : machine 3D, levier, rouleaux, sons
 - [ ] Jeu 5 : conseiller de volatilité, machine bavarde, « NE PAS APPUYER »
 - [ ] Jeu 5 : œuvres, finitions, accessibilité, repli sans WebGL
 - [ ] Blocs ajoutés à la page de démonstration
@@ -348,3 +348,5 @@ jeu5_machine_a_sous/
 
 - 03/12 : jeu 4 = Roulette (développeur du jeu 1), jeu 5 = Machine à sous (développeur du jeu 3). Documentation d'abord, aucun code avant validation.
 - 03/12 : roulette américaine à 38 cases comme point de départ (retour 0,947) ; machine à sous à 3 rouleaux et 1 ligne comme point de départ (retour exact 0,948).
+- 04/12 : jeu 5 livré dans `jeu5_machine_a_sous/` : fiche validée avec tous les bonus **sauf le conseiller IA** (4.6) ; cotes recalibrées (retour ≈ 0,95 par profil, fantôme et cagnotte compris) ; sons toujours actifs comme les jeux 1 et 3 ; 3D et symboles générés par le code. Détail : `jeu5_machine_a_sous/NOTES.md`.
+- 04/12 : jeu 5 simplifié : cagnotte supprimée, deux modes (Normal, Booster), symboles remplacés par des trésors étoilés et des déchets ; retour ≈ 0,95 conservé.
