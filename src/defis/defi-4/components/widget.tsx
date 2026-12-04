@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * Mnémo, le compagnon d'interface. Rendu sur toutes les pages quand le défi 4 est actif.
+ * Bip, le robot guide, en version compagnon d'interface (son visage-écran). Rendu sur toutes les pages quand le défi 4 est actif.
  * - capteurs de contexte : ../engine/triggers.ts
  * - « corps » des dots : exécute les actions validées envoyées par le copilote via le bus
  * - fusion avec le copilote (défi 3) : un clic sur le personnage ouvre la discussion, et il réagit
@@ -11,7 +11,7 @@ import { MotionConfig, useReducedMotion } from "motion/react"
 import { VolumeX } from "lucide-react"
 import { useCallback, useEffect, useRef, useState } from "react"
 
-import { Constellation, ConstellationStatique } from "@/components/dots/constellation"
+import { VisageBip, VisageBipStatique } from "@/components/dots/bip"
 import { Button } from "@/components/ui/button"
 import { useDefiActif } from "@/lib/defis/store"
 import { emitDots, onDots, registerDotsExecutor, type EtatCopilote } from "@/lib/dots/bus"
@@ -64,7 +64,7 @@ export function MnemoWidget() {
   const clearSpot = useCallback(() => setSpot(null), [])
   const close = useCallback(() => setMessage(null), [])
 
-  /** Montre un élément : défilement, focus clavier, points qui volent puis halo. */
+  /** Montre un élément : défilement, focus clavier, étincelles qui volent puis halo. */
   const montrer = useCallback(
     (el: HTMLElement, { focus = true, duree = 4500 } = {}) => {
       el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" })
@@ -98,7 +98,7 @@ export function MnemoWidget() {
     [setPose],
   )
 
-  // Mnémo est le « corps » : il exécute les actions du copilote (déjà validées, déclenchées par un clic).
+  // Bip est le « corps » : il exécute les actions du copilote (déjà validées, déclenchées par un clic).
   useEffect(() => {
     if (!ready) return
     const unregister = registerDotsExecutor("mnemo")
@@ -151,7 +151,7 @@ export function MnemoWidget() {
     emit({
       kind: "bienvenue",
       pose: "celebrate",
-      text: "Coucou, je suis Mnémo, un souvenir venu de 2046. Je t'aide quand ça coince. Alt+M pour me réduire.",
+      text: "Bip bip ! Je suis Bip, le robot guide du Musée des Étoiles. Je t'aide quand ça coince. Alt+M pour me réduire.",
     })
 
   // Clic sur le personnage : ouvre ou ferme la discussion si le copilote est actif, sinon il se présente
@@ -179,7 +179,7 @@ export function MnemoWidget() {
   return (
     <MotionConfig reducedMotion="user">
       {spot && <Spotlight target={spot.el} from={spot.from} duree={spot.duree} onDone={clearSpot} />}
-      <aside aria-label="Mnémo, compagnon d'interface" className="fixed right-4 bottom-4 z-40 flex flex-col items-end gap-2">
+      <aside aria-label="Bip, compagnon d'interface" className="fixed right-4 bottom-4 z-40 flex flex-col items-end gap-2">
         {enabled && <Bubble message={message} clippy={settings.clippy} onClose={close} onMontrer={() => message?.cible && montrer(message.cible)} />}
 
         {settings.minimized ? (
@@ -187,19 +187,19 @@ export function MnemoWidget() {
             variant="outline"
             className="size-12 rounded-full bg-gradient-to-br from-slate-900 to-indigo-950 p-0 shadow-lg ring-1 ring-white/10 hover:opacity-90"
             onClick={() => update({ minimized: false })}
-            aria-label="Rappeler Mnémo (Alt+M)"
+            aria-label="Rappeler Bip (Alt+M)"
             aria-keyshortcuts="Alt+M"
-            title="Rappeler Mnémo (Alt+M)"
+            title="Rappeler Bip (Alt+M)"
           >
-            <ConstellationStatique size={36} endormi />
+            <VisageBipStatique size={36} endormi />
           </Button>
         ) : (
           <div className="flex items-end gap-1.5">
             <div className="flex flex-col items-center gap-1.5">
               {settings.muted && (
-                <span className="flex size-8 items-center justify-center rounded-full border bg-background/90 text-muted-foreground shadow-md" title="Mnémo est en muet">
+                <span className="flex size-8 items-center justify-center rounded-full border bg-background/90 text-muted-foreground shadow-md" title="Bip est en muet">
                   <VolumeX className="size-4" aria-hidden />
-                  <span className="sr-only">Mnémo est en muet</span>
+                  <span className="sr-only">Bip est en muet</span>
                 </span>
               )}
               <Controls />
@@ -216,15 +216,15 @@ export function MnemoWidget() {
               <button
                 type="button"
                 data-dots-id="mnemo"
-                data-dots-label="Mnémo"
+                data-dots-label="Bip"
                 onClick={surLePersonnage}
-                aria-label={copiloteDispo ? "Discuter avec Mnémo (Alt+A)" : "Mnémo : se présenter"}
+                aria-label={copiloteDispo ? "Discuter avec Bip (Alt+A)" : "Bip : se présenter"}
                 aria-haspopup={copiloteDispo ? "dialog" : undefined}
                 aria-expanded={copiloteDispo ? chatOuvert : undefined}
                 aria-keyshortcuts={copiloteDispo ? "Alt+A" : undefined}
                 className="block rounded-full outline-none focus-visible:ring-3 focus-visible:ring-sky-400/60"
               >
-                <Constellation pose={poseAffichee} size={64} />
+                <VisageBip pose={poseAffichee} size={64} />
               </button>
             </div>
           </div>

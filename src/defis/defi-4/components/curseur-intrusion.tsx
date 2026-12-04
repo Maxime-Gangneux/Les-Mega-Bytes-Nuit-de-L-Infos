@@ -33,7 +33,7 @@ export function CurseurIntrusion({ value, onChange, disabled, valueText, classNa
           <SliderPrimitive.Range className="absolute h-full bg-gradient-to-r from-sky-400 to-violet-500" />
         </SliderPrimitive.Track>
         <SliderPrimitive.Thumb
-          aria-label="Niveau d'intrusion de Mnémo"
+          aria-label="Niveau d'intrusion de Bip"
           aria-valuetext={valueText}
           className="block size-4 rounded-full border-2 border-violet-500 bg-background shadow transition-shadow outline-none hover:ring-4 hover:ring-violet-500/20 focus-visible:ring-4 focus-visible:ring-violet-500/30"
         />

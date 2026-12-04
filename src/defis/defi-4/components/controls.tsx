@@ -13,7 +13,7 @@ import { levelDescription, levelLabel } from "../engine/rules"
 import { useMnemoSettings } from "../engine/settings"
 import { CurseurIntrusion } from "./curseur-intrusion"
 
-/** Les réglages de Mnémo : utilisés dans le popover du widget ET sur la page du défi (même store). */
+/** Les réglages de Bip : utilisés dans le popover du widget ET sur la page du défi (même store). */
 export function ReglagesMnemo({ avecReduire = true }: { avecReduire?: boolean }) {
   const { settings, update, reset } = useMnemoSettings()
   const muteId = useId()
@@ -62,7 +62,7 @@ export function ReglagesMnemo({ avecReduire = true }: { avecReduire?: boolean })
         </Button>
       </div>
       <p className="text-xs text-muted-foreground">
-        <kbd className="rounded border px-1 font-mono">Alt+M</kbd> réduit ou rappelle Mnémo ·{" "}
+        <kbd className="rounded border px-1 font-mono">Alt+M</kbd> réduit ou rappelle Bip ·{" "}
         <kbd className="rounded border px-1 font-mono">Échap</kbd> ferme sa bulle. Réglages gardés dans ce navigateur.
       </p>
     </div>
@@ -73,12 +73,12 @@ export function Controls() {
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="icon" className="size-8 rounded-full bg-background/90 shadow-md backdrop-blur" aria-label="Réglages de Mnémo">
+        <Button variant="outline" size="icon" className="size-8 rounded-full bg-background/90 shadow-md backdrop-blur" aria-label="Réglages de Bip">
           <Settings2 />
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" side="top" className="w-80">
-        <p className="mb-3 font-medium">Réglages de Mnémo</p>
+        <p className="mb-3 font-medium">Réglages de Bip</p>
         <ReglagesMnemo />
       </PopoverContent>
     </Popover>

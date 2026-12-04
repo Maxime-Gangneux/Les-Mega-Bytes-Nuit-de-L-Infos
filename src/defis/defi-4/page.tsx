@@ -1,5 +1,5 @@
 /**
- * Page /defis/defi-4 : Mnémo, mascotte d'interface (défi CESI Arras).
+ * Page /defis/defi-4 : Bip, mascotte d'interface (défi CESI Arras).
  * Sert de terrain de test pour le jury, de page de réglages et de « README visuel ».
  */
 import { AlarmClock, CircleAlert, Footprints, Keyboard, MessagesSquare, PartyPopper, SlidersHorizontal } from "lucide-react"
@@ -41,7 +41,7 @@ const SITUATIONS = [
     Icon: MessagesSquare,
     titre: "Discussion (avec le copilote)",
     texte: "Clique sur lui : il réfléchit pendant qu'il cherche, puis te montre les salles.",
-    test: "Clique sur Mnémo ou tape Alt+A, puis pose une question.",
+    test: "Clique sur Bip ou tape Alt+A, puis pose une question.",
   },
 ]
 
@@ -58,11 +58,11 @@ export default function Page() {
             <div className="flex flex-col items-start gap-5">
               <Badge variant="outline">Défi CESI Arras · Mascotte d&apos;interface</Badge>
               <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">
-                Mnémo, le compagnon qui t&apos;a suivi depuis 2046
+                Bip, le robot guide qui te suit partout
               </h1>
               <p className="text-lg text-muted-foreground">
-                Quand tu es revenu du futur, une poignée de souvenirs s&apos;est accrochée à toi. Elle forme Mnémo : il
-                connaît le musée, t&apos;aide quand ça coince, et <strong className="text-foreground">se tait quand tu le demandes</strong>.
+                Dans le jeu, Bip marche à côté de toi dans le Musée des Étoiles. Sur les autres pages, il te suit sous la
+                forme de son visage-écran : il connaît le musée, t&apos;aide quand ça coince, et <strong className="text-foreground">se tait quand tu le demandes</strong>.
                 Ses réactions sont des règles écrites à la main. Quand le défi Copilote est actif, c&apos;est aussi lui qui
                 discute avec toi : clique dessus.
               </p>
@@ -72,7 +72,7 @@ export default function Page() {
               <BorderBeam size={90} duration={8} colorFrom="#38bdf8" colorTo="#8b5cf6" />
               <CardHeader>
                 <CardTitle className="text-base">Ses humeurs</CardTitle>
-                <CardDescription>Chaque situation réarrange ses points.</CardDescription>
+                <CardDescription>Chaque situation change son visage.</CardDescription>
               </CardHeader>
               <CardContent>
                 <ApercuPoses />
@@ -105,7 +105,7 @@ export default function Page() {
             <CardHeader>
               <CardTitle>Zone de test</CardTitle>
               <CardDescription>
-                Un formulaire d&apos;exemple pour voir Mnémo réagir : envoie-le vide, mets un e-mail sans @, ou laisse-le à
+                Un formulaire d&apos;exemple pour voir Bip réagir : envoie-le vide, mets un e-mail sans @, ou laisse-le à
                 moitié rempli. Les vrais formulaires du site sont surveillés de la même façon.
               </CardDescription>
             </CardHeader>
@@ -130,13 +130,14 @@ export default function Page() {
           <Section titre="Avec le copilote" niveau={3}>
             <div className="flex flex-col gap-3 text-sm">
               <p>
-                Mnémo et le copilote sont deux défis, mais un seul personnage : un clic sur Mnémo ouvre la discussion, et il
-                se met à réfléchir ou à parler selon ce qui s&apos;y passe. Quand le copilote propose « Me montrer : Salle
-                Santé », c&apos;est Mnémo qui vole jusqu&apos;à la salle.
+                La mascotte et le copilote sont deux défis, mais un seul personnage, Bip : un clic sur lui ouvre la discussion,
+                et il se met à réfléchir ou à parler selon ce qui s&apos;y passe. Sur une page, quand le copilote propose
+                « Me montrer », c&apos;est lui qui met l&apos;élément en lumière ; dans le jeu 3D, c&apos;est le Bip du jeu qui
+                t&apos;emmène.
               </p>
               <p className="text-muted-foreground">
                 Les deux défis ne s&apos;importent jamais : ils se parlent par un petit bus d&apos;événements commun
-                (<code className="font-mono">src/lib/dots</code>). Mnémo ne voit que les éléments balisés{" "}
+                (<code className="font-mono">src/lib/dots</code>). Bip ne voit que les éléments balisés{" "}
                 <code className="font-mono">data-dots-id</code>, jamais ce que tu tapes. Désactive l&apos;un des deux dans le
                 panneau « Défis » : l&apos;autre continue de fonctionner seul.
               </p>
@@ -148,7 +149,7 @@ export default function Page() {
                 "Tout au clavier : Alt+M réduit ou rappelle, Alt+A ouvre la discussion, Échap ferme la bulle.",
                 "Rien ne dépend du son : chaque réaction est un texte, annoncé aux lecteurs d'écran.",
                 "« Me montrer » déplace aussi le focus clavier, pas seulement un halo.",
-                "prefers-reduced-motion : Mnémo devient une image fixe et le halo apparaît sans trajet.",
+                "prefers-reduced-motion : Bip devient une image fixe et le halo apparaît sans trajet.",
                 "Il ne vole jamais le focus de lui-même : il propose, tu cliques.",
               ].map((t) => (
                 <li key={t} className="flex items-start gap-2">

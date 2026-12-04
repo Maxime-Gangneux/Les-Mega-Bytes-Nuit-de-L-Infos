@@ -1,4 +1,4 @@
-// Moteur de règles de Mnémo : pas d'IA, des réactions écrites à la main.
+// Moteur de règles de Bip : pas d'IA, des réactions écrites à la main.
 // Quand le défi Copilote est actif, c'est le même personnage qui discute (cerveau IA) : ici, ce sont ses réflexes.
 import type { ConstellationPose } from "@/components/dots/constellation"
 
@@ -10,7 +10,7 @@ const POOLS: Record<Exclude<TriggerKind, "bienvenue">, Record<Mood, string[]>> =
   route: {
     curious: ["Nouvelle page : je repère où on est.", "Je lis la pièce… c'est bon, je te suis."],
     playful: ["Hop, on change de salle ! Je fais la lumière.", "Tiens, je me souviens de cet endroit. Enfin, je crois."],
-    sleepy: ["À cette heure-ci, même mes points baillent.", "Nouvelle page. Je te suis, un peu dans le brouillard."],
+    sleepy: ["À cette heure-ci, même mon écran baille.", "Nouvelle page. Je te suis, un peu dans le brouillard."],
   },
   error: {
     curious: ["Un champ refuse de se remplir.", "Petit blocage détecté."],
@@ -18,13 +18,13 @@ const POOLS: Record<Exclude<TriggerKind, "bienvenue">, Record<Mood, string[]>> =
     sleepy: ["Même à moitié endormi, je vois que ça ne passe pas.", "Ce champ n'est pas encore bon."],
   },
   success: {
-    curious: ["C'est enregistré. Rangé pour 2046.", "Parfait, c'est bien classé."],
-    playful: ["Bravo ! Je brille un peu plus fort grâce à toi.", "Mission accomplie. Je me rallume d'un point."],
+    curious: ["C'est enregistré. Rangé dans mes circuits.", "Parfait, c'est bien classé."],
+    playful: ["Bravo ! Je brille un peu plus fort grâce à toi.", "Mission accomplie. Mon antenne clignote de joie."],
     sleepy: ["Celui-là, je ne l'oublierai pas.", "Bien joué. Je peux presque dormir."],
   },
   idle: {
     curious: ["Tu es encore là ? Je peux t'aider ?", "Besoin d'un coup de main ?"],
-    playful: ["Psst… tu rêves de 2046 ?", "Je m'ennuie. Dis-moi si je peux aider."],
+    playful: ["Psst… tu rêves des étoiles ?", "Je m'ennuie. Dis-moi si je peux aider."],
     sleepy: ["Moi aussi je m'endors…", "Tout est calme. Trop calme."],
   },
   clippy: {

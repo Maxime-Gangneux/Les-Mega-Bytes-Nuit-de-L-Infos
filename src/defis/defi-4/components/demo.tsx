@@ -1,10 +1,10 @@
 "use client"
 
-/** Parties interactives de la page du défi 4 : zone de test (formulaire d'exemple) et aperçu des poses de Mnémo. */
+/** Parties interactives de la page du défi 4 : zone de test (formulaire d'exemple) et aperçu des poses de Bip. */
 import { CircleCheck, RotateCcw } from "lucide-react"
 import { useState } from "react"
 
-import { Constellation } from "@/components/dots/constellation"
+import { VisageBip } from "@/components/dots/bip"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -13,7 +13,7 @@ import { emitDots } from "@/lib/dots/bus"
 import type { PetPose } from "../engine/rules"
 
 /**
- * Formulaire d'exemple pour déclencher les réactions de Mnémo (erreur, réussite, inactivité).
+ * Formulaire d'exemple pour déclencher les réactions de Bip (erreur, réussite, inactivité).
  * Il est validé par le navigateur : rien n'est envoyé à un serveur. Les vrais formulaires du site
  * sont surveillés de la même façon, sans rien à coder.
  */
@@ -24,7 +24,7 @@ export function ZoneDeTest() {
     return (
       <div className="flex flex-col items-start gap-3 py-4" role="status">
         <CircleCheck aria-hidden className="size-7 text-emerald-500" />
-        <p className="font-medium">Formulaire valide : Mnémo a vu la réussite.</p>
+        <p className="font-medium">Formulaire valide : Bip a vu la réussite.</p>
         <p className="text-sm text-muted-foreground">Rien n&apos;a été envoyé : c&apos;est une zone de test.</p>
         <Button variant="outline" size="sm" onClick={() => setOk(false)}>
           <RotateCcw /> Recommencer
@@ -79,15 +79,15 @@ const POSES: { pose: PetPose; libelle: string }[] = [
   { pose: "sleep", libelle: "Muet" },
 ]
 
-/** Aperçu des humeurs de Mnémo (micro-interactions). */
+/** Aperçu des humeurs de Bip (micro-interactions). */
 export function ApercuPoses() {
   const [pose, setPose] = useState<PetPose>("idle")
   return (
     <div className="flex flex-col items-center gap-4">
       <div className="rounded-full bg-gradient-to-br from-slate-900 to-indigo-950 p-3 shadow-xl ring-1 ring-white/10">
-        <Constellation pose={pose} size={120} />
+        <VisageBip pose={pose} size={120} />
       </div>
-      <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Choisir une humeur de Mnémo">
+      <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Choisir une humeur de Bip">
         {POSES.map((p) => (
           <Button key={p.pose} size="sm" variant={pose === p.pose ? "default" : "outline"} aria-pressed={pose === p.pose} onClick={() => setPose(p.pose)}>
             {p.libelle}

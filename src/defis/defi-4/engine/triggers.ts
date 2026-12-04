@@ -1,11 +1,11 @@
 "use client"
 
 /**
- * Les « capteurs » de Mnémo : ils observent l'état réel de l'application et produisent des messages.
+ * Les « capteurs » de Bip : ils observent l'état réel de l'application et produisent des messages.
  *  1. arrivée sur une page          2. erreur de saisie (aide utile : montre le champ)
  *  3. réussite d'une action          4. inactivité (guide vers le champ restant, ou propose la discussion)
  *  5. première visite : présentation, une seule fois
- * Quand la discussion (défi Copilote) est ouverte, Mnémo se tait : c'est lui qui parle dans la fenêtre.
+ * Quand la discussion (défi Copilote) est ouverte, Bip se tait : c'est lui qui parle dans la fenêtre.
  */
 import { usePathname } from "next/navigation"
 import { useEffect, useRef } from "react"
@@ -29,7 +29,7 @@ export type Draft = Omit<MnemoMessage, "id">
 type FormField = HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
 
 type Contexte = {
-  /** Le défi Copilote est actif : Mnémo peut proposer la discussion. */
+  /** Le défi Copilote est actif : Bip peut proposer la discussion. */
   copiloteDispo: boolean
   /** La fenêtre de discussion est ouverte : silence. */
   chatOuvert: boolean
@@ -65,6 +65,8 @@ export function useMnemoTriggers(
   const send = useRef((m: Draft, force = false) => {
     const c = ctx.current
     if (c.contexte.chatOuvert) return
+    // Le jeu 3D est affiché : c'est le Bip du jeu qui parle, le visage de la page reste discret
+    if (document.querySelector("iframe[data-bip-jeu]")) return
     const now = Date.now()
     const gap = force ? 2500 : policy(c.settings).cooldownMs
     if (now - c.last < gap) return
@@ -90,8 +92,8 @@ export function useMnemoTriggers(
           kind: "bienvenue",
           pose: "celebrate",
           text: c.contexte.copiloteDispo
-            ? "Salut ! Je suis Mnémo, un souvenir rapporté de 2046. Je guide ta visite du musée et je réponds à tes questions (Alt+A)."
-            : "Salut ! Je suis Mnémo, un souvenir rapporté de 2046. Je t'aide quand ça coince. Alt+M pour me réduire.",
+            ? "Bip bip ! Je suis Bip, le robot guide du Musée des Étoiles. Je réponds à tes questions et je t'emmène où tu veux (Alt+A)."
+            : "Bip bip ! Je suis Bip, le robot guide du Musée des Étoiles. Je t'aide quand ça coince. Alt+M pour me réduire.",
           bouton: c.contexte.copiloteDispo ? { libelle: "Discuter avec moi", run: ouvrirDiscussion } : undefined,
         },
         true,

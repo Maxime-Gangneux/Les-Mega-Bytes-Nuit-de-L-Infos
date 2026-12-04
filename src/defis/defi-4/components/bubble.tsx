@@ -32,7 +32,7 @@ export function Bubble({ message, clippy, onClose, onMontrer }: Props) {
             <div className="flex items-start gap-2">
               <div className="flex flex-1 flex-col gap-2.5">
                 <p className="text-xs font-medium text-sky-600 dark:text-sky-300">
-                  Mnémo{clippy && <span className="ml-1 text-amber-600 dark:text-amber-300">· mode Clippy</span>}
+                  Bip{clippy && <span className="ml-1 text-amber-600 dark:text-amber-300">· mode Clippy</span>}
                 </p>
                 <p className="leading-snug">{message.text}</p>
                 {(message.cible || message.bouton) && (

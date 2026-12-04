@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * Mise en lumière d'un élément : les points de Mnémo s'envolent jusqu'à lui, puis un halo l'entoure.
+ * Mise en lumière d'un élément : les points de Bip s'envolent jusqu'à lui, puis un halo l'entoure.
  * Avec prefers-reduced-motion : halo fixe, sans trajet.
  */
 import { motion, useReducedMotion } from "motion/react"

@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * Réglages de Mnémo, mémorisés dans le localStorage.
+ * Réglages de Bip, mémorisés dans le localStorage.
  * Store partagé (useSyncExternalStore) : le widget et la page de réglages restent synchronisés,
  * y compris entre onglets.
  */
