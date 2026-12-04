@@ -74,6 +74,7 @@ export default class Casino extends Room {
     this.#jackpotFige()
     this.#effetsTemporels()
     this.#lumieres()
+    this.#preparerBornes()
   }
 
   // ---------- Assets ----------
@@ -658,6 +659,17 @@ export default class Casino extends Room {
     this.ajouter(this.eclair)
   }
 
+  /**
+   * Effets des bornes (ampoules, reflets) préparés pendant le chargement, sous l'écran de fondu :
+   * pas d'à-coup à l'arrivée dans le casino. La salle est ajoutée un instant à la scène pour la capture.
+   */
+  #preparerBornes() {
+    const { scene, renderer } = this.ctx
+    scene.add(this.racine)
+    for (const { habillage, modele } of this.bornes) habillage.preparer(renderer, scene, modele, this.racine)
+    scene.remove(this.racine)
+  }
+
   // ---------- Jeu ----------
 
   #jouer(position) {
@@ -695,11 +707,6 @@ export default class Casino extends Room {
     for (const effet of this.effets) effet(temps, tf)
     if (this.eclair.intensity > 0) this.eclair.intensity = Math.max(0, this.eclair.intensity - dt * 25)
     const p = this.ctx.player.position
-    if (!this.bornesPretes) {
-      // Première image : la salle est dans la scène, on peut poser les effets et capturer les reflets
-      this.bornesPretes = true
-      for (const { habillage, modele } of this.bornes) habillage.preparer(this.ctx.renderer, this.ctx.scene, modele, this.racine)
-    }
     for (const { habillage, debout } of this.bornes) {
       habillage.animer(dt, temps, Math.hypot(p.x - debout.x, p.z - debout.z) < 1.6)
     }
