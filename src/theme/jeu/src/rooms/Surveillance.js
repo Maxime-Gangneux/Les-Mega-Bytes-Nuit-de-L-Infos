@@ -5,6 +5,7 @@ import { creerPortail } from "./elements.js"
 import { instancierStatiques, PoseurGlb } from "./poseur-glb.js"
 import { Room } from "./Room.js"
 import { brancherEcran, DESSINS } from "./surveillance/ecrans.js"
+import { creerTeleJeu, defi2Actif } from "./surveillance/tele-jeu.js"
 
 const BUREAU = "models/surveillance/bureau.glb"
 
@@ -208,7 +209,7 @@ export default class Surveillance extends Room {
     const hTv = 0.64
 
     const principal = pack.poser("TV", { x: 0, y: dessus, z: zEcrans, echelle: 2 })
-    this.#ecran("principal", principal, DESSINS.plan, {}, { resolution: 1024, frequence: 4 })
+    const grand = this.#ecran("principal", principal, DESSINS.laser, {}, { resolution: 1024, frequence: 8 })
 
     const contenus = [
       [DESSINS.couloir, { titre: "CAM 01 · ENTRÉE", graine: 1 }],
@@ -241,19 +242,27 @@ export default class Surveillance extends Room {
     // Aérations au-dessus des meubles, de chaque côté du mur
     for (const x of [-5, 5]) pack.poser("Vent", { x, y: 2.1, z: Z_MUR_ECRANS + 0.03, materiau: this.matMurs })
 
+    // La télé du fond est jouable : on s'installe devant, le Laser Game passe en plein écran.
+    const habillage = creerTeleJeu(grand.mesh)
+    this.ajouter(habillage.ecran)
+    const tele = { habillage, debout: new THREE.Vector3(0, 0, zMeubles + 1.35), lacet: 0 }
+    this.tele = tele
+    this.ctx.borne?.enregistrer(tele)
     this.interactifs.push({
       position: new THREE.Vector3(0, 0, zMeubles + 0.9),
       rayon: 1.7,
       hauteur: 2.6,
-      texte: "Observer",
-      nom: "Labyrinthe · vue générale",
-      action: () =>
-        this.ctx.ui.ouvrirInfo({
-          categorie: "Mur d'écrans",
-          titre: "Labyrinthe · vue générale",
-          texte:
-            "C'est ici que s'affichera la partie de Laser Game / Escape Game, en direct depuis le labyrinthe. Pour l'instant, le signal n'est pas encore branché : les caméras attendent leurs premiers visiteurs.",
-        }),
+      nom: "Laser Game",
+      get texte() {
+        return defi2Actif() ? "Laser Game · Jouer" : "Laser Game · Hors service"
+      },
+      action: () => {
+        if (!defi2Actif()) {
+          this.ctx.ui.toast("Télé hors service : active le défi 2 dans le panneau « Défis »", 3000)
+          return
+        }
+        this.ctx.borne?.ouvrir(tele)
+      },
     })
   }
 
@@ -617,6 +626,7 @@ export default class Surveillance extends Room {
   }
 
   dispose() {
+    this.ctx.borne?.oublierTout()
     for (const m of this.materiauxLocaux) m.dispose()
     this.leds?.geometry.dispose()
     this.leds?.material.dispose()

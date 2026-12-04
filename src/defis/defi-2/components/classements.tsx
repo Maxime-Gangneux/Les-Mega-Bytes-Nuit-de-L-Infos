@@ -62,7 +62,7 @@ export function Classements({ version }: { version: number }) {
       ) : (
         <ol className="max-h-64 list-inside list-decimal overflow-auto text-sm">
           {lignes.map((s) => (
-            <li key={s.id}>{s.pseudo} : <strong>{valeur(s, critere)}</strong> · {textes.modes[s.mode].nom}</li>
+            <li key={s.id}>{s.pseudo} : <strong>{valeur(s, critere)}</strong></li>
           ))}
         </ol>
       )}

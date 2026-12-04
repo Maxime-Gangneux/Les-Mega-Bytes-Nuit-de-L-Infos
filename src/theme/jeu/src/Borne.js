@@ -60,7 +60,6 @@ export class SessionBorne {
     this.plein = false
     /** Vrai quand la page couvre tout l'écran : inutile de dessiner la scène. */
     this.sceneMasquee = false
-    this.taille = { l: LARGEUR_MIN_PX, h: 600 }
 
     // Trajectoire de la caméra
     this.chemin = null
@@ -139,27 +138,36 @@ export class SessionBorne {
     b.habillage.afficherJeu(false)
   }
 
+  /** Dimensions de la dalle : propres à l'écran (télé) ou celles des machines du casino. */
+  #dalle(b) {
+    return b?.habillage.dimensions ?? ECRAN
+  }
+
   /** Taille de la page et placement exact sur la dalle de la machine. */
   #placer(b) {
-    const { l, h } = this.taille
+    const { l, h } = this.#taillePage(b)
     b.iframe.style.width = `${l}px`
     b.iframe.style.height = `${h}px`
     const ecran = b.habillage.ecran
     ecran.updateWorldMatrix(true, false)
     ecran.matrixWorld.decompose(b.objet.position, b.objet.quaternion, new THREE.Vector3())
-    b.objet.scale.setScalar(ECRAN.largeur / l)
+    b.objet.scale.setScalar(this.#dalle(b).largeur / l)
   }
 
   /**
    * Taille de la page (pixels CSS) = sa taille affichée une fois la caméra installée (80 % de l'écran),
    * pour qu'elle soit nette. Une largeur minimale garde l'interface du jeu lisible sur petit écran.
    */
-  #redimensionner() {
-    this.css.setSize(window.innerWidth, window.innerHeight)
-    const ratioEcran = ECRAN.largeur / ECRAN.hauteur
+  #taillePage(b) {
+    const dalle = this.#dalle(b)
+    const ratioEcran = dalle.largeur / dalle.hauteur
     let l = window.innerWidth / window.innerHeight > ratioEcran ? PART_ECRAN * window.innerHeight * ratioEcran : PART_ECRAN * window.innerWidth
     l = Math.max(LARGEUR_MIN_PX, HAUTEUR_MIN_PX * ratioEcran, l)
-    this.taille = { l: Math.round(l), h: Math.round(l / ratioEcran) }
+    return { l: Math.round(l), h: Math.round(l / ratioEcran) }
+  }
+
+  #redimensionner() {
+    this.css.setSize(window.innerWidth, window.innerHeight)
     for (const b of this.bornes) if (b.iframe) this.#placer(b)
     if (this.phase === "jeu") {
       this.#fov(FOV_ZOOM)
@@ -181,7 +189,7 @@ export class SessionBorne {
       window.focus()
     }
     const p = this.ctx.player.position
-    const actif = defi1Actif()
+    const permise = (b) => (b.habillage.actif ?? defi1Actif)()
     const distance = (b) => Math.hypot(p.x - b.debout.x, p.z - b.debout.z)
     // Une seule page de jeu à la fois : celle de la borne où l'on est installé, sinon la plus proche.
     // (Les quatre machines sont voisines : charger toutes les pages ferait apparaître les jeux en double
@@ -189,9 +197,9 @@ export class SessionBorne {
     let chargee = null
     if (this.borne) {
       chargee = this.borne
-    } else if (actif) {
+    } else {
       let dmin = DISTANCE_CHARGEMENT
-      for (const b of this.bornes) {
+      for (const b of this.bornes.filter(permise)) {
         const d = distance(b)
         if (d < dmin) {
           dmin = d
@@ -200,9 +208,10 @@ export class SessionBorne {
       }
       // Pas de va-et-vient entre deux bornes : on garde la page déjà chargée tant qu'elle reste à peu près aussi proche
       const garde = this.bornes.find((b) => b.iframe)
-      if (garde && garde !== chargee && distance(garde) < Math.min(DISTANCE_LIBERATION, dmin + 1)) chargee = garde
+      if (garde && permise(garde) && garde !== chargee && distance(garde) < Math.min(DISTANCE_LIBERATION, dmin + 1)) chargee = garde
     }
     for (const b of this.bornes) {
+      const actif = permise(b)
       if (actif && b === chargee) this.#charger(b)
       else if (b !== this.borne) this.#liberer(b)
       if (b.habillage.etat !== "installation") b.habillage.changerEtat(actif ? (b.iframe && !b.pret ? "chargement" : "veille") : "hors")
@@ -231,7 +240,7 @@ export class SessionBorne {
     this.plat = true
     cam.style.transform = "none"
     cam.style.transformStyle = "flat"
-    this.borne.iframe.style.transform = `translate(-50%, -50%) translate(${r.x}px, ${r.y}px) scale(${r.l / this.taille.l})`
+    this.borne.iframe.style.transform = `translate(-50%, -50%) translate(${r.x}px, ${r.y}px) scale(${r.l / this.#taillePage(this.borne).l})`
   }
 
   /** Rectangle de l'écran de la borne vu par la caméra (centre et taille, en pixels). */
@@ -241,7 +250,7 @@ export class SessionBorne {
     camera.updateMatrixWorld()
     ecran.updateWorldMatrix(true, false)
     const coin = (x, y) => {
-      const p = ecran.localToWorld(new THREE.Vector3((x * ECRAN.largeur) / 2, (y * ECRAN.hauteur) / 2, 0)).project(camera)
+      const p = ecran.localToWorld(new THREE.Vector3((x * this.#dalle(this.borne).largeur) / 2, (y * this.#dalle(this.borne).hauteur) / 2, 0)).project(camera)
       return { x: (p.x * 0.5 + 0.5) * window.innerWidth, y: (-p.y * 0.5 + 0.5) * window.innerHeight }
     }
     const a = coin(-1, 1)
@@ -383,8 +392,8 @@ export class SessionBorne {
     this.cadrage.haut.set(0, 1, 0).transformDirection(ecran.matrixWorld)
     // Distance pour que l'écran remplisse 80 % de l'affichage (hauteur ou largeur, la plus contraignante)
     const tanV = Math.tan(THREE.MathUtils.degToRad(FOV_ZOOM) / 2)
-    const dH = ECRAN.hauteur / (2 * tanV * PART_ECRAN)
-    const dL = ECRAN.largeur / (2 * tanV * camera.aspect * PART_ECRAN)
+    const dH = this.#dalle(this.borne).hauteur / (2 * tanV * PART_ECRAN)
+    const dL = this.#dalle(this.borne).largeur / (2 * tanV * camera.aspect * PART_ECRAN)
     this.cadrage.position.copy(this.cadrage.centre).addScaledVector(normale, Math.max(dH, dL))
   }
 

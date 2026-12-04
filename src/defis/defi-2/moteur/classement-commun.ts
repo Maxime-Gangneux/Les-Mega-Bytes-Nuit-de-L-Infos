@@ -52,7 +52,7 @@ export function efficacite(s: Score): number {
 }
 
 export function classer(scores: Score[], critere: Critere): Score[] {
-  const liste = critere === "sprint" ? scores.filter((s) => s.mode === "sprint" && s.temps !== null) : [...scores];
+  const liste = critere === "sprint" ? scores.filter((s) => s.temps !== null) : [...scores];
   const tris: Record<Critere, (a: Score, b: Score) => number> = {
     score: (a, b) => b.score - a.score,
     portes: (a, b) => b.portes - a.portes || b.score - a.score,

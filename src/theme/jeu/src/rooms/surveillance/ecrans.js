@@ -191,6 +191,39 @@ const CAMERAS = [
 // ---------- Contenus provisoires ----------
 
 export const DESSINS = {
+  /** Écran principal : affiche animée du Laser Game (la télé est jouable). */
+  laser(ctx, w, h, temps) {
+    ctx.fillStyle = "#020617"
+    ctx.fillRect(0, 0, w, h)
+    const pas = w / 16
+    for (let x = 0; x < 16; x++) {
+      for (let y = 0; y * pas < h; y++) {
+        const mur = (x * 7 + y * 13) % 5 < 2
+        ctx.fillStyle = mur ? "#12324a" : "#07101f"
+        ctx.fillRect(x * pas + 1, y * pas + 1, pas - 2, pas - 2)
+      }
+    }
+    // Cône de lumière qui balaie le labyrinthe
+    const angle = Math.sin(temps * 0.8) * 0.9
+    const g = ctx.createRadialGradient(0, h / 2, 0, 0, h / 2, w)
+    g.addColorStop(0, "rgba(56, 189, 248, 0.65)")
+    g.addColorStop(1, "rgba(56, 189, 248, 0)")
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.moveTo(0, h / 2)
+    ctx.arc(0, h / 2, w, angle - 0.3, angle + 0.3)
+    ctx.fill()
+    ctx.fillStyle = "rgba(2, 6, 23, 0.72)"
+    ctx.fillRect(0, h * 0.28, w, h * 0.48)
+    ctx.shadowColor = "#d946ef"
+    ctx.shadowBlur = 25
+    texte(ctx, "LASER GAME", w / 2, h * 0.34, { taille: Math.round(h * 0.17), couleur: "#f5d0fe", police: POLICE, alignement: "center", gras: true })
+    ctx.shadowBlur = 0
+    if (Math.floor(temps * 1.4) % 2 === 0) {
+      texte(ctx, "▶ APPROCHE-TOI POUR JOUER", w / 2, h * 0.6, { taille: Math.round(h * 0.07), couleur: "#fde68a", alignement: "center", gras: true })
+    }
+  },
+
   /** Écran principal : plan du labyrinthe, caméras et message d'attente du flux. */
   plan(ctx, w, h, temps, { titre = "LABYRINTHE · VUE GÉNÉRALE" }) {
     const fond = ctx.createLinearGradient(0, 0, 0, h)

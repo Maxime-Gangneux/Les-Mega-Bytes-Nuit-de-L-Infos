@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button"
 import { TrouNoir } from "@/defis/defi-1/jeu1_black_hole"
 import { Roulette } from "@/defis/defi-1/jeu4_roulette"
 import { MachineASous } from "@/defis/defi-1/jeu5_machine_a_sous/machine-a-sous"
+import { JeuTele } from "@/defis/defi-2/components/jeu-tele"
 import { cn } from "@/lib/utils"
 
 import { BORNES, type BorneId, type MessageBorne } from "./bornes"
@@ -124,13 +125,12 @@ export function BorneJeu({ jeu }: { jeu: BorneId }) {
         )}
       >
         <DefiGate
-          id="defi-1"
+          id={jeu === "laser-game" ? "defi-2" : "defi-1"}
           fallback={
             <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
               <p className="font-heading text-2xl font-bold">Borne hors service</p>
               <p className="max-w-md text-white/70">
-                Les jeux du casino appartiennent au défi 1, désactivé pour l&apos;instant. Réactivez-le depuis le panneau
-                « Défis » pour jouer.
+                Ce jeu appartient à un défi désactivé pour l&apos;instant. Réactivez-le depuis le panneau « Défis » pour jouer.
               </p>
               <Button type="button" variant="secondary" onClick={quitter}>
                 Retour au casino
@@ -144,6 +144,7 @@ export function BorneJeu({ jeu }: { jeu: BorneId }) {
               {jeu === "course-agent" && <CourseBorne {...props} />}
               {jeu === "roulette" && <Roulette {...props} />}
               {jeu === "machine-a-sous" && <MachineASous {...props} />}
+              {jeu === "laser-game" && <JeuTele />}
             </>
           )}
         </DefiGate>

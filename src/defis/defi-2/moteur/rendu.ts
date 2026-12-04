@@ -137,7 +137,7 @@ function solDesSalles(c: Ctx, partie: Partie) {
 function emblemesDesSalles(c: Ctx, partie: Partie, temps: number) {
   const t = CONFIG_JEU.tailleCase;
   for (const salle of partie.laby.salles) {
-    const { couleur, nom, icone } = STYLES_SALLES[salle.theme];
+    const { couleur, nom } = STYLES_SALLES[salle.theme];
     c.save();
     c.strokeStyle = couleur;
     if (!salle.utilisee) {
@@ -156,9 +156,15 @@ function emblemesDesSalles(c: Ctx, partie: Partie, temps: number) {
       c.fill();
       c.textAlign = "center";
       c.textBaseline = "middle";
-      c.font = "15px system-ui, sans-serif";
+      c.save();
+      c.setLineDash([]);
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.rect(p.x - 7, p.y - 7, 14, 14);
+      c.clip();
+      motif(c, salle.theme, p.x - t / 2, p.y - t / 2, t);
+      c.restore();
       c.fillStyle = "#fff";
-      c.fillText(icone, p.x, p.y + 1);
       c.font = "bold 9px system-ui, sans-serif";
       c.lineWidth = 3;
       c.strokeStyle = "#020617";

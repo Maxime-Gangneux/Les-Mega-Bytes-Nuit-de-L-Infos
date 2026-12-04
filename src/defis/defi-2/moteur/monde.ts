@@ -11,6 +11,8 @@ export const EVENEMENTS_MONDE = {
   ruee: { nom: "RUÉE VERS L'OR", sous: "Les murs autour de toi se chargent d'or !" },
   murailles: { nom: "MURAILLES VIVANTES", sous: "Des murs surgissent : casse-les !" },
   panne: { nom: "PANNE GÉNÉRALE", sous: "Ta lampe faiblit…" },
+  gel: { nom: "GEL TEMPOREL", sous: "Bots et Oubli figés : profites-en !" },
+  magnetique: { nom: "TEMPÊTE MAGNÉTIQUE", sous: "Les orbes affluent, mais tes commandes s'inversent !" },
 } as const;
 
 export type IdEvenement = keyof typeof EVENEMENTS_MONDE;
@@ -31,6 +33,17 @@ export function secouer(laby: Labyrinthe, alea: () => number): Position[] {
   tombes.forEach((p) => (laby.grille[p.y][p.x] = PASSAGE));
   murs.slice(tombes.length, tombes.length * 3).forEach((p) => (laby.grille[p.y][p.x] = alea() < 0.12 ? PIEGE : FRAGILE));
   return tombes;
+}
+
+/** Ramène des orbes autour du joueur. */
+export function attirer(laby: Labyrinthe, orbes: Position[], centre: Position): Position[] {
+  const ici = caseDe(centre);
+  const ecart = (p: Position) => Math.abs(p.x - ici.x) + Math.abs(p.y - ici.y);
+  const proches = cases(laby, (t, x, y) => t === PASSAGE && x % 2 === 1 && y % 2 === 1 && ecart({ x, y }) > 0)
+    .sort((a, b) => ecart(a) - ecart(b))
+    .slice(0, 10)
+    .filter((p) => !orbes.some((o) => o.x === p.x && o.y === p.y));
+  return [...orbes.slice(proches.length), ...proches];
 }
 
 export function dorer(laby: Labyrinthe, centre: Position, alea: () => number): void {

@@ -45,7 +45,7 @@ export function VueVisiteur({ code, quitter }: { code: string; quitter: () => vo
       {perdu && <p className="text-sm text-rose-300">{textes.visiteurAbsent}</p>}
       {vue && (
         <>
-          <p className="font-bold tabular-nums">{vue.pseudo} · ⭐ {vue.score} · ⏳ {chrono(vue.temps)} · Niveau {vue.niveau} · 🚪 {vue.portes}{vue.fini ? " · Terminé" : ""}</p>
+          <p className="font-bold tabular-nums">{vue.pseudo} · {vue.score} · {chrono(vue.temps)} · Niveau {vue.niveau} · {vue.portes}{vue.fini ? " · Terminé" : ""}</p>
           <canvas ref={canvasRef} aria-label="Plan de la partie suivie" className="h-auto max-h-[60vh] w-auto max-w-full rounded-lg border border-cyan-400/40" />
           <p className="min-h-5 text-sm">{vue.message}</p>
         </>
@@ -69,11 +69,11 @@ export function PartiesEnDirect({ regarder }: { regarder: (code: string) => void
   }, []);
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="font-semibold">🔴 {textes.enDirect}</h2>
+      <h2 className="font-semibold">{textes.enDirect}</h2>
       {liste.length === 0 && <p className="text-sm text-slate-400">{textes.personne}</p>}
       <div className="flex flex-wrap gap-2">
         {liste.map((p) => (
-          <Button key={p.code} size="sm" variant="outline" onClick={() => regarder(p.code)}>👁️ {p.pseudo} · {p.score} pts · niv. {p.niveau}</Button>
+          <Button key={p.code} size="sm" variant="outline" onClick={() => regarder(p.code)}>{p.pseudo} · {p.score} pts · niv. {p.niveau}</Button>
         ))}
       </div>
     </section>

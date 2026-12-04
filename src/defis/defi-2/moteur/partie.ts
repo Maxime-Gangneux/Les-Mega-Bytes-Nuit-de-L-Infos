@@ -10,7 +10,7 @@ import { SEQUENCES } from "../donnees/sequences";
 import { choisir, creerAleatoire, melanger } from "./aleatoire";
 import { avancerOmbre, creerOmbre, placerObjectifs, type Ombre } from "./objectifs";
 import { avancerBots, creerBot, PROFILS, toucheCercle, type Bot } from "./bots";
-import { dorer, eriger, EVENEMENTS_MONDE, pluie, secouer, type IdEvenement, type Meteore } from "./monde";
+import { attirer, dorer, eriger, EVENEMENTS_MONDE, pluie, secouer, type IdEvenement, type Meteore } from "./monde";
 import { GestionnaireEffets } from "./effets/gestionnaire";
 import { EFFETS, type ContexteEffet } from "./effets/registre";
 import type { Entrees } from "./entrees";
@@ -61,6 +61,7 @@ export class Partie {
   serieRestante = 0;
   victoire = false;
   surchauffe = 0;
+  gele = 0;
   rivaux: number[] = PROFILS.map(() => 0);
   meteores: Meteore[] = [];
   alerte: { id: IdEvenement; dans: number } | null = null;
@@ -157,7 +158,8 @@ export class Partie {
     this.demolitionRestante = Math.max(0, this.demolitionRestante - delta);
     if (this.demolitionRestante === 0) this.demolition = 0;
     this.animerMonde(delta);
-    this.animerBots(delta);
+    this.gele = Math.max(0, this.gele - delta);
+    if (this.gele === 0) this.animerBots(delta);
     this.signalerEnnemis(delta);
 
     this.ramasser(delta);
@@ -228,7 +230,7 @@ export class Partie {
     this.stats.botsTouches += 1;
     this.appliquerPoints("bot", points);
     this.evenements.emettre("botDetruit", { x: bot.x, y: bot.y });
-    this.message = `💥 ${PROFILS[bot.id].nom} pulvérisé !`;
+    this.message = `${PROFILS[bot.id].nom} pulvérisé !`;
   }
 
   private blesser(etourdissement: number, message: string): void {
@@ -260,7 +262,7 @@ export class Partie {
         }
       }
       for (const b of [...this.bots]) if (Math.hypot(b.x - m.x, b.y - m.y) < 45) this.abattre(b, 25);
-      if (Math.hypot(this.joueur.x - m.x, this.joueur.y - m.y) < 40) this.blesser(1, "☄️ Touché par un météore !");
+      if (Math.hypot(this.joueur.x - m.x, this.joueur.y - m.y) < 40) this.blesser(1, "Touché par un météore !");
       return false;
     });
   }
@@ -272,7 +274,15 @@ export class Partie {
   }
 
   private declencherEvenement(id: IdEvenement): void {
-    this.message = `⚠️ ${EVENEMENTS_MONDE[id].nom} : ${EVENEMENTS_MONDE[id].sous}`;
+    this.message = `${EVENEMENTS_MONDE[id].nom} : ${EVENEMENTS_MONDE[id].sous}`;
+    if (id === "gel") {
+      this.gele = 7;
+      if (this.ombre) this.ombre.gel = 7;
+    }
+    if (id === "magnetique") {
+      this.orbes = attirer(this.laby, this.orbes, this.joueur);
+      this.appliquerEffet({ type: "commandes-inversees", cible: "monde", duree: 5 });
+    }
     if (id === "seisme") secouer(this.laby, this.alea);
     if (id === "ruee") dorer(this.laby, this.joueur, this.alea);
     if (id === "murailles") eriger(this.laby, [this.joueur, ...this.bots], this.joueur, this.alea);
@@ -377,16 +387,16 @@ export class Partie {
     if (!gratuit) dire(`−${regle.temps} s`, "#fb7185");
     if (genre === "piege" && !gratuit) {
       this.demolition = 0;
-      this.blesser(CONFIG_JEU.etourdissementPiege, "💣 Mur piégé !");
+      this.blesser(CONFIG_JEU.etourdissementPiege, "Mur piégé !");
     }
     if (genre === "tresor") {
       const tirage = this.alea();
       if (tirage < 0.45) {
         this.tempsRestant += d.tempsTresor;
-        this.message = `⏱️ Trésor : +${d.tempsTresor} s !`;
+        this.message = `Trésor : +${d.tempsTresor} s !`;
       } else if (tirage < 0.75) {
         this.appliquerPoints("fragment", d.pointsTresor);
-        this.message = `💰 Trésor : +${d.pointsTresor} pts !`;
+        this.message = `Trésor : +${d.pointsTresor} pts !`;
       } else {
         const id = choisir(Object.keys(ACCESSOIRES), this.alea) as IdAccessoire;
         this.donnerAccessoire(id);
@@ -394,7 +404,7 @@ export class Partie {
       }
     }
     if (genre === "bordure") {
-      this.message = "🕳️ Brèche dans l'enceinte… quelque chose arrive !";
+      this.message = "Brèche dans l'enceinte… quelque chose arrive !";
       const libre = PROFILS.findIndex((_, i) => !this.bots.some((b) => b.id === i));
       if (libre >= 0) {
         this.morts = this.morts.filter((m) => m.id !== libre);
@@ -403,7 +413,7 @@ export class Partie {
     }
     if (this.demolition % d.surcharge === 0 && this.demolition > 0) {
       this.appliquerEffet({ type: "tir-different", cible: "soi", duree: d.dureeSurcharge, params: { tir: "large" } });
-      this.message = "🧨 DÉMOLISSEUR ! Canon large activé !";
+      this.message = "DÉMOLISSEUR ! Canon large activé !";
     }
   }
 
@@ -423,7 +433,7 @@ export class Partie {
     const bouclier = this.accessoires.indexOf("bouclier");
     if (delta < 0 && bouclier >= 0) {
       this.accessoires.splice(bouclier, 1);
-      this.message = "🛡️ Le bouclier absorbe la pénalité.";
+      this.message = "Le bouclier absorbe la pénalité.";
       delta = 0;
     }
     const avant = this.score;
@@ -466,6 +476,8 @@ export class Partie {
     this.joueur.vx = this.joueur.vy = 0;
     if (clic) this.stats.clics += 1;
     this.franchir(choix);
+    // Chaque salle provoque aussi un événement au hasard dans le labyrinthe.
+    this.annoncer(choisir(Object.keys(EVENEMENTS_MONDE) as IdEvenement[], this.alea));
   }
 
   nombre(id: IdAmelioration): number {
@@ -499,7 +511,7 @@ export class Partie {
       if (this.serie % CONFIG_JEU.surchauffe.serie === 0) {
         this.surchauffe = CONFIG_JEU.surchauffe.duree;
         this.etourdi = 0;
-        this.message = "🔥 SURCHAUFFE ! Invincible : fonce sur tout ce qui bouge !";
+        this.message = "SURCHAUFFE ! Invincible : fonce sur tout ce qui bouge !";
         this.evenements.emettre("surchauffe", {});
       }
       const multiplicateur = Math.min(c.multiplicateurMax, 1 + Math.floor(this.serie / c.parPalier));
@@ -511,7 +523,7 @@ export class Partie {
       if (!proche(fragment, 18)) return true;
       this.appliquerPoints("fragment", CONFIG_JEU.fragments.points * this.niveau);
       this.tempsRestant += CONFIG_JEU.fragments.temps;
-      this.message = this.fragments.length === 1 ? "🔓 Sortie ouverte ! Fonce !" : `💠 Fragment récupéré (+${CONFIG_JEU.fragments.temps} s)`;
+      this.message = this.fragments.length === 1 ? "Sortie ouverte ! Fonce !" : `Fragment récupéré (+${CONFIG_JEU.fragments.temps} s)`;
       this.evenements.emettre("ramasse", { ...centreCase(fragment), texte: "FRAGMENT !", couleur: "#fbbf24" });
       return false;
     });
@@ -524,7 +536,7 @@ export class Partie {
     if (!this.ombre) {
       if (this.tempsNiveau < c.delai) return;
       this.ombre = creerOmbre(this.laby, this.joueur);
-      this.message = "👁️ L'Oubli s'est réveillé… tire dessus pour le figer.";
+      this.message = "L'Oubli s'est réveillé… tire dessus pour le figer.";
     }
     avancerOmbre(this.laby, this.ombre, this.joueur, c.vitesse + c.parNiveau * (this.niveau - 1), delta);
     if (Math.hypot(this.ombre.x - this.joueur.x, this.ombre.y - this.joueur.y) > 18) return;
@@ -538,7 +550,7 @@ export class Partie {
     this.tempsRestant -= c.perteTemps;
     this.serie = 0;
     this.appliquerPoints("ombre", c.points);
-    this.message = `💀 L'Oubli t'a rattrapé : -${c.perteTemps} s`;
+    this.message = `L'Oubli t'a rattrapé : -${c.perteTemps} s`;
     this.evenements.emettre("joueurTouche", {});
     this.ombre = { ...creerOmbre(this.laby, this.joueur), gel: c.repit };
   }
@@ -572,7 +584,7 @@ export class Partie {
     if (!this.stats.sequences.includes(id)) this.stats.sequences.push(id);
     for (const effet of sequence.effets) this.appliquerEffet(effet);
     this.appliquerPoints("sequence", sequence.points);
-    this.message = `✨ Séquence cachée : ${sequence.nom} !`;
+    this.message = `Séquence cachée : ${sequence.nom} !`;
     this.evenements.emettre("sequenceDeclenchee", { id, nom: sequence.nom, indice: sequence.indice });
   }
 
@@ -677,7 +689,7 @@ export class Partie {
     const s = centreCase(this.laby.sortie);
     if (Math.hypot(this.joueur.x - s.x, this.joueur.y - s.y) > CONFIG_JEU.tailleCase * 0.5) return;
     if (this.fragments.length > 0) {
-      this.message = `🔒 Sortie verrouillée : encore ${this.fragments.length} fragment(s)`;
+      this.message = `Sortie verrouillée : encore ${this.fragments.length} fragment(s)`;
       return;
     }
     this.stats.niveauxTermines += 1;
@@ -745,7 +757,7 @@ export class Partie {
         return;
       }
       salle.utilisee = false;
-      this.message = "🗝️ Une salle se rouvre.";
+      this.message = "Une salle se rouvre.";
     }
     this.accessoires.splice(index, 1);
   }

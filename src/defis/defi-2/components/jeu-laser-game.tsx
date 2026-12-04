@@ -53,7 +53,8 @@ function photographier(p: Partie, fps: number, record: number): Affichage {
 export default function JeuLaserGame() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [pseudo, setPseudo] = useState("");
-  const [mode, setMode] = useState<Mode>("classique");
+  const mode: Mode = "classique";
+  const [tableaux, setTableaux] = useState(false);
   const [partie, setPartie] = useState<Partie | null>(null);
   const [vue, setVue] = useState<Affichage | null>(null);
   const [version, setVersion] = useState(0);
@@ -182,37 +183,26 @@ export default function JeuLaserGame() {
   };
 
   const rang = !partie ? "" : partie.victoire || partie.score >= 5000 ? "S" : partie.score >= 2500 ? "A" : partie.score >= 1200 ? "B" : partie.score >= 500 ? "C" : "D";
-  const NEON = "bg-gradient-to-r from-cyan-400 to-fuchsia-500 font-black text-slate-950 uppercase shadow-[0_0_30px_-5px_#d946ef] hover:brightness-110";
+  const PRINCIPAL = "rounded-none bg-amber-400 font-mono font-black tracking-widest text-slate-950 uppercase hover:bg-amber-300";
 
   return (
-    <section className="dark flex flex-col gap-3 rounded-2xl border border-cyan-400/30 bg-slate-950 bg-[radial-gradient(ellipse_at_top,rgba(88,28,135,0.45),transparent_60%)] p-4 text-slate-100 shadow-[0_0_60px_-15px_#7c3aed]">
-      <Button variant="ghost" size="sm" className="self-end" onClick={() => { son.current?.activer(); setMuet(son.current?.basculer() ?? false); }}>
+    <section className="dark flex flex-col gap-2 border border-slate-700 bg-slate-950 p-3 text-slate-100">
+      {(!partie || fini) && (
+      <Button variant="ghost" size="sm" className="self-end text-xs" onClick={() => { son.current?.activer(); setMuet(son.current?.basculer() ?? false); }}>
         {muet ? textes.sonNon : textes.sonOui}
       </Button>
+      )}
 
       {visiteur && !partie && <VueVisiteur code={visiteur} quitter={() => setVisiteur(null)} />}
 
       {!partie && !visiteur && (
-        <form className="flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); jouer(); }}>
-          <h2 className="bg-gradient-to-r from-cyan-300 via-fuchsia-400 to-amber-300 bg-clip-text text-center text-4xl font-black tracking-widest text-transparent uppercase sm:text-6xl">{textes.titre}</h2>
-          <div aria-hidden className="flex justify-center gap-4">
-            {["from-cyan-400 shadow-cyan-500/50", "from-fuchsia-500 shadow-fuchsia-500/50", "from-amber-400 shadow-amber-500/50"].map((c, i) => (
-              <div key={c} className={`flex h-24 w-16 items-center justify-center rounded-t-full border border-white/30 bg-gradient-to-b ${c} to-slate-950 text-3xl font-black shadow-[0_0_35px_-5px] motion-safe:animate-bounce`} style={{ animationDelay: `${i * 180}ms`, animationDuration: "2s" }}>?</div>
-            ))}
-          </div>
-          <p className="text-center font-medium text-amber-200">{textes.objectif}</p>
+        <form className="flex flex-col items-center gap-5 py-6" onSubmit={(e) => { e.preventDefault(); jouer(); }}>
+          <h2 className="font-mono text-4xl font-black tracking-[0.35em] uppercase sm:text-5xl">{textes.titre}</h2>
+          <p className="max-w-md text-center text-sm text-slate-300">{textes.objectif}</p>
           <SaisiePseudo valeur={pseudo} changer={setPseudo} />
-          <div className="grid gap-2 sm:grid-cols-4">
-            {(Object.keys(textes.modes) as Mode[]).map((m) => (
-              <button key={m} type="button" aria-pressed={m === mode} onClick={() => setMode(m)}
-                className={`rounded-xl border p-3 text-left transition ${m === mode ? "border-cyan-300 bg-cyan-400/15 shadow-[0_0_25px_-8px_#22d3ee]" : "border-white/15 bg-white/5 hover:border-white/40"}`}>
-                <span className="block font-bold uppercase">{textes.modes[m].nom}</span>
-                <span className="text-xs text-slate-300">{textes.modes[m].description}</span>
-              </button>
-            ))}
-          </div>
-          <Button type="submit" size="lg" className={`self-center px-16 ${NEON}`} disabled={!pseudoValide}>{textes.jouer}</Button>
-          <p className="text-center text-xs text-slate-400">{textes.instructions}</p>
+          <Button type="submit" size="lg" className={`px-16 ${PRINCIPAL}`} disabled={!pseudoValide}>{textes.jouer}</Button>
+          <p className="max-w-lg text-center text-xs text-slate-500">{textes.instructions}</p>
+          <Button type="button" variant="ghost" size="sm" aria-expanded={tableaux} onClick={() => setTableaux((v) => !v)}>{textes.classements}</Button>
         </form>
       )}
 
@@ -220,11 +210,11 @@ export default function JeuLaserGame() {
         <>
           <Hud vue={vue} />
           <div className="relative min-h-96 overflow-hidden rounded-xl border border-white/10 bg-slate-950">
-            <canvas ref={canvasRef} aria-label="Labyrinthe du Laser Game" className="mx-auto block aspect-[3/2] h-auto max-h-[70vh] w-full object-contain touch-none cursor-crosshair" />
+            <canvas ref={canvasRef} aria-label="Labyrinthe du Laser Game" className="mx-auto block aspect-[3/2] h-auto max-h-[var(--hauteur-jeu,70vh)] w-full object-contain touch-none cursor-crosshair" />
             <p role="status" className="pointer-events-none absolute inset-x-0 bottom-2 mx-auto w-fit max-w-[95%] rounded-full bg-slate-950/80 px-4 py-1 text-center text-sm font-semibold empty:hidden">{vue.message}</p>
             {vue.etat === "DECOMPTE" && (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-slate-950/60 p-4 text-center">
-                <p className="text-8xl font-black text-white drop-shadow-[0_0_25px_#22d3ee]">{Math.ceil(vue.decompte)}</p>
+                <p className="text-8xl font-black text-white">{Math.ceil(vue.decompte)}</p>
                 <p className="max-w-md font-semibold text-amber-200">{textes.objectif}</p>
               </div>
             )}
@@ -238,7 +228,7 @@ export default function JeuLaserGame() {
               e.currentTarget.blur();
               void navigator.clipboard?.writeText(`${window.location.origin}${window.location.pathname}?visiteur=${code}`).then(() => setCopie(true));
             }}>
-              👁️ {copie ? textes.copie : textes.partager} · {code}
+              {copie ? textes.copie : textes.partager} · {code}
             </Button>
           </div>
         </>
@@ -247,7 +237,7 @@ export default function JeuLaserGame() {
       {partie && fini && (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-white/15 bg-white/5 p-5 text-center">
           <h2 className="text-2xl font-black tracking-widest uppercase">{partie.victoire ? textes.victoire : textes.fin}</h2>
-          <p className="text-8xl font-black text-amber-300 drop-shadow-[0_0_30px_#f59e0b]">{rang}</p>
+          <p className="text-8xl font-black text-amber-300">{rang}</p>
           <p className="text-3xl font-black tabular-nums">{partie.score} pts</p>
           <p className="font-semibold text-cyan-300">
             {partie.score > record ? textes.nouveauRecord : `Plus que ${record - partie.score + 1} pts pour battre ton record !`}
@@ -264,14 +254,14 @@ export default function JeuLaserGame() {
             <li>Première sortie : {partie.stats.tempsSortie === null ? "jamais" : chrono(partie.stats.tempsSortie)}</li>
           </ul>
           <div className="flex gap-2">
-            <Button size="lg" className={NEON} onClick={jouer}>{textes.rejouer} (R)</Button>
+            <Button size="lg" className={PRINCIPAL} onClick={jouer}>{textes.rejouer} (R)</Button>
             <Button variant="outline" size="lg" onClick={quitter}>{textes.menu}</Button>
           </div>
         </div>
       )}
 
-      {!partie && !visiteur && <PartiesEnDirect regarder={setVisiteur} />}
-      {((!partie && !visiteur) || fini) && <Classements version={version} />}
+      {!partie && !visiteur && tableaux && <PartiesEnDirect regarder={setVisiteur} />}
+      {((!partie && !visiteur && tableaux) || fini) && <Classements version={version} />}
       {debug && <PanneauDebug partie={partie} fps={vue?.fps ?? 0} />}
     </section>
   );
