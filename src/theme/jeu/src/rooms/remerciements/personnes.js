@@ -1,13 +1,18 @@
 import * as THREE from "three"
 
 import { assetUrl } from "../../AssetLoader.js"
+import DEVELOPPEURS from "./developpeurs.json"
 
 /**
  * Galerie des remerciements : les 6 développeurs et les 4 professeurs du projet.
  *
- * À COMPLÉTER ENSEMBLE : chaque champ vide affiche « à compléter » dans le jeu.
+ * DÉVELOPPEURS : chacun remplit SA fiche dans developpeurs.json (prenom, nom, parcours, git, mail).
+ * - git : pseudo GitHub (ex. "slydertheo") ou lien complet ;
+ * - mail : adresse e-mail affichée dans la fiche.
+ *
+ * PROFESSEURS (ci-dessous) : chaque champ vide affiche « à compléter » dans le jeu.
  * - prenom, nom : affichés sur la plaque et dans la fiche ;
- * - role : rôle dans le projet (développeurs) ou matière / fonction (professeurs) ;
+ * - role : matière / fonction ;
  * - parcours : formation, parcours ;
  * - contribution : ce qu'il ou elle a apporté au projet ;
  * - message : un mot, une citation (facultatif) ;
@@ -15,16 +20,15 @@ import { assetUrl } from "../../AssetLoader.js"
  *   format portrait (environ 2 × 3). Tant qu'il est vide, un portrait provisoire est dessiné.
  */
 export const PERSONNES = [
-  ...[1, 2, 3, 4, 5, 6].map((n) => ({
-    id: `developpeur-${n}`,
-    groupe: "developpeurs",
+  ...DEVELOPPEURS.map((dev) => ({
     prenom: "",
     nom: "",
-    role: "",
     parcours: "",
-    contribution: "",
-    message: "",
+    git: "",
+    mail: "",
     photo: null,
+    ...dev,
+    groupe: "developpeurs",
   })),
   ...[1, 2, 3, 4].map((n) => ({
     id: `professeur-${n}`,
@@ -49,6 +53,12 @@ const A_COMPLETER = "À compléter."
 /** Numéro de la personne dans son groupe (1 à 6, ou 1 à 4). */
 const rang = (personne) => PERSONNES.filter((p) => p.groupe === personne.groupe).indexOf(personne) + 1
 
+/** « slydertheo » ou « https://github.com/slydertheo » → « github.com/slydertheo ». */
+function lienGithub(git) {
+  const valeur = git?.trim().replace(/^https?:\/\//, "").replace(/^github\.com\//, "").replace(/\/$/, "")
+  return valeur ? `github.com/${valeur}` : ""
+}
+
 /** Nom affiché : prénom et nom, ou « Développeur 3 » tant qu'ils ne sont pas renseignés. */
 export function nomAffiche(personne) {
   const nom = `${personne.prenom} ${personne.nom}`.trim()
@@ -64,12 +74,20 @@ export function fichePersonne(personne, image) {
   const groupe = GROUPES[personne.groupe]
   const titre = nomAffiche(personne)
   const total = PERSONNES.filter((p) => p.groupe === personne.groupe).length
+  const developpeur = personne.groupe === "developpeurs"
   const complete = Boolean(personne.role || personne.parcours || personne.contribution)
-  const sections = [
-    { titre: personne.groupe === "professeurs" ? "Matière, fonction" : "Rôle dans le projet", texte: personne.role || A_COMPLETER },
-    { titre: "Parcours", texte: personne.parcours || A_COMPLETER },
-    { titre: "Sa contribution", texte: personne.contribution || A_COMPLETER },
-  ]
+  // Développeurs : parcours, GitHub et mail seulement. Professeurs : matière, parcours, contribution.
+  const sections = developpeur
+    ? [
+        { titre: "Parcours", texte: personne.parcours || A_COMPLETER },
+        { titre: "GitHub", texte: lienGithub(personne.git) || A_COMPLETER },
+        { titre: "Mail", texte: personne.mail?.trim() || A_COMPLETER },
+      ]
+    : [
+        { titre: "Matière, fonction", texte: personne.role || A_COMPLETER },
+        { titre: "Parcours", texte: personne.parcours || A_COMPLETER },
+        { titre: "Sa contribution", texte: personne.contribution || A_COMPLETER },
+      ]
   const lignes = complete
     ? [
         `Voici ${titre}.`,
@@ -90,7 +108,7 @@ export function fichePersonne(personne, image) {
       type: "personne",
       entete: `Galerie des remerciements · ${groupe.titre}`,
       titre,
-      sousTitre: personne.role || (personne.groupe === "professeurs" ? "Matière ou fonction à compléter" : "Rôle à compléter"),
+      sousTitre: developpeur ? "Développeur du projet" : personne.role || "Matière ou fonction à compléter",
       couleur: groupe.couleur,
       image,
       sections,
@@ -177,6 +195,9 @@ export function imagePortrait(personne) {
   new THREE.TextureLoader().load(
     url,
     (photo) => {
+      // La photo n'a pas la taille du portrait provisoire : three.js alloue la texture GPU une fois pour
+      // toutes (stockage immuable), il faut donc la libérer pour qu'elle soit recréée à la bonne taille.
+      texture.dispose()
       texture.image = photo.image
       texture.needsUpdate = true
     },
