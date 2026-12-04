@@ -12,6 +12,9 @@ Corrections recommandées par l'auteur du pack (Troubleshooting-Blender.png) :
   - interpolation « Closest » : les palettes font 12×12 px, un pixel par couleur ;
   - matériaux opaques (l'import FBX les passe parfois en transparence).
 Les textures restent en PNG : une compression avec perte abîmerait les palettes.
+
+Ensuite, alléger le résultat :
+    python3 src/theme/jeu/outils/optimiser-glb.py <fichiers .glb produits>
 """
 
 import os

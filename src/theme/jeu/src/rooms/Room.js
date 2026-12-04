@@ -3,6 +3,7 @@ import * as THREE from "three"
 import { libererObjet } from "../AssetLoader.js"
 import { boite } from "../Collisions.js"
 import { creerCiel } from "../Sky.js"
+import { Visibilite } from "../Visibilite.js"
 
 /**
  * Base commune de toutes les salles : racine 3D, collisions, objets interactifs,
@@ -25,7 +26,10 @@ export class Room {
     this.obstacles = []
     /** @type {THREE.Object3D[]} murs que la caméra ne traverse pas */
     this.bloqueursCamera = []
-    /** @type {{position: THREE.Vector3, rayon: number, texte: string, hauteur?: number, action: () => void}[]} */
+    /**
+     * `nom` (facultatif) : objet à voir, que Bip compte, indique, et vers lequel le copilote IA peut emmener le visiteur.
+     * @type {{position: THREE.Vector3, rayon: number, texte: string, nom?: string, hauteur?: number, action: () => void}[]}
+     */
     this.interactifs = []
     /** @type {{position: THREE.Vector3, rayon: number, vers: string, arrivee?: string}[]} */
     this.portails = []
@@ -33,12 +37,15 @@ export class Room {
     this.apparitions = { depart: { position: new THREE.Vector3(), orientation: 0 } }
     this.animations = []
     this.tireur = false
+    /** Affichage selon le regard : objets cachés hors champ / au loin, tâches différées. */
+    this.visibilite = new Visibilite()
   }
 
   async construire() {}
 
   /** Appelée à chaque image. */
   update(dt, temps) {
+    this.visibilite.update(this.ctx.camera)
     this.ciel?.userData.update(temps, this.ctx.camera)
     for (const a of this.animations) a(dt, temps)
     this.animer?.(dt, temps)
@@ -49,6 +56,16 @@ export class Room {
   ajouter(...objets) {
     this.racine.add(...objets)
     return objets[0]
+  }
+
+  /**
+   * Animation exécutée seulement quand `objet` est affiché (inutile d'animer ce qu'on ne voit pas).
+   * Le temps continue de s'écouler : l'animation reprend au bon endroit.
+   */
+  animerSiVisible(objet, animer) {
+    this.animations.push((dt, temps) => {
+      if (this.visibilite.estVisible(objet)) animer(dt, temps)
+    })
   }
 
   ajouterCiel(options) {
@@ -96,6 +113,8 @@ export class Room {
   }
 
   dispose() {
+    this.detruite = true
+    this.visibilite.dispose()
     libererObjet(this.racine)
     this.racine.removeFromParent()
     this.ctx.loader.liberer(this.constructor.modeles)

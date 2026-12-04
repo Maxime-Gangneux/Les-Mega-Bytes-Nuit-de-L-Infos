@@ -3,6 +3,9 @@ import * as THREE from "three"
 import { fractionLibre, resoudreCollisions } from "./Collisions.js"
 import { PlaceholderRobot } from "./robot/PlaceholderRobot.js"
 
+/** Humeur du copilote (site) → expression de l'écran du robot (FaceScreen). */
+const EXPRESSIONS_IA = { listen: "ecoute", think: "reflechit", celebrate: "content", point: "content", fade: "triste", alert: "surpris" }
+
 const ECHELLE = 0.6
 const RAYON = 0.32
 const DISTANCE_REMARQUE = 4.5
@@ -45,6 +48,9 @@ const INDICATIONS = [
 /**
  * Bip, le petit robot guide : il marche à côté du visiteur et reste dans son champ de vision,
  * se tourne vers lui pour lui parler, lui indique où aller et lui raconte l'histoire des objets.
+ *
+ * Sur le site, Bip est aussi le copilote IA (défi 3) : T ouvre la discussion, son visage suit
+ * ce qu'il fait (il réfléchit, il parle) et il exécute les actions validées (voir Pont.js et main.js).
  */
 export class Guide {
   /** @param {object} ctx contexte du jeu (camera, ui, player, cameraRig, sauvegarde, audio) */
@@ -80,6 +86,10 @@ export class Guide {
     this.distancePas = 0
     this.minuteurExpression = 0
     this.vuesSalles = new Set()
+    /** Objet vers lequel Bip emmène le visiteur (demandé à l'IA) : { it, prochaineRelance } */
+    this.guidage = null
+    /** Humeur du copilote IA (même nom que sur le site) : idle | listen | think | talk | celebrate | point | fade… */
+    this.humeurIA = "idle"
 
     this.tmp = new THREE.Vector3()
     this.tmpVitesse = new THREE.Vector3()
@@ -130,9 +140,9 @@ export class Guide {
   /**
    * Dialogue complet (le joueur avance avec E ou un toucher).
    * @param {string[]} lignes
-   * @param {{ cible?: THREE.Vector3, expression?: string, tag?: string, surFin?: () => void }} [options]
+   * @param {{ cible?: THREE.Vector3, expression?: string, tag?: string, cartel?: object, surLigne?: (index: number) => void, surFin?: () => void }} [options]
    */
-  dire(lignes, { cible = null, expression = "content", tag, surFin } = {}) {
+  dire(lignes, { cible = null, expression = "content", tag, cartel, surLigne, surFin } = {}) {
     this.ctx.ui.cacherBulleBip()
     this.indication = null
     this.mode = cible ? "presenter" : "suivre"
@@ -141,11 +151,15 @@ export class Guide {
     this.enRoute = true
     this.visage.changerExpression(expression)
     this.derniereParole = this.temps
+    this.archiveEnCours = false
     this.ctx.ui.ouvrirDialogue(lignes, {
       tag,
+      cartel,
+      surLigne,
       surEcriture: (actif) => this.visage.parler(actif),
       surCaractere: (c, i) => {
-        if (i % 2 === 0 && c.trim()) this.ctx.audio?.bip()
+        // Pendant une archive audio, la voix du témoin remplace les bips de Bip
+        if (!this.archiveEnCours && i % 2 === 0 && c.trim()) this.ctx.audio?.bip()
       },
       surFin: () => {
         this.visage.parler(false)
@@ -161,12 +175,32 @@ export class Guide {
   /** Présente un objet (fiche { titre, categorie, texte }) situé en `cible`. */
   presenter(fiche, cible) {
     const intro = INTROS[Math.floor(Math.random() * INTROS.length)]
-    const lignes = fiche.lignes ?? [intro(fiche.titre), ...decouperPhrases(fiche.texte)]
-    if (!fiche.lignes && Math.random() < 0.5) lignes.push(CONCLUSIONS[Math.floor(Math.random() * CONCLUSIONS.length)])
+    const cartel = fiche.cartel
+    let lignes
+    if (cartel) {
+      // Pièce du musée : Bip suit le cartel, puis fait écouter l'archive audio
+      lignes = [
+        `${intro(cartel.titre)} Thème : ${cartel.theme.charAt(0).toLowerCase()}${cartel.theme.slice(1)}`,
+        ...decouperPhrases(cartel.description),
+        ...decouperPhrases(cartel.histoire),
+        `Écoute cette archive : « ${cartel.temoignage} »`,
+      ]
+    } else {
+      lignes = fiche.lignes ?? [intro(fiche.titre), ...decouperPhrases(fiche.texte)]
+      if (!fiche.lignes && Math.random() < 0.5) lignes.push(CONCLUSIONS[Math.floor(Math.random() * CONCLUSIONS.length)])
+    }
     const nouveau = this.#marquerPresente(cible)
     this.dire(lignes, {
       cible,
       tag: fiche.categorie,
+      cartel,
+      surLigne: (index) => {
+        if (!cartel) return
+        const archive = index === lignes.length - 1
+        this.archiveEnCours = archive
+        this.ctx.ui.marquerArchive(archive)
+        if (archive) this.ctx.audio?.archive(cartel.temoignage)
+      },
       // Après une présentation, le guide propose la suite de la visite
       surFin: () => {
         if (!nouveau || !this.ctx.sauvegarde.reglage("guideBavard")) return
@@ -193,9 +227,10 @@ export class Guide {
     )
   }
 
-  /** Le visiteur appuie sur E sans rien autour : Bip propose un objet à voir, ou fait la conversation. */
+  /** Le visiteur appuie sur E sans rien autour : discussion IA si elle est là, sinon Bip propose un objet à voir. */
   bavarder() {
     if (this.parle) return
+    if (this.ctx.pont?.connecte && this.ctx.ouvrirDiscussion?.()) return
     const salle = this.ctx.scenes?.salle
     if (salle && Math.random() < 0.5 && this.#indiquer(salle)) return
     const lignes = salle?.bavardages ?? BAVARDAGES
@@ -211,8 +246,13 @@ export class Guide {
     this.indication = null
     this.tempsImmobile = 0
     this.derniereIndication = this.temps
+    this.guidage = null
     if (premiereFois && salle.accueil?.length) {
-      setTimeout(() => this.dire(salle.accueil), 700)
+      const lignes = [...salle.accueil]
+      if (this.ctx.pont?.connecte && this.vuesSalles.size === 1) {
+        lignes.push("Et si tu as une question, appuie sur T : je réfléchis avec mon cerveau IA et je t'emmène où tu veux !")
+      }
+      setTimeout(() => this.dire(lignes), 700)
     } else {
       setTimeout(() => this.remarque(salle.retour ?? `Nous voilà dans la salle « ${salle.nom} » !`), 600)
     }
@@ -232,6 +272,51 @@ export class Guide {
     this.enRoute = false
     this.posJoueur = null
     this.vitesseJoueur.set(0, 0, 0)
+  }
+
+  // ---------- Copilote IA ----------
+
+  /**
+   * Le visage du robot suit l'humeur de la discussion IA (la même que les visages du panneau et de l'interface) :
+   * il écoute quand tu écris, réfléchit pendant la recherche, parle pendant la réponse,
+   * sourit quand il a trouvé ou te montre le chemin, baisse les yeux s'il n'a rien dans ses fiches.
+   */
+  humeur(pose) {
+    this.humeurIA = pose
+    if (this.parle) return // un dialogue du jeu est en cours : il garde la main
+    clearTimeout(this.minuteurExpression)
+    this.visage.parler(pose === "talk")
+    this.visage.changerExpression(EXPRESSIONS_IA[pose] ?? "normal")
+  }
+
+  /** Bip emmène le visiteur vers un objet de la salle, puis le lui présente à l'arrivée. */
+  guiderVers(it) {
+    this.guidage = { it, prochaineRelance: this.temps + 7 }
+    const { mots, cote } = this.#direction(it.position)
+    this.indication = { position: it.position.clone(), cote, fin: this.temps + 30 }
+    this.derniereIndication = this.temps
+    this.reagir("content", 1800)
+    this.remarque(`Suis-moi ! « ${it.nom} » est ${mots}.`, 4500)
+  }
+
+  #suivreGuidage() {
+    const g = this.guidage
+    if (!g) return
+    const { player } = this.ctx
+    const d = Math.hypot(g.it.position.x - player.position.x, g.it.position.z - player.position.z)
+    if (d < 2.4) {
+      // Arrivés : Bip raconte l'objet (comme si le visiteur avait appuyé sur E)
+      this.guidage = null
+      this.indication = null
+      if (!this.parle) g.it.action()
+      return
+    }
+    this.indication = { position: g.it.position, cote: this.indication?.cote ?? 1, fin: this.temps + 5 }
+    if (this.temps > g.prochaineRelance && !this.parle) {
+      g.prochaineRelance = this.temps + 9
+      this.indication.cote = this.#direction(g.it.position).cote
+      this.remarque(`Encore un peu : « ${g.it.nom} » est ${this.#direction(g.it.position).mots}.`, 3800)
+    }
   }
 
   // ---------- Mise à jour ----------
@@ -357,6 +442,7 @@ export class Guide {
       visible ? { x: (this.projection.x * 0.5 + 0.5) * window.innerWidth, y: (-this.projection.y * 0.5 + 0.5) * window.innerHeight } : null,
     )
 
+    if (enJeu) this.#suivreGuidage()
     if (enJeu && salle) this.#remarques(dt, salle)
   }
 
@@ -515,7 +601,7 @@ export class Guide {
 
   #remarques(dt, salle) {
     const { player, sauvegarde } = this.ctx
-    if (!sauvegarde.reglage("guideBavard")) return
+    if (!sauvegarde.reglage("guideBavard") || this.ctx.pont?.discussionOuverte || this.guidage) return
     this.tempsImmobile = player.allure > 0.05 ? 0 : this.tempsImmobile + dt
     if (this.parle || this.temps - this.derniereParole < 10) return
 
@@ -547,6 +633,7 @@ export class Guide {
     // Astuce si le visiteur ne bouge plus du tout
     if (this.tempsImmobile > 40) {
       this.tempsImmobile = 0
+      if (this.ctx.pont?.connecte && Math.random() < 0.5) return this.remarque("Une question ? Appuie sur T, je te réponds !")
       const astuces = salle.astuces ?? ASTUCES_GENERALES
       this.remarque(astuces[Math.floor(Math.random() * astuces.length)])
     }

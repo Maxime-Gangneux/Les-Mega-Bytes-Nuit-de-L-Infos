@@ -5,7 +5,7 @@
  * Dans la scène 3D, cette page est projetée sur l'écran de la machine (iframe) et prévient la scène (postMessage)
  * quand elle est prête, à la fin de chaque partie et quand le joueur quitte la borne.
  */
-import { useCallback, useEffect, useSyncExternalStore } from "react"
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
 import { useRouter } from "next/navigation"
 import { LogOut } from "lucide-react"
 
@@ -28,11 +28,17 @@ function dansLaScene() {
 
 const sansAbonnement = () => () => {}
 
+const focaliserJeu = () => document.querySelector<HTMLElement>("[data-borne-jeu] [tabindex]")?.focus({ preventScroll: true })
+
 export function BorneJeu({ jeu }: { jeu: BorneId }) {
   const router = useRouter()
   const borne = BORNES[jeu]
   // Dans la scène 3D, la page est l'écran même de la machine : pas d'en-tête, la scène gère la sortie.
-  const embarquee = useSyncExternalStore(sansAbonnement, dansLaScene, () => false)
+  // null tant qu'on ne sait pas (rendu serveur, hydratation) : on ne lance rien avant de savoir
+  const embarquee = useSyncExternalStore<boolean | null>(sansAbonnement, dansLaScene, () => null)
+  // Dans la scène, le jeu n'est lancé que quand le visiteur s'installe : la page préchargée ne consomme rien
+  const [activeParScene, setActiveParScene] = useState(false)
+  const lance = embarquee === false || activeParScene
 
   const envoyer = useCallback(
     (message: Envoi) => {
@@ -48,26 +54,33 @@ export function BorneJeu({ jeu }: { jeu: BorneId }) {
     else router.push("/")
   }, [envoyer, router])
 
-  // Le clavier va directement au jeu (Espace, Entrée… sans cliquer d'abord). Dans la scène 3D, seulement
-  // quand le joueur s'installe (message de la scène) : sinon la borne volerait le clavier au visiteur.
+  // Messages de la scène : lancer le jeu, le mettre en veille, lui donner le clavier.
+  // Le clavier va directement au jeu (Espace, Entrée… sans cliquer d'abord), seulement quand le joueur
+  // s'installe : sinon la borne volerait le clavier au visiteur.
   useEffect(() => {
-    envoyer({ type: "prete" })
-    const focaliser = () => document.querySelector<HTMLElement>("[data-borne-jeu] [tabindex]")?.focus({ preventScroll: true })
+    envoyer({ type: "chargee" })
     const surMessage = (e: MessageEvent) => {
-      if (e.source === window.parent && e.data?.source === "ndi-scene" && e.data.type === "focus") focaliser()
+      if (e.source !== window.parent || e.data?.source !== "ndi-scene") return
+      if (e.data.type === "activer") setActiveParScene(true)
+      else if (e.data.type === "veille") setActiveParScene(false)
+      else if (e.data.type === "focus") focaliserJeu()
     }
     window.addEventListener("message", surMessage)
-    const minuterie = dansLaScene() ? 0 : window.setTimeout(focaliser, 50)
-    return () => {
-      window.removeEventListener("message", surMessage)
-      window.clearTimeout(minuterie)
-    }
+    return () => window.removeEventListener("message", surMessage)
   }, [envoyer])
+
+  // Jeu lancé : on prévient la scène, et hors de la scène le clavier va au jeu tout de suite
+  useEffect(() => {
+    if (!lance) return
+    envoyer({ type: "prete" })
+    const minuterie = embarquee ? 0 : window.setTimeout(focaliserJeu, 50)
+    return () => window.clearTimeout(minuterie)
+  }, [lance, embarquee, envoyer])
 
   // Échap quitte la borne, sauf si une fenêtre du jeu (règles, coach…) est ouverte : elle se ferme d'abord.
   useEffect(() => {
     const surTouche = (e: KeyboardEvent) => {
-      if (e.key !== "Escape" || e.repeat) return
+      if (e.key !== "Escape" || e.repeat || !lance) return
       const fenetre = document.querySelector('[data-borne-jeu] [role="dialog"]')
       if (fenetre) {
         // Si le jeu n'a pas le focus, il ne verra pas la touche : on ferme sa fenêtre nous-mêmes
@@ -78,7 +91,7 @@ export function BorneJeu({ jeu }: { jeu: BorneId }) {
     }
     window.addEventListener("keydown", surTouche, true)
     return () => window.removeEventListener("keydown", surTouche, true)
-  }, [quitter])
+  }, [quitter, lance])
 
   const props = {
     className: "h-full w-full",
@@ -89,7 +102,7 @@ export function BorneJeu({ jeu }: { jeu: BorneId }) {
 
   return (
     <div className="fixed inset-0 z-[100] flex flex-col bg-[#0b0620] text-white">
-      <header hidden={embarquee} className="flex shrink-0 items-center gap-3 border-b border-fuchsia-400/30 bg-[#140c2b] px-3 py-2 shadow-[0_0_24px_rgba(255,63,164,0.25)]">
+      <header hidden={embarquee !== false} className="flex shrink-0 items-center gap-3 border-b border-fuchsia-400/30 bg-[#140c2b] px-3 py-2 shadow-[0_0_24px_rgba(255,63,164,0.25)]">
         <span aria-hidden className="size-2.5 animate-pulse rounded-full bg-fuchsia-400 shadow-[0_0_10px_#ff3fa4]" />
         <div className="mr-auto min-w-0">
           <p className="text-[0.65rem] font-semibold tracking-[0.2em] text-cyan-300/80 uppercase">Casino Chronos · Borne</p>
@@ -125,10 +138,14 @@ export function BorneJeu({ jeu }: { jeu: BorneId }) {
             </div>
           }
         >
-          {jeu === "trou-noir" && <TrouNoir {...props} />}
-          {jeu === "course-agent" && <CourseBorne {...props} />}
-          {jeu === "roulette" && <Roulette {...props} />}
-          {jeu === "machine-a-sous" && <MachineASous {...props} />}
+          {lance && (
+            <>
+              {jeu === "trou-noir" && <TrouNoir {...props} />}
+              {jeu === "course-agent" && <CourseBorne {...props} />}
+              {jeu === "roulette" && <Roulette {...props} />}
+              {jeu === "machine-a-sous" && <MachineASous {...props} />}
+            </>
+          )}
         </DefiGate>
       </main>
     </div>

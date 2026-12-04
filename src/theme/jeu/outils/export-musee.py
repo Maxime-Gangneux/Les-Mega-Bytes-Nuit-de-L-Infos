@@ -7,6 +7,9 @@ Utilisation (depuis la racine du dépôt) :
 Produit public/theme/jeu/assets/models/musee/decor.glb : les 95 objets du pack (murs, arches,
 colonnes, sols, escaliers, rambardes, bancs, socles, vitrines, cadres…), chacun à l'origine,
 transformations appliquées. La photo des cadres est réduite (1024 px) et compressée en WebP.
+
+Ensuite, alléger le résultat :
+    python3 src/theme/jeu/outils/optimiser-glb.py <fichiers .glb produits>
 """
 
 import os

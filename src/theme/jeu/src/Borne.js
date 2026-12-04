@@ -92,6 +92,9 @@ export class SessionBorne {
   enregistrer(borne) {
     borne.iframe = null
     borne.objet = null
+    /** Page chargée (jeu pas encore lancé). */
+    borne.chargee = false
+    /** Jeu lancé et affiché. */
     borne.pret = false
     this.bornes.push(borne)
   }
@@ -110,11 +113,16 @@ export class SessionBorne {
     iframe.title = `Borne : ${b.habillage.borne.titre}`
     iframe.allow = "autoplay; fullscreen; gamepad"
     iframe.tabIndex = -1
+    // Préchargée mais invisible tant qu'on ne s'installe pas : le navigateur ne la dessine pas
+    iframe.style.visibility = "hidden"
     iframe.src = `${ORIGINE_SITE}/casino/borne/${b.habillage.id}`
     const objet = new CSS3DObject(iframe)
     this.cssScene.add(objet)
+    // Dans le document tout de suite, pour que la page se précharge (la couche n'est dessinée qu'en jeu)
+    this.elementCamera.appendChild(iframe)
     b.iframe = iframe
     b.objet = objet
+    b.chargee = false
     b.pret = false
     this.#placer(b)
   }
@@ -126,6 +134,7 @@ export class SessionBorne {
     b.iframe.remove()
     b.iframe = null
     b.objet = null
+    b.chargee = false
     b.pret = false
     b.habillage.afficherJeu(false)
   }
@@ -202,8 +211,9 @@ export class SessionBorne {
 
   /** Dessine la couche des pages, après le rendu WebGL. */
   rendre() {
-    if (this.plat) return
-    if (this.bornes.some((b) => b.iframe)) this.css.render(this.cssScene, this.ctx.camera)
+    // Seule la page de la borne utilisée est visible : rien à projeter sinon
+    if (this.plat || !this.borne?.iframe) return
+    this.css.render(this.cssScene, this.ctx.camera)
   }
 
   /**
@@ -318,11 +328,14 @@ export class SessionBorne {
     if (!d || d.source !== "ndi-borne" || e.origin !== ORIGINE_SITE) return
     const b = this.bornes.find((x) => x.iframe && x.iframe.contentWindow === e.source)
     if (!b || d.jeu !== b.habillage.id) return
-    if (d.type === "prete") {
+    if (d.type === "chargee") {
+      b.chargee = true
+      if (b === this.borne) this.#activer(b)
+    } else if (d.type === "prete") {
+      if (b !== this.borne) return
       b.pret = true
-      b.habillage.changerEtat("veille")
       b.habillage.afficherJeu(true)
-      if (b === this.borne && this.phase === "jeu") {
+      if (this.phase === "jeu") {
         // Page prête après l'arrivée : la borne plein écran s'agrandit maintenant
         if (b.habillage.borne.pleinEcran && !this.plein) {
           this.aide.hidden = true
@@ -338,6 +351,21 @@ export class SessionBorne {
       b.habillage.flash(Boolean(d.gagne))
       this.ctx.reagir?.(d.gagne ? "content" : "surpris", 2200)
     }
+  }
+
+  /** Lance le jeu de la borne (il ne tournait pas tant qu'on ne s'installait pas). */
+  #activer(b) {
+    b.iframe.style.visibility = "visible"
+    b.iframe.contentWindow?.postMessage({ source: "ndi-scene", type: "activer" }, ORIGINE_SITE)
+  }
+
+  /** Met le jeu en veille : la page reste chargée, le jeu s'arrête et l'affiche reprend sa place. */
+  #veille(b) {
+    if (!b.iframe) return
+    b.pret = false
+    b.habillage.afficherJeu(false)
+    b.iframe.style.visibility = "hidden"
+    b.iframe.contentWindow?.postMessage({ source: "ndi-scene", type: "veille" }, ORIGINE_SITE)
   }
 
   /** Le clavier va au jeu de la borne (et directement à sa zone de jeu). */
@@ -402,6 +430,7 @@ export class SessionBorne {
     this.demandeFermeture = false
     this.bilan = { parties: 0, variation: 0 }
     this.#charger(borne)
+    if (borne.chargee) this.#activer(borne)
 
     controls.actif = false
     controls.reinitialiser()
@@ -483,6 +512,7 @@ export class SessionBorne {
   /** @param {boolean} [force] fin immédiate (salle déchargée) */
   #terminer(force = false) {
     const { ctx } = this
+    if (this.borne) this.#veille(this.borne)
     const { controls, ui, player, cameraRig, guide, camera } = ctx
     const d = this.depart
     camera.up.set(0, 1, 0)

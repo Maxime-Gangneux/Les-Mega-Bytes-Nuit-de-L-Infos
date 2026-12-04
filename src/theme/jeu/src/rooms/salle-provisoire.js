@@ -30,18 +30,25 @@ export function construireSalleProvisoire(salle, { couleur, sol, ciel, message, 
   // Bordure basse : collision circulaire approchée par des boîtes
   const bord = new THREE.MeshStandardMaterial({ color: couleur, emissive: couleur, emissiveIntensity: 0.6, roughness: 0.4 })
   const segments = 24
+  // Un seul appel de dessin pour les 24 segments (géométrie et matériau libérés avec la salle)
+  const murs = new THREE.InstancedMesh(new THREE.BoxGeometry(2.4, 0.5, 0.4), bord, segments)
+  murs.castShadow = true
+  murs.receiveShadow = true
+  const tmp = new THREE.Object3D()
   for (let i = 0; i < segments; i++) {
     const a = (i / segments) * Math.PI * 2
-    const mur = salle.ajouterMur(Math.cos(a) * 8.7, Math.sin(a) * 8.7, 2.4, 0.4, 0.5, bord)
-    mur.rotation.y = -a + Math.PI / 2
+    tmp.position.set(Math.cos(a) * 8.7, 0.25, Math.sin(a) * 8.7)
+    tmp.rotation.y = -a + Math.PI / 2
+    tmp.updateMatrix()
+    murs.setMatrixAt(i, tmp.matrix)
   }
-  // Les boîtes AABB des segments sont alignées sur les axes : on les remplace par un anneau plus fiable
-  salle.obstacles.length = 0
+  murs.computeBoundingSphere()
+  salle.ajouter(murs)
+  // Collision : les boîtes AABB des segments seraient alignées sur les axes, on utilise un anneau plus fiable
   for (let i = 0; i < 36; i++) {
     const a = (i / 36) * Math.PI * 2
     salle.ajouterObstacle(Math.cos(a) * 8.9, Math.sin(a) * 8.9, 1.2, 1.2)
   }
-  salle.bloqueursCamera.length = 0
 
   const panneau = creerPanneau(message, { largeur: 5, couleurBord: couleur, texture: { largeur: 1024, hauteur: 160, taille: 64 } })
   panneau.position.set(0, 2.2, -1)

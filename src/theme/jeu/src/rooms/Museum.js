@@ -1,8 +1,10 @@
 import * as THREE from "three"
 
 import { creerConeLumiere, creerPortail } from "./elements.js"
-import { exposer, MODELES_PIECES } from "./museum-pieces.js"
-import { creerAffiche, habillerToile, peindre } from "./musee/toiles.js"
+import { cheminQuotidien, exposerQuotidien, ficheQuotidien, MODELES_QUOTIDIEN, rayonQuotidien } from "./musee/quotidien.js"
+import { peindrePanneau } from "./musee/panneaux.js"
+import { creerAffiche, habillerToileDifferee } from "./musee/toiles.js"
+import { figer } from "../Visibilite.js"
 import { PoseurGlb } from "./poseur-glb.js"
 import { Room } from "./Room.js"
 
@@ -18,138 +20,86 @@ const RAYON_ANNEAU = 5.5
 /** Hauteur du dessus des socles à deux étages (Pedestal2 + Pedestal1). */
 const DESSUS_SOCLE = 0.42 + 0.74
 
-/** Fiches des 6 trésors (présentés par Bip). */
-const PIECES = [
-  {
-    id: "statue",
-    remarque: "Chut… Pas un bruit près des galets, sinon tout tombe.",
-    titre: "Équilibre",
-    categorie: "Sculpture abstraite",
-    texte:
-      "Cinq galets de marbre tiennent en équilibre depuis des siècles, sans colle ni magie. Le robot sculpteur qui les a posés n'a jamais osé éternuer depuis.",
-  },
-  {
-    id: "planete",
-    remarque: "Une planète entière posée sur un socle ! Approche, tu vas voir.",
-    titre: "Planète Doucéane",
-    categorie: "Corps céleste miniature",
-    texte:
-      "Une planète de poche capturée dans un champ de gravité. Ses océans sentent la menthe et sa petite lune fait le tour du socle toutes les huit secondes.",
-  },
-  {
-    id: "vieux-robot",
-    remarque: "Oh, c'est mon arrière-arrière-grand-robot ! Je te le présente ?",
-    titre: "Rouillé, modèle 1",
-    categorie: "Archives robotiques",
-    texte:
-      "L'ancêtre de tous les robots du musée. Il ne marche plus depuis 300 ans, mais il tourne encore la tête quand on passe devant lui.",
-  },
-  {
-    id: "cristal",
-    remarque: "Tu entends ce petit son ? C'est le cristal qui chante.",
-    titre: "Cristal d'aurore",
-    categorie: "Minéral stellaire",
-    texte:
-      "Né au cœur d'une étoile filante, ce cristal flotte et chante très doucement. Il change de couleur selon l'humeur des visiteurs.",
-  },
-  {
-    id: "fusee",
-    remarque: "La Pionnière ronronne encore… Viens, j'ai une histoire à te raconter.",
-    titre: "La Pionnière",
-    categorie: "Histoire de l'exploration",
-    texte:
-      "La toute première fusée à avoir atteint le musée flottant. Ses réacteurs ronronnent encore, par habitude.",
-  },
-  {
-    id: "tableau",
-    remarque: "Mon tableau préféré ! Regarde comme les étoiles tourbillonnent.",
-    titre: "La Nuit des Circuits",
-    categorie: "Peinture numérique",
-    texte:
-      "Un ciel tourbillonnant vu par les yeux d'un robot rêveur. Les étoiles sont peintes avec de la poussière de condensateur.",
-  },
-]
+/**
+ * Rotonde chronologique : les sept reliques de 2026 (n° 01 à 07), puis les inventions de 2046
+ * exposées au centre du musée (n° 08, 12, 14). Les n° 09, 10, 11 et 13 sont dans les niches et
+ * sous cordon, le n° 15 (le satellite) flotte au centre.
+ */
+const ROTONDE = ["telephone", "gobelet", "sac", "carte", "bitcoin", "casque-vr", "drone", "gourde", "lunettes", "casque-neuronal"]
 
 /**
- * Tableaux accrochés aux murs. `mur` : n (nord), o (ouest), e (est), m (façade de la mezzanine).
- * `peinture` : nom d'une peinture de toiles.js, ou null pour garder la photo d'origine du pack.
+ * Panneaux de l'exposition « Musée 2046 », dans les cadres du pack.
+ * `mur` : n (nord), o (ouest), e (est), m (façade de la mezzanine). `panneau` : contenu peint (musee/panneaux.js).
  */
 const TABLEAUX = [
   {
-    cadre: "Picture1", mur: "o", le: -6.5, y: 2.05, peinture: "nebuleuse",
-    titre: "La Nébuleuse du Chat", article: "le tableau ",
-    remarque: "Waouh, cette nébuleuse ! On dirait qu'elle ronronne.",
-    texte: "Peinte depuis la fenêtre d'une station orbitale. Si on plisse les yeux, on voit un chat géant fait de gaz et de poussière d'étoiles… qui fait la sieste depuis deux millions d'années.",
+    cadre: "Picture1", mur: "o", le: -6.5, y: 2.05,
+    panneau: { type: "collection", cle: "reliques", accroche: "Objets inspirés d'objets réels. Leurs récits sont fictifs." },
+    titre: "Collection 01 · Les reliques de 2026", article: "la ",
+    remarque: "La première collection : les objets de tous les jours, en 2026.",
+    texte: "Sept objets de 2026 : le smartphone fissuré, le gobelet de café jetable, le sac plastique, le plan de ville papier, la pièce Bitcoin, le casque de réalité virtuelle et le drone caméra. Ils sont inspirés d'objets réels, mais leurs récits sont fictifs. Tu les trouveras au début de la rotonde.",
   },
   {
-    cadre: "Picture2", mur: "o", le: 7, y: 2.05, peinture: "portrait",
-    titre: "Portrait de Rouillé", article: "le ",
-    remarque: "C'est encore mon arrière-arrière-grand-robot, en tableau cette fois !",
-    texte: "Rouillé a posé onze jours sans bouger pour ce portrait. Pour un robot, c'était facile : il s'était simplement mis en veille.",
+    cadre: "Picture2", mur: "o", le: 7, y: 2.05,
+    panneau: { type: "frise" },
+    titre: "Frise de 2026 à 2046", article: "la ",
+    remarque: "Vingt ans d'histoire sur un seul mur !",
+    texte: "En 2026, le smartphone, le gobelet et le sac plastique sont partout. Puis viennent les batteries réparables en 2038, les lunettes connectées en 2040, les bouteilles intelligentes dans les écoles en 2041, les stations de réparation robotisées en 2042, les cartes météo vivantes en 2043, et le programme de conservation des souvenirs en 2045. En 2046, le musée ouvre ses portes.",
   },
   {
-    cadre: "Picture3", mur: "e", le: -6.5, y: 2.05, peinture: "aurore",
-    titre: "Aurore sur Céphée", article: "le tableau ",
-    remarque: "Regarde ces couleurs ! C'est une aurore, là-bas, sur Céphée.",
-    texte: "Sur la planète Céphée, les aurores sont si fortes qu'on peut lire la nuit à leur lumière. Les habitants les appellent « les rideaux du ciel ».",
+    cadre: "Picture3", mur: "e", le: -6.5, y: 2.05,
+    panneau: { type: "collection", cle: "inventions", accroche: "Des concepts de science-fiction, pas des prédictions certaines." },
+    titre: "Collection 02 · Les inventions imaginées de 2046", article: "la ",
+    remarque: "La deuxième collection : des inventions imaginées pour 2046.",
+    texte: "Sept inventions imaginées : la bouteille intelligente, la batterie seconde vie, le robot réparateur, la graine de ville, les lunettes connectées, la carte météo vivante et le casque mémoire. Ce sont des concepts de science-fiction, pas des prédictions certaines. Cherche-les dans la rotonde, dans les niches du fond et sous les cordons.",
   },
   {
-    cadre: "Picture5", mur: "e", le: 7, y: 1.85, peinture: null,
-    titre: "Note sur fond bicolore", article: "l'œuvre ",
-    remarque: "Hum… un papier sur du rouge et du bleu. C'est de l'art terrien !",
-    texte: "Une œuvre venue de la Terre : un simple papier posé entre deux couleurs. Les critiques robots en débattent encore. Certains y voient l'infini, d'autres un pense-bête oublié.",
+    cadre: "Picture5", mur: "e", le: 7, y: 1.85,
+    panneau: {
+      type: "texte",
+      surtitre: "À propos de l'exposition",
+      titre: "Le vrai, l'inventé et le possible",
+      couleur: "#9dff7a",
+      paragraphes: [
+        "Les objets de 2026 sont inspirés d'objets réels. Leurs récits sont fictifs.",
+        "Les objets de 2046 sont des concepts de science-fiction, pas des prédictions certaines.",
+        "Les témoignages des archives audio sont reconstitués.",
+      ],
+    },
+    titre: "À propos de l'exposition", article: "le panneau ",
+    remarque: "Petit rappel important avant la visite !",
+    texte: "Les objets de 2026 sont inspirés d'objets réels, mais leurs récits sont fictifs. Les objets de 2046 sont des concepts de science-fiction, pas des prédictions certaines. Et les témoignages des archives audio sont reconstitués.",
   },
   {
-    cadre: "Picture7", mur: "n", le: -6.5, y: 1.85, peinture: "systeme",
-    titre: "Le Système Doux", article: "le tableau ",
-    remarque: "Cinq planètes et un soleil tout doux. Tu les comptes avec moi ?",
-    texte: "Le plus petit système solaire connu : cinq planètes tournent autour d'un soleil si doux qu'on peut le regarder sans lunettes.",
+    cadre: "Picture7", mur: "n", le: -6.5, y: 1.85,
+    panneau: { type: "collection", cle: "speciale", accroche: "Conservée pour rappeler une nouvelle responsabilité humaine." },
+    titre: "Collection 03 · Une pièce spéciale", article: "la ",
+    remarque: "Une seule pièce dans cette collection… et elle flotte !",
+    texte: "Une seule pièce, mais quelle pièce : le satellite de première génération, qui flotte au centre de la rotonde. Il rappelle qu'il faut aussi protéger l'environnement spatial.",
   },
   {
-    cadre: "Picture6", mur: "n", le: 6.5, y: 1.85, peinture: "trouNoir",
-    titre: "Le Trou Noir amoureux", article: "le tableau ",
-    remarque: "Un trou noir avec un cœur ! Il n'est pas si méchant, finalement.",
-    texte: "On dit que ce trou noir attire tout… sauf la tristesse. Les astronomes l'ont surnommé « le câlin cosmique ».",
+    cadre: "Picture6", mur: "n", le: 6.5, y: 1.85,
+    panneau: { type: "archives" },
+    titre: "Archives sonores", article: "les ",
+    remarque: "Tu veux entendre les gens de 2026 ? Suis-moi !",
+    texte: "Chaque pièce du musée a son archive audio : le témoignage reconstitué d'une personne de son époque. Approche-toi d'un objet et demande-moi : je te lis son cartel, puis je te fais écouter l'archive.",
   },
   {
-    cadre: "Picture4", mur: "m", le: -3, y: 1.25, peinture: "constellation",
-    titre: "Constellation de Bip", article: "la ",
-    remarque: "Hé ! Cette constellation… c'est moi ! Tu me reconnais ?",
-    texte: "Quinze étoiles qui dessinent un petit robot. Le jour où Bip a été allumé pour la première fois, elles ont brillé un peu plus fort. Enfin, c'est Bip qui le raconte.",
+    cadre: "Picture4", mur: "m", le: -3, y: 1.25,
+    panneau: { type: "slogan" },
+    titre: "La devise du musée", article: "",
+    remarque: "Hier était notre quotidien. Demain sera votre héritage.",
+    texte: "« Hier était notre quotidien. Demain sera votre héritage. » C'est la devise du Musée 2046 : les objets ordinaires d'aujourd'hui seront les archives de demain.",
   },
 ]
 
-/** Fiches des autres pièces exposées (sculptures, pyramide, diamant, vitrine). */
+/** Fiches des autres pièces exposées (vitrine des archives). */
 const FICHES = {
-  sculpture: {
-    titre: "Le Penseur de silice", article: "le ",
-    categorie: "Sculpture",
-    remarque: "Il réfléchit depuis tellement longtemps… À quoi, d'après toi ?",
-    texte: "Ce penseur réfléchit à une seule question depuis sa création : « Pourquoi les étoiles clignotent-elles ? ». Il est presque sûr d'avoir trouvé.",
-  },
-  sculpture1: {
-    titre: "Vague de marbre", article: "la ",
-    categorie: "Sculpture",
-    remarque: "Une vague en pierre ! Elle a l'air de bouger, non ?",
-    texte: "Taillée dans un bloc de marbre de la lune Thétys. Le sculpteur a voulu figer une vague de l'océan de Doucéane… qui sent toujours un peu la menthe.",
-  },
-  pyramide: {
-    titre: "La Pyramide de Céphée", article: "la ",
-    categorie: "Archéologie spatiale",
-    remarque: "Une pyramide venue d'une autre planète ! Ne franchis pas le cordon.",
-    texte: "Retrouvée enfouie sous les sables violets de Céphée. Personne ne sait qui l'a bâtie, mais elle pointe toujours exactement vers l'étoile la plus proche.",
-  },
-  diamant: {
-    titre: "Le Diamant d'Orion", article: "le ",
-    categorie: "Minéral précieux",
-    remarque: "Ça brille ! C'est le Diamant d'Orion. Le casino en rêve !",
-    texte: "Formé au cœur d'une naine blanche, c'est le diamant le plus pur de la galaxie. Le Casino Chronos a proposé de l'échanger contre un million de jetons. Le musée a refusé.",
-  },
   vitrine: {
-    titre: "Les carnets de bord", article: "les ",
-    categorie: "Archives",
-    remarque: "Les carnets des premiers explorateurs ! Ils sont fragiles, regarde sans toucher.",
-    texte: "Les journaux des pionniers du musée flottant. Le premier commence par : « Jour 1. Le musée flotte. Personne ne sait pourquoi. On reste quand même. »",
+    titre: "Registre des inventaires", article: "le ",
+    categorie: "Archives du musée",
+    remarque: "Le registre du musée ! Chaque objet y a son numéro, de 001 à 015.",
+    texte: "Chaque pièce du Musée 2046 y est inscrite avec son numéro d'inventaire, son époque, son thème et son histoire : de N° 001, le smartphone fissuré, à N° 015, le satellite de première génération. Les pages de 2046 sont encore blanches… pour les objets d'aujourd'hui.",
   },
 }
 
@@ -182,21 +132,28 @@ function regarder(x, z, cx, cz) {
 }
 
 export default class Museum extends Room {
-  static modeles = [DECOR, ...MODELES_PIECES, ...Object.values(MOBILIER)]
+  /**
+   * Chargement bloquant : seulement le décor et le mobilier. Les 15 objets du quotidien sont chargés
+   * en arrière-plan une fois le joueur arrivé, en commençant par ceux qu'il regarde.
+   */
+  static modeles = [DECOR, ...Object.values(MOBILIER)]
 
   constructor(ctx) {
     super(ctx)
     this.nom = "Musée des Étoiles"
     this.accueil = [
       "Salut ! Bienvenue au Musée des Étoiles. Moi, c'est Bip, et ce soir je suis ton guide.",
-      "Je marche à côté de toi. Approche-toi d'une œuvre et appuie sur E : je te raconte son histoire.",
+      "Ce soir, le musée présente « Musée 2046 » : les archives de notre civilisation, des reliques de 2026 aux inventions de 2046.",
+      "Approche-toi d'un objet et appuie sur E : je te lis son cartel, et je te fais écouter le témoignage de quelqu'un de son époque.",
       "Au fond des grandes arches, les portails mènent au casino, à la salle de surveillance et à la salle bonus. Suis les tapis rouges !",
     ]
-    this.retour = "Nous revoilà au musée ! Il reste peut-être des trésors à voir."
+    this.retour = "Nous revoilà au musée ! Il reste peut-être des archives à découvrir."
     this.astuces = [
-      "Les six trésors de la rotonde sont les plus précieux du musée. Tu les as tous vus ?",
+      "Fais le tour de la rotonde dans l'ordre : on part de 2026… et on arrive en 2046.",
+      "Hier était notre quotidien. Demain sera votre héritage. C'est la devise du musée !",
+      "Chaque objet a son archive audio : le témoignage de quelqu'un qui l'a connu.",
       "Les tapis rouges mènent aux arches : rouge pour le casino, bleu pour la surveillance, vert pour… surprise !",
-      "Il y a des tableaux sur tous les murs. Approche-toi, je connais leur histoire !",
+      "Les panneaux sur les murs présentent les trois collections. Approche-toi, je te les lis !",
       "La galerie du haut est fermée pour restauration. Dommage, la vue y est magnifique.",
       "Si tu veux changer la sensibilité ou le son, appuie sur Échap.",
     ]
@@ -207,6 +164,13 @@ export default class Museum extends Room {
       retourBonus: { position: new THREE.Vector3(0, 0, -9.4), orientation: 0 },
     }
     this.instancesLocales = []
+    /** Objets du quotidien en attente de chargement : { id, support } */
+    this.objetsDifferes = []
+    /** Objets de la racine à ne pas figer ni cacher automatiquement (animés, gérés à part). */
+    this.dynamiques = new Set()
+    /** Options de visibilité particulières par objet (sinon : réglages par défaut du décor). */
+    this.optionsVisibilite = new Map()
+    this.chargementLance = false
   }
 
   async construire() {
@@ -225,6 +189,105 @@ export default class Museum extends Room {
     this.#bibliotheque()
     this.#mezzanine()
     this.#verdure()
+    this.#optimiserDecor()
+  }
+
+  // ---------- Affichage selon le regard ----------
+
+  /**
+   * Décor statique : matrices figées, objets cachés hors du champ de vision (avec une marge pour
+   * leurs ombres) et ombres coupées au loin.
+   */
+  #optimiserDecor() {
+    this.racine.updateMatrixWorld(true)
+    for (const objet of [...this.racine.children]) {
+      if (this.dynamiques.has(objet) || objet.isLight || objet === this.ciel) continue
+      figer(objet)
+      if (objet.isInstancedMesh) continue // dallages : un seul appel de dessin chacun, toujours utiles
+      this.visibilite.enregistrer(objet, { ombresJusqua: 16, ...this.optionsVisibilite.get(objet) })
+    }
+    this.optionsVisibilite.clear()
+  }
+
+  /**
+   * Socle vide d'un objet du quotidien : le modèle y sera inséré à son arrivée.
+   * @returns {THREE.Group}
+   */
+  #exposer(id) {
+    const support = new THREE.Group()
+    support.name = `quotidien-${id}`
+    this.ajouter(support)
+    this.dynamiques.add(support)
+    this.objetsDifferes.push({ id, support })
+    return support
+  }
+
+  /** Appelée à chaque image (Room.update). */
+  animer() {
+    if (!this.chargementLance) {
+      // 1re image : la caméra est en place, on peut prioriser selon ce que voit le joueur
+      this.chargementLance = true
+      for (const { id, support } of this.objetsDifferes) {
+        this.visibilite.enregistrer(support, { rayon: rayonQuotidien(id), marge: 1.5, statique: true })
+      }
+      this.#chargerEnArrierePlan()
+    }
+  }
+
+  /** Priorité d'un support : sa distance, très pénalisée s'il est hors du champ de vision. */
+  #priorite(support) {
+    const p = support.getWorldPosition(new THREE.Vector3())
+    return this.visibilite.distance(p) + (this.visibilite.dansChamp(p, 1.5) ? 0 : 40)
+  }
+
+  /** Trois téléchargements à la fois, toujours le plus prioritaire d'abord. */
+  async #chargerEnArrierePlan() {
+    const file = [...this.objetsDifferes]
+    const ouvrier = async () => {
+      while (file.length && !this.detruite) {
+        file.sort((a, b) => this.#priorite(a.support) - this.#priorite(b.support))
+        const { id, support } = file.shift()
+        try {
+          await this.ctx.loader.chargerTout([cheminQuotidien(id)])
+        } catch (erreur) {
+          console.warn(`Modèle du quotidien non chargé : ${id}`, erreur)
+          continue
+        }
+        if (this.detruite) return
+        // Insertion étalée (une par image), la plus proche d'abord
+        this.visibilite.differer(() => this.#inserer(id, support), () => this.#priorite(support))
+      }
+    }
+    await Promise.all([ouvrier(), ouvrier(), ouvrier()])
+  }
+
+  /** Place le modèle chargé sur son socle, avec une petite apparition en douceur. */
+  async #inserer(id, support) {
+    if (this.detruite) return
+    const { objet, animer } = exposerQuotidien(id, this.ctx.loader)
+    // Shaders compilés avant l'affichage : pas de saccade à l'apparition
+    try {
+      await this.ctx.renderer.compileAsync(objet, this.ctx.camera, this.ctx.scene)
+    } catch {
+      /* compilation à la volée au premier rendu */
+    }
+    if (this.detruite) return
+    support.scale.setScalar(0.001)
+    support.add(objet)
+    let t = 0
+    let apparu = false
+    this.animerSiVisible(support, (dt, temps) => {
+      if (!apparu) {
+        t = Math.min(1, t + dt / 0.45)
+        const k = 1 + 2.2 * Math.pow(t - 1, 3) + 1.2 * Math.pow(t - 1, 2) // léger rebond
+        support.scale.setScalar(Math.max(0.001, k))
+        if (t >= 1) {
+          support.scale.setScalar(1)
+          apparu = true
+        }
+      }
+      animer(dt, temps)
+    })
   }
 
   // ---------- Outils ----------
@@ -386,7 +449,10 @@ export default class Museum extends Room {
       objet.position.copy(p)
       objet.rotation.y = versHall
       this.ajouter(objet)
-      this.animations.push(animer)
+      this.dynamiques.add(objet) // contient une lumière : jamais caché, mais animé seulement s'il est dans le champ
+      this.animations.push((dt, temps) => {
+        if (this.visibilite.dansChamp(p, 2.5)) animer(dt, temps)
+      })
       const entree = point(bord + 1.9, 0)
       this.portails.push({ position: entree, rayon: 1.1, vers: aile.vers, nom: aile.nom })
 
@@ -410,25 +476,18 @@ export default class Museum extends Room {
     }
   }
 
-  /** Rotonde centrale : les six trésors sur leurs socles, l'étoile holographique au milieu. */
+  /** Rotonde centrale : dix pièces dans l'ordre chronologique, le satellite au milieu. */
   #rotonde() {
-    // Cœur : dalle de pierre, cordon et étoile
+    // Cœur : dalle de pierre et cordon
     const { x: cx, z: cz } = CENTRE_ANNEAU
     this.poser("Pedestal2", cx, cz)
     this.poser("StoneSlab", cx, cz, { y: 0.42 })
     this.poser("RopeBarrierFull", cx, cz, { echelle: 1.35 })
     this.ajouterObstacle(cx, cz, 2.8, 2.8)
-    const etoile = new THREE.Mesh(
-      new THREE.IcosahedronGeometry(0.55, 0),
-      new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: "#ffd36e", emissiveIntensity: 2.2, flatShading: true }),
-    )
-    etoile.position.set(cx, 2, cz)
-    this.ajouter(etoile)
-    this.animations.push((dt, temps) => {
-      etoile.rotation.y += dt * 0.6
-      etoile.rotation.x = Math.sin(temps * 0.5) * 0.3
-      etoile.position.y = 2 + Math.sin(temps * 1.4) * 0.15
-    })
+    // Au centre, le satellite flotte au-dessus de la dalle
+    const satellite = this.#exposer("satellite")
+    satellite.position.set(cx, 2.7, cz)
+    this.#fiche(new THREE.Vector3(cx, 0, cz), ficheQuotidien("satellite"), { rayon: 3.1, hauteur: 2.4 })
 
     // Colonnes autour de la rotonde
     for (const a of [Math.PI / 4, (3 * Math.PI) / 4, (5 * Math.PI) / 4, (7 * Math.PI) / 4]) {
@@ -437,24 +496,23 @@ export default class Museum extends Room {
       this.poser("Column", x, z, { collision: true })
     }
 
-    // Banc face à l'étoile
+    // Banc face au satellite
     this.poser("Bench1", cx, cz + 3.6, { rot: Math.PI, collision: true })
 
     const spotsReels = this.ctx.qualite.spotsReels
-    PIECES.forEach((piece, i) => {
-      const angle = (i * Math.PI) / 3
+    ROTONDE.forEach((id, i) => {
+      const angle = (i * Math.PI * 2) / ROTONDE.length
       const x = cx + Math.cos(angle) * RAYON_ANNEAU
       const z = cz + Math.sin(angle) * RAYON_ANNEAU
       this.poser("Pedestal2", x, z)
       this.poser("Pedestal1", x, z, { y: 0.42, rot: angle })
       this.ajouterObstacle(x, z, 1.6, 1.6)
 
-      const { objet, animer } = exposer(piece.id, this.ctx.loader)
-      objet.position.set(x, DESSUS_SOCLE, z)
-      objet.lookAt(cx, DESSUS_SOCLE, cz)
-      objet.rotateY(Math.PI)
-      this.ajouter(objet)
-      this.animations.push(animer)
+      const support = this.#exposer(id)
+      support.position.set(x, DESSUS_SOCLE, z)
+      support.lookAt(cx, DESSUS_SOCLE, cz)
+      support.rotateY(Math.PI)
+      const fiche = ficheQuotidien(id)
 
       const cone = creerConeLumiere({ hauteur: 4.4, rayon: 1.15, opacite: 0.07 })
       cone.position.set(x, 5.2, z)
@@ -465,11 +523,11 @@ export default class Museum extends Room {
         spot.target.position.set(x, DESSUS_SOCLE, z)
         this.ajouter(spot, spot.target)
       }
-      this.#fiche(new THREE.Vector3(x, 0, z), piece, { rayon: 2.1, hauteur: 2.9 })
+      this.#fiche(new THREE.Vector3(x, 0, z), fiche, { rayon: 1.9, hauteur: 2.4 })
     })
   }
 
-  /** Tableaux du pack, repeints de scènes cosmiques, avec leur rampe de spots. */
+  /** Cadres du pack : les panneaux de l'exposition « Musée 2046 », avec leur rampe de spots. */
   #tableaux() {
     const murs = {
       // [position du tableau, rotation] selon le mur et la coordonnée le long du mur
@@ -478,17 +536,21 @@ export default class Museum extends Room {
       e: (le) => [new THREE.Vector3(DX - 0.27, 0, le), -Math.PI / 2],
       m: (le) => [new THREE.Vector3(le, 0, 9.74), Math.PI],
     }
-    TABLEAUX.forEach((t, i) => {
+    TABLEAUX.forEach((t) => {
       const [p, rot] = murs[t.mur](t.le)
       this.poser(t.cadre, p.x, p.z, { y: t.y, rot, centrer: false })
       const toile = this.poser(`${t.cadre}Image`, p.x, p.z, { y: t.y, rot, centrer: false })
-      if (t.peinture) habillerToile(toile, (ratio) => peindre(t.peinture, ratio, i + 3))
+      // Le panneau n'est peint (canvas 1024 px) qu'à sa première apparition à l'écran
+      const peindreToile = habillerToileDifferee(toile, (ratio) => peindrePanneau(t.panneau, ratio))
+      this.optionsVisibilite.set(toile, {
+        premiereFois: () => this.visibilite.differer(peindreToile, () => this.visibilite.distance(p)),
+      })
       if (t.mur !== "m") this.poser("LightWallSmall", p.x, p.z, { y: 3.85, rot, centrer: false })
       const devant = new THREE.Vector3(Math.sin(rot), 0, Math.cos(rot))
-      this.#fiche(p.clone().addScaledVector(devant, 0.4), { ...t, categorie: "Peinture" }, { rayon: 3, hauteur: t.y })
+      this.#fiche(p.clone().addScaledVector(devant, 0.4), { ...t, categorie: "Musée 2046" }, { rayon: 3, hauteur: t.y, texte: "Lire le panneau" })
     })
 
-    // Bancs face aux grands tableaux des murs ouest et est, avec une barrière basse
+    // Bancs face aux grands panneaux des murs ouest et est, avec une barrière basse
     for (const s of [-1, 1]) {
       const x = s * (DX - 2.6)
       this.poser("Bench", x, -6.5, { rot: s < 0 ? -Math.PI / 2 : Math.PI / 2, collision: true })
@@ -510,15 +572,16 @@ export default class Museum extends Room {
   /** Deux niches à colonnes dans le mur nord, chacune abritant une sculpture. */
   #niches() {
     const niches = [
-      ["Arch3", -10.5, "Sculpture", FICHES.sculpture],
-      ["Arch5", 10.5, "Sculpture1", FICHES.sculpture1],
+      ["Arch3", -10.5, "robot-reparateur"],
+      ["Arch5", 10.5, "serre"],
     ]
-    for (const [arche, x, sculpture, fiche] of niches) {
+    for (const [arche, x, id] of niches) {
       this.poser(arche, x, -DZ)
       // Les deux piliers de l'arche (l'ouverture fait 1,44 m)
       for (const s of [-1, 1]) this.ajouterObstacle(x + s * 1.38, -DZ + 0.6, 1.4, 1.2)
       this.poser("Pedestal", x, -DZ + 0.75)
-      this.poser(sculpture, x, -DZ + 0.75, { y: 0.79 })
+      this.#exposer(id).position.set(x, 0.79, -DZ + 0.75)
+      const fiche = ficheQuotidien(id)
       this.ajouterObstacle(x, -DZ + 0.75, 0.7, 0.7)
       const cone = creerConeLumiere({ hauteur: 3, rayon: 0.6, opacite: 0.09 })
       cone.position.set(x, 3.0, -DZ + 0.75)
@@ -527,30 +590,20 @@ export default class Museum extends Room {
     }
   }
 
-  /** Pyramide et diamant de part et d'autre de l'aile mystère, protégés par des cordons. */
+  /** Écran du climat et caisse « Seconde vie », de part et d'autre de l'aile mystère, protégés par des cordons. */
   #piecesSousCordon() {
     const z = -9.6
-    // Pyramide
-    this.poser("Pedestal2", -4.4, z)
-    this.poser("Piramid", -4.4, z, { y: 0.42, rot: 0.4 })
-    this.poser("RopeBarrierFull", -4.4, z, { echelle: 1.1 })
-    this.ajouterObstacle(-4.4, z, 2.3, 2.3)
-    this.#fiche(new THREE.Vector3(-4.4, 0, z), FICHES.pyramide, { rayon: 2.6, hauteur: 2.2 })
-
-    // Diamant, qui tourne lentement et scintille
-    this.poser("Pedestal1", 4.4, z)
-    const diamant = this.poser("Diamond", 4.4, z, { y: 0.74 })
-    this.poser("RopeBarrierFull", 4.4, z, { echelle: 1.1 })
-    this.ajouterObstacle(4.4, z, 2.3, 2.3)
-    const eclat = new THREE.PointLight("#9fe8ff", 2.5, 4, 1.6)
-    eclat.position.set(4.4, 1.6, z + 0.6)
-    this.ajouter(eclat)
-    this.animations.push((dt, temps) => {
-      diamant.rotation.y += dt * 0.7
-      diamant.position.y = 0.78 + Math.sin(temps * 1.5) * 0.04
-      eclat.intensity = 2.2 + Math.sin(temps * 5.3) * 0.6 + Math.sin(temps * 13.1) * 0.3
-    })
-    this.#fiche(new THREE.Vector3(4.4, 0, z), FICHES.diamant, { rayon: 2.6, hauteur: 2 })
+    for (const [x, id] of [
+      [-4.4, "ecran-climat"],
+      [4.4, "caisse"],
+    ]) {
+      this.poser("Pedestal2", x, z)
+      this.poser("RopeBarrierFull", x, z, { echelle: 1.1 })
+      this.ajouterObstacle(x, z, 2.3, 2.3)
+      this.#exposer(id).position.set(x, 0.42, z) // face avant vers le centre du musée (+Z)
+      const fiche = ficheQuotidien(id)
+      this.#fiche(new THREE.Vector3(x, 0, z), fiche, { rayon: 2.6, hauteur: 2 })
+    }
 
     for (const x of [-4.4, 4.4]) {
       const cone = creerConeLumiere({ hauteur: 4.4, rayon: 1.2, opacite: 0.07 })
@@ -583,7 +636,7 @@ export default class Museum extends Room {
         { texte: "← Casino Chronos", couleur: "#ff8a9a" },
         { texte: "→ Salle de surveillance", couleur: "#8fe3ff" },
         { texte: "↑ Aile mystère", couleur: "#b9ff9f" },
-        { texte: "● Rotonde des trésors", couleur: "#ffd36e" },
+        { texte: "● Rotonde 2026 → 2046", couleur: "#ffd36e" },
       ],
     })
     affiche.position.set(0, 0.95, 0.035)
@@ -597,7 +650,7 @@ export default class Museum extends Room {
         this.ctx.ui.ouvrirInfo({
           categorie: "Plan du musée",
           titre: "Où aller ?",
-          texte: "Au centre, la rotonde et ses six trésors. À gauche, l'arche rouge du Casino. À droite, l'arche bleue de la Surveillance. Tout au fond, l'aile mystère. Et partout sur les murs, des tableaux !",
+          texte: "Au centre, la rotonde : les reliques de 2026, puis les inventions de 2046, avec le satellite qui flotte au milieu. Au fond, dans les niches et sous les cordons, d'autres inventions de 2046. À gauche, l'arche rouge du Casino. À droite, l'arche bleue de la Surveillance. Tout au fond, l'aile mystère.",
         }),
     })
 
@@ -625,7 +678,7 @@ export default class Museum extends Room {
     })
   }
 
-  /** Coin lecture au sud-est : tables, chaises, livres et vitrines des carnets de bord. */
+  /** Salle des archives au sud-est : tables, chaises, livres et vitrines du registre des inventaires. */
   #bibliotheque() {
     const x = DX - 3.4
     this.poser("Table2", x, 5.4, { rot: -Math.PI / 2, collision: true })
@@ -649,18 +702,30 @@ export default class Museum extends Room {
     this.poser("Book1", DX - 4.6, 9.6, { y: 0.6, rot: 1.2 })
     this.#fiche(new THREE.Vector3(DX - 1.4, 0, 6.5), FICHES.vitrine, { rayon: 2.6, hauteur: 1.4 })
 
-    // Affiche d'atlas sur un panneau d'exposition
+    // Affiche des archives sur un panneau d'exposition
     const panneau = this.poser("ExhibitPanel2", x - 2.2, 3.6, { rot: -Math.PI / 2 - 0.5, collision: true })
-    const atlas = creerAffiche({ titre: "ATLAS", sousTitre: "des constellations", picto: "🌌", couleur: "#c9a6ff", largeur: 0.9, hauteur: 1.1 })
-    atlas.position.set(0, 0.95, 0.035)
-    panneau.add(atlas)
+    const archives = creerAffiche({
+      titre: "ARCHIVES",
+      sousTitre: "du Musée 2046",
+      couleur: "#c9a6ff",
+      largeur: 0.9,
+      hauteur: 1.1,
+      lignes: [
+        { texte: "● 001–007  Reliques de 2026", couleur: "#ffb45a" },
+        { texte: "● 008–014  Inventions de 2046", couleur: "#5ee6ff" },
+        { texte: "● 015  Pièce spéciale", couleur: "#c9a6ff" },
+        { texte: "Registre · archives sonores", couleur: "#e8defa" },
+      ],
+    })
+    archives.position.set(0, 0.95, 0.035)
+    panneau.add(archives)
     this.interactifs.push({
       position: new THREE.Vector3(x, 0, 6.5),
       rayon: 1.6,
       hauteur: 1.3,
       texte: "Feuilleter un livre",
       action: () => {
-        const titres = ["« Les étoiles pour les nuls »", "« Mille et une nébuleuses »", "« Bien huiler son robot »", "« Le Petit Prince des astéroïdes »"]
+        const titres = ["« 2026 : une journée ordinaire »", "« Réparer plutôt que jeter »", "« Petite histoire du sac plastique »", "« Villes vertes, mode d'emploi »", "« Le ciel encombré : satellites et débris »"]
         this.ctx.ui.toast(`Tu feuillettes ${titres[Math.floor(Math.random() * titres.length)]}…`)
       },
     })
@@ -728,7 +793,10 @@ export default class Museum extends Room {
   }
 
   dispose() {
+    this.detruite = true
     for (const i of this.instancesLocales) i.dispose()
     super.dispose()
+    // Objets du quotidien chargés en arrière-plan (absents de static modeles)
+    this.ctx.loader.liberer(MODELES_QUOTIDIEN)
   }
 }
