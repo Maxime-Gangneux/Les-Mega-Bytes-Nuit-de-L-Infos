@@ -33,7 +33,7 @@ export function capacitesBip(jeu?: { salle: string; proche?: string; objets: { n
       id: "guide",
       titre: "Je te guide vers une œuvre",
       detail: dansJeu ? "Je marche devant toi jusqu'à elle." : "Dans le jeu, je marche devant toi.",
-      exemple: autreObjet ? `Montre-moi « ${autreObjet} »` : "Montre-moi les tableaux",
+      exemple: autreObjet ? `Montre-moi « ${autreObjet} »` : "Montre-moi le smartphone fissuré",
     },
     { id: "visite", titre: "Je compose ta visite", detail: "Selon le temps que tu as.", exemple: "Compose-moi une visite de 5 minutes" },
     {

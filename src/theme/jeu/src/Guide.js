@@ -140,9 +140,9 @@ export class Guide {
   /**
    * Dialogue complet (le joueur avance avec E ou un toucher).
    * @param {string[]} lignes
-   * @param {{ cible?: THREE.Vector3, expression?: string, tag?: string, surFin?: () => void }} [options]
+   * @param {{ cible?: THREE.Vector3, expression?: string, tag?: string, cartel?: object, surLigne?: (index: number) => void, surFin?: () => void }} [options]
    */
-  dire(lignes, { cible = null, expression = "content", tag, surFin } = {}) {
+  dire(lignes, { cible = null, expression = "content", tag, cartel, surLigne, surFin } = {}) {
     this.ctx.ui.cacherBulleBip()
     this.indication = null
     this.mode = cible ? "presenter" : "suivre"
@@ -151,11 +151,15 @@ export class Guide {
     this.enRoute = true
     this.visage.changerExpression(expression)
     this.derniereParole = this.temps
+    this.archiveEnCours = false
     this.ctx.ui.ouvrirDialogue(lignes, {
       tag,
+      cartel,
+      surLigne,
       surEcriture: (actif) => this.visage.parler(actif),
       surCaractere: (c, i) => {
-        if (i % 2 === 0 && c.trim()) this.ctx.audio?.bip()
+        // Pendant une archive audio, la voix du témoin remplace les bips de Bip
+        if (!this.archiveEnCours && i % 2 === 0 && c.trim()) this.ctx.audio?.bip()
       },
       surFin: () => {
         this.visage.parler(false)
@@ -171,12 +175,32 @@ export class Guide {
   /** Présente un objet (fiche { titre, categorie, texte }) situé en `cible`. */
   presenter(fiche, cible) {
     const intro = INTROS[Math.floor(Math.random() * INTROS.length)]
-    const lignes = fiche.lignes ?? [intro(fiche.titre), ...decouperPhrases(fiche.texte)]
-    if (!fiche.lignes && Math.random() < 0.5) lignes.push(CONCLUSIONS[Math.floor(Math.random() * CONCLUSIONS.length)])
+    const cartel = fiche.cartel
+    let lignes
+    if (cartel) {
+      // Pièce du musée : Bip suit le cartel, puis fait écouter l'archive audio
+      lignes = [
+        `${intro(cartel.titre)} Thème : ${cartel.theme.charAt(0).toLowerCase()}${cartel.theme.slice(1)}`,
+        ...decouperPhrases(cartel.description),
+        ...decouperPhrases(cartel.histoire),
+        `Écoute cette archive : « ${cartel.temoignage} »`,
+      ]
+    } else {
+      lignes = fiche.lignes ?? [intro(fiche.titre), ...decouperPhrases(fiche.texte)]
+      if (!fiche.lignes && Math.random() < 0.5) lignes.push(CONCLUSIONS[Math.floor(Math.random() * CONCLUSIONS.length)])
+    }
     const nouveau = this.#marquerPresente(cible)
     this.dire(lignes, {
       cible,
       tag: fiche.categorie,
+      cartel,
+      surLigne: (index) => {
+        if (!cartel) return
+        const archive = index === lignes.length - 1
+        this.archiveEnCours = archive
+        this.ctx.ui.marquerArchive(archive)
+        if (archive) this.ctx.audio?.archive(cartel.temoignage)
+      },
       // Après une présentation, le guide propose la suite de la visite
       surFin: () => {
         if (!nouveau || !this.ctx.sauvegarde.reglage("guideBavard")) return

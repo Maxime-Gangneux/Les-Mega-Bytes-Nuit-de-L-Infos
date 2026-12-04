@@ -816,3 +816,58 @@ body:has(#discussion-bip:not([hidden])) #hud-raccourcis { opacity: 0; }
 .db-pied span { display: inline-flex; align-items: center; gap: 4px; }
 .db-pied-ia { flex-basis: 100%; justify-content: center; opacity: 0.8; }
 body.mobile .db-pied span:not(.db-pied-ia) { display: none; }
+
+/* ---------- Cartel du musée (pièce présentée par Bip) ---------- */
+#cartel {
+  --cartel-accent: var(--or);
+  position: fixed;
+  top: 72px;
+  right: max(18px, env(safe-area-inset-right));
+  width: min(370px, 38vw);
+  max-height: calc(100dvh - 72px - 190px);
+  overflow-y: auto;
+  padding: 18px 20px 16px;
+  border-radius: 20px;
+  background: linear-gradient(170deg, rgba(36, 26, 72, 0.9), rgba(16, 11, 34, 0.92));
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 3px solid var(--cartel-accent);
+  box-shadow: var(--ombre), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(14px);
+  z-index: 12;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  scrollbar-width: thin;
+  animation: cartel-entree 0.4s cubic-bezier(0.2, 1, 0.3, 1);
+}
+#cartel[hidden] { display: none; }
+@keyframes cartel-entree { from { opacity: 0; transform: translateX(24px); } }
+.cartel-entete { margin: 0 0 6px; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; color: var(--cartel-accent); }
+.cartel-titre { margin: 0; font-size: 1.35rem; line-height: 1.2; font-weight: 900; }
+.cartel-theme { margin: 4px 0 12px; font-style: italic; color: var(--texte-doux); }
+.cartel-infos { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); }
+.cartel-infos div { display: contents; }
+.cartel-infos dt { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase; color: var(--texte-doux); align-self: center; }
+.cartel-infos dd { margin: 0; font-weight: 700; }
+#cartel h3 { margin: 12px 0 3px; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--cartel-accent); }
+.cartel-texte { margin: 0; }
+.cartel-archive { margin-top: 14px; padding: 2px 14px 12px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(0, 0, 0, 0.18); transition: border-color 0.3s, box-shadow 0.3s; }
+.cartel-archive h3 { display: flex; align-items: center; gap: 8px; }
+.cartel-archive blockquote { margin: 4px 0 6px; font-size: 0.95rem; font-weight: 700; font-style: italic; }
+.cartel-source { margin: 0; font-size: 0.72rem; color: var(--texte-doux); }
+#cartel.archive .cartel-archive { border-color: var(--cartel-accent); box-shadow: 0 0 22px color-mix(in srgb, var(--cartel-accent) 35%, transparent); }
+.cartel-onde { display: inline-flex; align-items: center; gap: 2px; height: 12px; }
+.cartel-onde i { width: 3px; height: 4px; border-radius: 2px; background: var(--cartel-accent); }
+#cartel.archive .cartel-onde i { animation: onde 0.9s ease-in-out infinite; }
+#cartel.archive .cartel-onde i:nth-child(2) { animation-delay: 0.15s; }
+#cartel.archive .cartel-onde i:nth-child(3) { animation-delay: 0.3s; }
+#cartel.archive .cartel-onde i:nth-child(4) { animation-delay: 0.45s; }
+@keyframes onde { 50% { height: 12px; } }
+.cartel-slogan { margin: 14px 0 0; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.72rem; font-style: italic; color: var(--texte-doux); text-align: center; }
+/* Petits écrans : le cartel se limite à l'essentiel, Bip lit le reste */
+@media (max-width: 760px), (max-height: 520px) {
+  #cartel { top: 64px; width: min(300px, 46vw); font-size: 0.78rem; max-height: calc(100dvh - 64px - 170px); }
+  #cartel h3:not(.cartel-archive h3), .cartel-texte, .cartel-slogan { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #cartel, #cartel.archive .cartel-onde i { animation: none; }
+}
