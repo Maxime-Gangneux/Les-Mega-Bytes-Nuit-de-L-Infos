@@ -230,12 +230,20 @@ export function libererMateriau(materiau) {
   for (const valeur of Object.values(materiau)) {
     if (valeur && valeur.isTexture) valeur.dispose()
   }
+  // Shaders personnalisés : leurs textures sont dans les uniforms, pas sur le matériau
+  if (materiau.uniforms) {
+    for (const { value } of Object.values(materiau.uniforms)) {
+      if (value?.isTexture && !value.isRenderTargetTexture) value.dispose()
+    }
+  }
   materiau.dispose()
 }
 
 /** Libère tout ce qui n'est pas marqué comme partagé dans une hiérarchie d'objets. */
 export function libererObjet(racine) {
   racine.traverse((o) => {
+    // Lumières : leur carte d'ombres (render target 2048²) reste sinon en mémoire GPU après la salle
+    if (o.isLight) o.dispose?.()
     if (o.userData.partage) return
     if (o.geometry) o.geometry.dispose()
     if (o.material) for (const m of [].concat(o.material)) libererMateriau(m)

@@ -1,7 +1,7 @@
 import * as THREE from "three"
 
 import { creerConeLumiere, creerPortail } from "./elements.js"
-import { cheminQuotidien, exposerQuotidien, ficheQuotidien, MODELES_QUOTIDIEN, rayonQuotidien } from "./musee/quotidien.js"
+import { cheminQuotidien, exposerQuotidien, ficheQuotidien, libererQuotidien, MODELES_QUOTIDIEN, rayonQuotidien } from "./musee/quotidien.js"
 import { peindrePanneau } from "./musee/panneaux.js"
 import { creerAffiche, habillerToileDifferee } from "./musee/toiles.js"
 import { figer } from "../Visibilite.js"
@@ -797,6 +797,7 @@ export default class Museum extends Room {
     for (const i of this.instancesLocales) i.dispose()
     super.dispose()
     // Objets du quotidien chargés en arrière-plan (absents de static modeles)
+    libererQuotidien()
     this.ctx.loader.liberer(MODELES_QUOTIDIEN)
   }
 }

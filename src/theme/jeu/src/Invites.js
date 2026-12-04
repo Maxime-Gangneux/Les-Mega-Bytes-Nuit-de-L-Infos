@@ -18,6 +18,9 @@ export class Invites {
     this.elements = []
     this.projection = new THREE.Vector3()
     this.regard = new THREE.Vector3()
+    // Réutilisés à chaque image (pas d'allocation dans la boucle de jeu)
+    this.candidats = []
+    this.utilises = new Set()
     for (let i = 0; i < MAX_INVITES; i++) this.elements.push(this.#creer(surToucher))
   }
 
@@ -46,6 +49,8 @@ export class Invites {
       nom: el.querySelector(".invite-nom"),
       objet: null,
       etat: "",
+      transform: "",
+      attenuation: "",
     }
   }
 
@@ -75,7 +80,8 @@ export class Invites {
     const hauteur = window.innerHeight
 
     // Les objets proches et devant nous (l'objet actif en premier)
-    const candidats = []
+    const candidats = this.candidats
+    candidats.length = 0
     for (const it of interactifs) {
       const dx = it.position.x - position.x
       const dz = it.position.z - position.z
@@ -88,8 +94,10 @@ export class Invites {
     }
     candidats.sort((a, b) => (a.it === actif ? -1 : b.it === actif ? 1 : a.d - b.d))
 
-    const utilises = new Set()
-    for (const { it, d } of candidats.slice(0, MAX_INVITES)) {
+    const utilises = this.utilises
+    utilises.clear()
+    for (let i = 0; i < Math.min(candidats.length, MAX_INVITES); i++) {
+      const { it, d } = candidats[i]
       // Garde le même élément pour le même objet (transitions fluides)
       let e = this.elements.find((x) => x.objet === it && !utilises.has(x))
       if (!e) e = this.elements.find((x) => !x.objet && !utilises.has(x)) ?? this.elements.find((x) => !utilises.has(x))
@@ -105,7 +113,12 @@ export class Invites {
       const marge = it === actif ? 150 : 30
       const x = THREE.MathUtils.clamp((this.projection.x * 0.5 + 0.5) * largeur, marge, largeur - marge)
       const y = THREE.MathUtils.clamp((-this.projection.y * 0.5 + 0.5) * hauteur, hauteur * 0.3, hauteur * 0.74)
-      e.el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`
+      // Styles écrits seulement s'ils changent (moins de recalculs de style à chaque image)
+      const transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`
+      if (transform !== e.transform) {
+        e.transform = transform
+        e.el.style.transform = transform
+      }
 
       if (e.objet !== it) {
         e.objet = it
@@ -115,7 +128,11 @@ export class Invites {
       }
       // Le point s'estompe en s'éloignant
       const loin = THREE.MathUtils.clamp((d - it.rayon) / PORTEE_POINT, 0, 1)
-      e.el.style.setProperty("--attenuation", (1 - loin * 0.4).toFixed(2))
+      const attenuation = (1 - loin * 0.4).toFixed(2)
+      if (attenuation !== e.attenuation) {
+        e.attenuation = attenuation
+        e.el.style.setProperty("--attenuation", attenuation)
+      }
       this.#etat(e, it === actif ? "proche" : "loin")
     }
     for (const e of this.elements) {

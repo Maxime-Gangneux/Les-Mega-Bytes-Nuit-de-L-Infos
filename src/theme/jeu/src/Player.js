@@ -5,6 +5,8 @@ import { resoudreCollisions } from "./Collisions.js"
 const VITESSE_MAX = 4.6
 const ACCELERATION = 12
 const RAYON = 0.42
+/** Lissage de l'allure (balancement de tête, pas) : évite qu'elle varie d'une image à l'autre. */
+const LISSAGE_ALLURE = 10
 
 /**
  * Le visiteur (le joueur, vu à la première personne) : déplacement relatif au regard,
@@ -48,13 +50,22 @@ export class Player {
 
     const avantX = this.position.x
     const avantZ = this.position.z
-    this.position.x += this.vitesse.x * dt
-    this.position.z += this.vitesse.z * dt
+    const vouluX = avantX + this.vitesse.x * dt
+    const vouluZ = avantZ + this.vitesse.z * dt
+    this.position.x = vouluX
+    this.position.z = vouluZ
     resoudreCollisions(this.position, this.rayon, obstacles)
+    // Contre un mur, la vitesse « dans le mur » est annulée : on glisse le long sans à-coup,
+    // et on repart aussitôt quand on change de direction (pas d'élan accumulé contre l'obstacle).
+    if (dt > 0 && (this.position.x !== vouluX || this.position.z !== vouluZ)) {
+      this.vitesse.x = (this.position.x - avantX) / dt
+      this.vitesse.z = (this.position.z - avantZ) / dt
+    }
     const parcouru = Math.hypot(this.position.x - avantX, this.position.z - avantZ)
     this.distanceParcourue += parcouru
 
-    this.allure = dt > 0 ? Math.min(1, parcouru / dt / VITESSE_MAX) : 0
+    const allure = dt > 0 ? Math.min(1, parcouru / dt / VITESSE_MAX) : 0
+    this.allure += (allure - this.allure) * (1 - Math.exp(-LISSAGE_ALLURE * dt))
     this.orientation = lacet + Math.PI
   }
 }

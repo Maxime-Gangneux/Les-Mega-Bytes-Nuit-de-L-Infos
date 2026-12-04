@@ -17,7 +17,7 @@ import { Invites } from "./Invites.js"
 import { Menu } from "./Menu.js"
 import { Player } from "./Player.js"
 import { Pont, SALLES_JEU, slug } from "./Pont.js"
-import { detecterQualite, estMobile, NIVEAUX } from "./Quality.js"
+import { detecterQualite, estMobile, NIVEAUX, ORDRE_QUALITE } from "./Quality.js"
 import { CHEMIN_ROBOT, GlbRobot } from "./robot/GlbRobot.js"
 import { sauvegarde } from "./Save.js"
 import { SceneManager } from "./SceneManager.js"
@@ -28,9 +28,12 @@ const ui = new UI({ mobile })
 ui.progression(0.05, "Démarrage du moteur 3D")
 
 // ---------- Qualité ----------
+/** Qualité choisie en mode « Automatique » : détectée au démarrage, abaissée si le jeu n'est pas fluide. */
+let qualiteAuto = detecterQualite()
+const qualiteAutomatique = () => !NIVEAUX[sauvegarde.reglage("qualite")]
 const idQualiteSauvee = () => {
   const id = sauvegarde.reglage("qualite")
-  return NIVEAUX[id] ? id : detecterQualite()
+  return NIVEAUX[id] ? id : qualiteAuto
 }
 let idQualite = idQualiteSauvee()
 
@@ -43,7 +46,8 @@ renderer.setSize(window.innerWidth, window.innerHeight)
 renderer.outputColorSpace = THREE.SRGBColorSpace
 renderer.toneMapping = THREE.ACESFilmicToneMapping
 renderer.toneMappingExposure = 0.95
-renderer.shadowMap.type = THREE.PCFSoftShadowMap
+// PCFSoftShadowMap n'existe plus dans cette version de three (il retombait de toute façon sur PCF)
+renderer.shadowMap.type = THREE.PCFShadowMap
 // Les ombres ne sont recalculées qu'une image sur deux (voir boucle) : gros gain GPU, invisible à l'œil
 renderer.shadowMap.autoUpdate = false
 
@@ -59,12 +63,13 @@ pmrem.dispose()
 let composer = null
 /**
  * Échelle de résolution dynamique (1 = pleine résolution).
- * Sur ordinateur on reste toujours en pleine résolution (plancher à 1) ; seul le mobile peut descendre.
+ * Mobile : jusqu'à 75 %. Ordinateur : jamais sous la définition native de l'écran (1 pixel CSS = 1 pixel) ;
+ * seuls les écrans haute densité (×1,5, ×2) peuvent donc descendre, et seulement si le jeu passe sous 50 i/s.
  */
 let echelleResolution = 1
-const ECHELLE_MIN = mobile ? 0.75 : 1
 /** Sur ordinateur : toujours la pleine définition de l'écran, quelle que soit la qualité. */
 const ratioPixels = (q) => Math.min(window.devicePixelRatio, mobile ? q.pixelRatioMax : 2)
+const echelleMin = () => (mobile ? 0.75 : Math.min(1, 1 / ratioPixels(NIVEAUX[idQualite])))
 function appliquerResolution() {
   const q = NIVEAUX[idQualite]
   const ratio = Math.max(0.5, ratioPixels(q) * echelleResolution)
@@ -80,11 +85,18 @@ function preparerRendu() {
   renderer.shadowMap.enabled = q.ombres
   renderer.shadowMap.needsUpdate = true
   if (q.bloom && !composer) {
-    const cible = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, { type: THREE.HalfFloatType, samples: 4 })
+    const cible = new THREE.WebGLRenderTarget(window.innerWidth, window.innerHeight, { type: THREE.HalfFloatType, samples: q.msaa })
     composer = new EffectComposer(renderer, cible)
     composer.addPass(new RenderPass(scene, camera))
     composer.addPass(new UnrealBloomPass(new THREE.Vector2(window.innerWidth / 2, window.innerHeight / 2), 0.35, 0.4, 1.6))
     composer.addPass(new OutputPass())
+  }
+  // Anticrénelage selon la qualité (les cibles sont recréées au prochain rendu)
+  if (composer && composer.renderTarget1.samples !== q.msaa) {
+    for (const cible of [composer.renderTarget1, composer.renderTarget2]) {
+      cible.samples = q.msaa
+      cible.dispose()
+    }
   }
   composer?.setPixelRatio(renderer.getPixelRatio())
   composer?.setSize(window.innerWidth, window.innerHeight)
@@ -468,7 +480,11 @@ boutonBipTactile.addEventListener("pointerdown", (e) => {
 
 // ---------- Boucle ----------
 let etat = "chargement" // chargement | titre | jeu
-const horloge = new THREE.Clock()
+/**
+ * Instant de l'image précédente (horodatage de requestAnimationFrame) : plus régulier que
+ * performance.now() lu pendant la boucle, donc des déplacements et une caméra sans micro-saccades.
+ */
+let dernierInstant = null
 let temps = 0
 let images = 0
 let tempsFps = 0
@@ -478,11 +494,14 @@ let numeroImage = 0
 let imagesPerf = 0
 let tempsPerf = 0
 let bonnesFenetres = 0
+/** Fenêtres de 2 s lentes d'affilée en définition native (la qualité ne baisse qu'après 2). */
+let mauvaisesFenetres = 0
 function reinitialiserMesureFps() {
   imagesPerf = 0
   tempsPerf = 0
   bonnesFenetres = 0
-  horloge.getDelta()
+  mauvaisesFenetres = 0
+  dernierInstant = null
 }
 function adapterResolution(dtReel) {
   if (dtReel > 0.25) return // à-coup isolé (onglet, chargement) : ignoré
@@ -492,10 +511,20 @@ function adapterResolution(dtReel) {
   const fps = imagesPerf / tempsPerf
   imagesPerf = 0
   tempsPerf = 0
-  if (fps < 50 && echelleResolution > ECHELLE_MIN) {
-    echelleResolution = Math.max(ECHELLE_MIN, echelleResolution - 0.15)
+  if (fps >= 45) mauvaisesFenetres = 0
+  if (fps < 50 && echelleResolution > echelleMin()) {
+    echelleResolution = Math.max(echelleMin(), echelleResolution - 0.15)
     bonnesFenetres = 0
     appliquerResolution()
+  } else if (fps < 45 && qualiteAutomatique() && idQualite !== ORDRE_QUALITE.at(-1) && !scenes.enTransition && !borne.actif && !rechargementQualite) {
+    // Toujours pas fluide en définition native : en mode automatique, on baisse d'un cran de qualité
+    // (un choix manuel dans les réglages est toujours respecté)
+    if (++mauvaisesFenetres < 2) return
+    mauvaisesFenetres = 0
+    qualiteAuto = ORDRE_QUALITE[ORDRE_QUALITE.indexOf(idQualite) + 1]
+    bonnesFenetres = 0
+    ui.toast(`Qualité graphique ajustée (${NIVEAUX[qualiteAuto].nom.toLowerCase()}) pour rester fluide`, 3000)
+    changerQualite()
   } else if (fps >= 58 && echelleResolution < 1) {
     // Remonte prudemment : 3 fenêtres fluides d'affilée (évite le yo-yo)
     if (++bonnesFenetres >= 3) {
@@ -515,7 +544,7 @@ function majBoucle() {
   if (doitTourner === boucleActive) return
   boucleActive = doitTourner
   if (doitTourner) {
-    horloge.getDelta() // pas de saut de temps à la reprise
+    dernierInstant = null // pas de saut de temps à la reprise
     reinitialiserMesureFps()
     renderer.shadowMap.needsUpdate = true
   }
@@ -532,8 +561,9 @@ if ("IntersectionObserver" in window) {
   }).observe(canvas)
 }
 
-function boucle() {
-  const dtReel = horloge.getDelta()
+function boucle(instant = performance.now()) {
+  const dtReel = dernierInstant === null ? 1 / 60 : Math.max(0, (instant - dernierInstant) / 1000)
+  dernierInstant = instant
   const dt = Math.min(dtReel, 0.05)
   const salle = scenes.salle
 
@@ -584,7 +614,10 @@ function boucle() {
 }
 
 // Débogage en développement uniquement : avancer la boucle à la main (onglet en arrière-plan, tests)
-if (import.meta.env.DEV) ctx.image = boucle
+if (import.meta.env.DEV) {
+  ctx.image = boucle
+  Object.defineProperty(ctx, "composer", { get: () => composer })
+}
 
 // ---------- Démarrage ----------
 async function demarrer() {

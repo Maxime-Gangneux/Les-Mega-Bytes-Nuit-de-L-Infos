@@ -169,6 +169,7 @@ export class UI {
     const ecrire = () => {
       n += 1
       zone.innerHTML = rendreTexte(texte, n)
+      this.tailleBulleBip = null // le texte a changé : taille à remesurer
       surCaractere?.(texte[n - 1], n)
       if (n < texte.length) {
         this.minuteurBulleBip = setTimeout(ecrire, delaiApres(texte, n - 1))
@@ -194,12 +195,19 @@ export class UI {
     if (el.hidden) return
     el.classList.toggle("hors-ecran", !position)
     if (position) {
+      // Taille mesurée seulement quand le texte change : lire offsetWidth à chaque image
+      // forcerait le navigateur à recalculer la mise en page à chaque image
+      this.tailleBulleBip ??= { l: el.offsetWidth, h: el.offsetHeight }
       // La bulle reste entièrement dans l'écran, même si Bip est tout au bord
-      const demi = el.offsetWidth / 2 + 10
-      const x = Math.min(Math.max(position.x, demi), window.innerWidth - demi)
-      const y = Math.max(position.y, el.offsetHeight + 24)
-      el.style.left = `${x}px`
-      el.style.top = `${y}px`
+      const demi = this.tailleBulleBip.l / 2 + 10
+      const x = Math.round(Math.min(Math.max(position.x, demi), window.innerWidth - demi))
+      const y = Math.round(Math.max(position.y, this.tailleBulleBip.h + 24))
+      if (x !== this.xBulleBip || y !== this.yBulleBip) {
+        this.xBulleBip = x
+        this.yBulleBip = y
+        el.style.left = `${x}px`
+        el.style.top = `${y}px`
+      }
     }
   }
 

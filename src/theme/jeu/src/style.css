@@ -56,9 +56,11 @@ body:not(.mobile) [data-mobile] { display: none !important; }
   z-index: 20;
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.6s ease;
+  /* Invisible après le fondu : plus dessiné ni flouté (backdrop-filter) à chaque image */
+  visibility: hidden;
+  transition: opacity 0.6s ease, visibility 0s linear 0.6s;
 }
-.ecran.visible { opacity: 1; pointer-events: auto; }
+.ecran.visible { opacity: 1; pointer-events: auto; visibility: visible; transition: opacity 0.6s ease; }
 
 #ecran-chargement {
   background: radial-gradient(circle at 50% 35%, #3b2675 0%, #1a1033 55%, #0c0720 100%);
@@ -246,10 +248,12 @@ body.mobile #bulle-interaction { padding-left: 14px; }
   width: 0;
   height: 0;
   opacity: 0;
-  transition: opacity 0.2s ease;
+  /* Invite cachée : sortie du rendu (son point anime une ombre portée, coûteuse à repeindre) */
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0s linear 0.2s;
   will-change: transform;
 }
-.invite.visible { opacity: 1; }
+.invite.visible { opacity: 1; visibility: visible; transition: opacity 0.2s ease; }
 
 /* De loin : un petit point lumineux qui respire */
 .invite-point {
@@ -285,7 +289,6 @@ body.mobile #bulle-interaction { padding-left: 14px; }
   border-radius: 16px;
   background: linear-gradient(160deg, rgba(36, 26, 74, 0.82), rgba(16, 10, 36, 0.82));
   box-shadow: 0 14px 34px rgba(5, 0, 25, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(12px);
   color: var(--texte);
   font: inherit;
   text-align: left;
@@ -296,7 +299,8 @@ body.mobile #bulle-interaction { padding-left: 14px; }
   transform: translate(-50%, -50%) scale(0.82);
   transition: transform 0.25s cubic-bezier(0.2, 1.3, 0.4, 1), opacity 0.18s ease;
 }
-.invite.proche .invite-carte { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+/* Le flou d'arrière-plan n'est calculé que pour la carte affichée (il est recalculé à chaque image) */
+.invite.proche .invite-carte { opacity: 1; transform: translate(-50%, -50%) scale(1); backdrop-filter: blur(12px); }
 body.mobile .invite.proche .invite-carte { pointer-events: auto; }
 
 .invite-touche { position: relative; flex: none; }

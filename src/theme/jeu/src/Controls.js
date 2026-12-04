@@ -9,6 +9,11 @@ const ARRIERE = ["KeyS", "ArrowDown"]
 const GAUCHE = ["KeyA", "ArrowLeft"]
 const DROITE = ["KeyD", "ArrowRight"]
 const RAYON_JOYSTICK = 50
+/**
+ * Au-delà, un déplacement de souris en un seul événement est un saut parasite (bug connu de Chrome
+ * avec le pointeur verrouillé, ou premier événement après le verrouillage) : il est ignoré.
+ */
+const SAUT_SOURIS_MAX = 250
 
 export class Controls {
   /**
@@ -24,6 +29,9 @@ export class Controls {
     this.touches = new Set()
     this.joystick = { x: 0, y: 0 }
     this.regard = { x: 0, y: 0 }
+    // Objets réutilisés à chaque image (pas d'allocation dans la boucle de jeu)
+    this._deplacement = { x: 0, y: 0 }
+    this._regardConsomme = { x: 0, y: 0 }
     this.ecouteurs = { interagir: new Set(), tirer: new Set(), echap: new Set(), verrouPerdu: new Set() }
 
     this.#clavier()
@@ -45,12 +53,16 @@ export class Controls {
       x /= longueur
       y /= longueur
     }
-    return { x, y }
+    this._deplacement.x = x
+    this._deplacement.y = y
+    return this._deplacement
   }
 
   /** Rotation de caméra accumulée depuis le dernier appel (en radians). */
   consommerRegard() {
-    const r = { x: this.regard.x * this.sensibilite, y: this.regard.y * this.sensibilite * (this.inverserY ? -1 : 1) }
+    const r = this._regardConsomme
+    r.x = this.regard.x * this.sensibilite
+    r.y = this.regard.y * this.sensibilite * (this.inverserY ? -1 : 1)
     this.regard.x = 0
     this.regard.y = 0
     return r
@@ -121,6 +133,7 @@ export class Controls {
     window.addEventListener("mousemove", (e) => {
       if (!this.actif) return
       if (document.pointerLockElement === this.canvas || glisser) {
+        if (Math.abs(e.movementX) > SAUT_SOURIS_MAX || Math.abs(e.movementY) > SAUT_SOURIS_MAX) return
         this.regard.x += e.movementX * 0.0024
         this.regard.y += e.movementY * 0.0024
       }
