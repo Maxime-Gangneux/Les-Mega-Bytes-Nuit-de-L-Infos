@@ -25,7 +25,10 @@ export class Room {
     this.obstacles = []
     /** @type {THREE.Object3D[]} murs que la caméra ne traverse pas */
     this.bloqueursCamera = []
-    /** @type {{position: THREE.Vector3, rayon: number, texte: string, hauteur?: number, action: () => void}[]} */
+    /**
+     * `nom` (facultatif) : objet à voir, que Bip compte, indique, et vers lequel le copilote IA peut emmener le visiteur.
+     * @type {{position: THREE.Vector3, rayon: number, texte: string, nom?: string, hauteur?: number, action: () => void}[]}
+     */
     this.interactifs = []
     /** @type {{position: THREE.Vector3, rayon: number, vers: string, arrivee?: string}[]} */
     this.portails = []

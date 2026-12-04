@@ -248,6 +248,10 @@ body.mobile #bulle-interaction { padding-left: 14px; }
 }
 .hud-bouton:hover { background: rgba(255, 255, 255, 0.16); }
 #hud-fps[hidden] { display: none; }
+/* Bouton « poser une question à Bip » (visible quand la discussion IA du site est disponible) */
+.hud-bouton-bip { width: auto; padding: 0 12px; border-radius: 20px; display: inline-flex; align-items: center; gap: 6px; }
+.hud-bouton-bip kbd { font: 700 0.7rem/1 ui-monospace, monospace; padding: 2px 5px; border-radius: 4px; border: 1px solid var(--bord); }
+.hud-bouton[hidden] { display: none; }
 
 /* ---------- Bulle de Bip (remarques) ---------- */
 #bulle-bip {
@@ -535,3 +539,95 @@ body.mobile #bulle-interaction { padding-left: 14px; }
   z-index: 30;
 }
 #fondu.noir { opacity: 1; pointer-events: auto; }
+
+/* ---------- Discussion avec Bip (copilote IA) : même style que ses dialogues ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+#discussion-bip {
+  position: fixed;
+  z-index: 15;
+  left: max(16px, env(safe-area-inset-left));
+  top: 72px;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  width: min(430px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  border-radius: 24px;
+  background: linear-gradient(160deg, rgba(40, 30, 82, 0.9), rgba(22, 15, 48, 0.9));
+  border: 1px solid var(--bord);
+  box-shadow: var(--ombre), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(14px);
+  user-select: text;
+  -webkit-user-select: text;
+  touch-action: auto;
+  animation: glisser-gauche 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+#discussion-bip[hidden] { display: none; }
+@keyframes glisser-gauche { from { opacity: 0; transform: translateX(-18px) scale(0.98); } }
+.db-entete { display: flex; align-items: center; gap: 12px; padding: 12px 12px 10px 14px; border-bottom: 1px solid var(--bord); }
+.db-entete .dialogue-avatar { width: 46px; height: 40px; margin: 0; border-radius: 14px; }
+.db-entete .dialogue-avatar::before { inset: 6px 5px; border-radius: 9px; }
+.db-entete .dialogue-avatar span { top: 12px; width: 6px; height: 10px; }
+.db-entete .dialogue-avatar span:first-of-type { left: 14px; }
+.db-entete .dialogue-avatar span:last-of-type { right: 14px; }
+.db-entete .dialogue-avatar i { bottom: 9px; width: 9px; }
+#discussion-bip.parle .dialogue-avatar i { animation: bouche 0.18s ease-in-out infinite alternate; }
+.db-titre { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.db-etat { font-size: 0.74rem; font-weight: 700; color: var(--texte-doux); }
+.db-etat::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #5ee6a8; }
+.db-etat.sans-ia::before { background: var(--or); }
+.db-icone {
+  width: 34px; height: 34px; border-radius: 50%;
+  border: 1px solid var(--bord); background: rgba(255, 255, 255, 0.06);
+  color: var(--texte); font: 800 0.9rem/1 inherit; cursor: pointer;
+}
+.db-icone:hover, .db-icone:focus-visible { background: rgba(255, 255, 255, 0.16); outline: none; }
+.db-zone { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; scrollbar-width: thin; }
+.db-fil { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.db-visiteur {
+  align-self: flex-end; max-width: 85%; padding: 8px 13px; border-radius: 16px 16px 4px 16px;
+  background: rgba(255, 255, 255, 0.95); color: #22183f; font-weight: 700; line-height: 1.45;
+}
+.db-bip { line-height: 1.55; font-weight: 600; }
+.db-bip.efface .db-texte { color: var(--texte-doux); }
+.db-texte p { margin: 0 0 6px; }
+.db-texte ul { margin: 2px 0 6px; padding-left: 20px; }
+.db-texte strong { color: var(--accent); }
+.db-attente span { animation: points 1.2s infinite; }
+@keyframes points { 0%, 100% { opacity: 0.2; } 50% { opacity: 1; } }
+.db-attente span:nth-child(2) { animation-delay: 0.2s; }
+.db-attente span:nth-child(3) { animation-delay: 0.4s; }
+.db-etapes { margin-bottom: 6px; font-size: 0.78rem; color: var(--texte-doux); }
+.db-etapes summary { cursor: pointer; font-weight: 800; list-style: none; display: flex; align-items: center; gap: 6px; }
+.db-etapes summary::-webkit-details-marker { display: none; }
+.db-etapes summary::after { content: "▾"; opacity: 0.6; }
+.db-etapes ol { margin: 6px 0 0; padding-left: 18px; }
+.db-etapes li.blocked { color: #ff9a8a; }
+.db-etapes li span { opacity: 0.75; font-weight: 600; }
+.db-pulse { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: points 0.9s infinite; }
+.db-notice { margin: 0 0 6px; padding: 6px 10px; border-radius: 10px; background: rgba(255, 211, 110, 0.14); color: var(--or); font-size: 0.8rem; font-weight: 700; }
+.db-fiabilite { margin: 6px 0 0; padding: 6px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); font-size: 0.76rem; color: var(--texte-doux); }
+.db-fiabilite b { color: #5ee6a8; }
+.db-fiabilite.blurry b { color: var(--or); }
+.db-fiabilite.erased b { color: #ff9a8a; }
+.db-actions, .db-relances { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.db-action, .db-relances button {
+  padding: 6px 12px; border-radius: 99px; cursor: pointer; font: 800 0.8rem/1.2 inherit;
+  border: 1px solid var(--bord); background: rgba(255, 255, 255, 0.07); color: var(--texte);
+}
+.db-action { border-color: rgba(123, 224, 255, 0.6); background: rgba(123, 224, 255, 0.14); color: var(--accent); }
+.db-action:hover, .db-relances button:hover, .db-action:focus-visible, .db-relances button:focus-visible { background: rgba(255, 255, 255, 0.18); outline: none; }
+.db-accueil p { margin: 0; color: var(--texte-doux); }
+.db-accueil strong { color: var(--texte); }
+.db-meta { margin: 6px 0 0; font-size: 0.7rem; color: var(--texte-doux); opacity: 0.8; }
+.db-formulaire { display: flex; gap: 8px; padding: 10px 12px 4px; border-top: 1px solid var(--bord); }
+#db-champ {
+  flex: 1; min-width: 0; padding: 10px 14px; border-radius: 99px;
+  border: 1px solid var(--bord); background: rgba(10, 6, 26, 0.55); color: var(--texte);
+  font: 700 0.92rem/1.2 inherit; outline: none;
+}
+#db-champ:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(123, 224, 255, 0.2); }
+.db-envoyer {
+  width: 40px; height: 40px; border-radius: 50%; border: none; cursor: pointer;
+  background: var(--accent); color: #15102a; font: 900 0.95rem/1 inherit;
+}
+.db-pied { margin: 0; padding: 4px 14px 10px; font-size: 0.68rem; color: var(--texte-doux); opacity: 0.75; text-align: center; }

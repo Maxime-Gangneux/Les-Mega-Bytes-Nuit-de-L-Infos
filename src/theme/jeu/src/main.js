@@ -9,9 +9,11 @@ import { AssetLoader } from "./AssetLoader.js"
 import { Audio } from "./Audio.js"
 import { CameraRig } from "./CameraRig.js"
 import { Controls } from "./Controls.js"
+import { Discussion } from "./Discussion.js"
 import { Guide } from "./Guide.js"
 import { Menu } from "./Menu.js"
 import { Player } from "./Player.js"
+import { Pont, SALLES_JEU, slug } from "./Pont.js"
 import { detecterQualite, estMobile, NIVEAUX } from "./Quality.js"
 import { CHEMIN_ROBOT, GlbRobot } from "./robot/GlbRobot.js"
 import { sauvegarde } from "./Save.js"
@@ -83,7 +85,11 @@ const audio = new Audio()
 audio.majVolume(sauvegarde.reglage("volume"), sauvegarde.reglage("muet"))
 cameraRig.surPas = () => audio.pas()
 
+// Pont avec la discussion IA du site (Bip est le copilote quand le jeu est dans l'accueil)
+const pont = new Pont()
+
 const ctx = {
+  pont,
   scene,
   camera,
   renderer,
@@ -114,6 +120,7 @@ ctx.surNouvelleSalle = (salle, point) => {
   guide.placerPres(point.position, point.orientation)
   audio.ambiance(scenes.idSalle)
   if (etat === "jeu" && !rechargementQualite) guide.accueillir(salle)
+  envoyerContexte()
 }
 // Accès de débogage en développement uniquement (console : __jeu)
 if (import.meta.env.DEV) window.__jeu = ctx
@@ -199,7 +206,10 @@ const projection = new THREE.Vector3()
 const regard = new THREE.Vector3()
 
 // Les fiches (ui.ouvrirInfo) sont racontées par Bip, à côté de l'objet
-ui.presentateur = (fiche) => guide.presenter(fiche, interactifProche?.position ?? player.position)
+ui.presentateur = (fiche) => {
+  guide.presenter(fiche, interactifProche?.position ?? guide.guidage?.it.position ?? player.position)
+  envoyerContexte() // l'objet compte maintenant dans « déjà vu »
+}
 
 controls.on("interagir", () => {
   if (menu.ouvert) return
@@ -212,6 +222,7 @@ controls.on("interagir", () => {
 })
 controls.on("echap", () => {
   if (etat !== "jeu") return
+  if (discussion.ouverte) return discussion.fermer()
   if (ui.dialogueOuvert && !menu.ouvert) return ui.fermerDialogue()
   menu.basculer()
 })
@@ -241,6 +252,7 @@ function majInteractions() {
   }
 
   if (interactifProche && interactifProche !== interactifPrecedent) audio.ui("interaction")
+  if (interactifProche?.nom !== interactifPrecedent?.nom) envoyerContexte()
   interactifPrecedent = interactifProche
 
   if (interactifProche && !ui.dialogueOuvert) {
@@ -266,6 +278,145 @@ function majInteractions() {
     }
   }
 }
+
+// ---------- Copilote IA : Bip discute avec le visiteur via le site ----------
+const boutonBipHud = document.getElementById("bouton-bip-hud")
+const boutonBipTactile = document.getElementById("bouton-bip")
+let clicPourFermer = 0
+
+/** Où en est le visiteur : envoyé au site pour que Bip réponde « ici » et puisse emmener le visiteur. */
+function envoyerContexte() {
+  const salle = scenes.salle
+  if (!pont.dansSite || !salle) return
+  const objets = salle.interactifs.filter((it) => it.nom)
+  const cle = (it) => `${salle.constructor.name}:${it.nom}`
+  pont.envoyer("contexte", {
+    salle: scenes.idSalle,
+    nomSalle: salle.nom,
+    proche: interactifProche?.nom,
+    vus: objets.filter((it) => guide.presentes.has(cle(it))).map((it) => it.nom),
+    objets: objets.map((it) => ({ id: slug(it.nom), nom: it.nom })),
+    salles: SALLES_JEU,
+    enJeu: etat === "jeu",
+  })
+}
+
+/** La discussion s'affiche dans la scène : même conversation que le panneau du site. */
+const discussion = new Discussion({ pont, surOuverture: pauserPourDiscussion, surFermeture: reprendreJeu })
+
+/** Ouvre la discussion avec Bip (T, bouton 💬, E sans rien autour). Renvoie true si elle s'est ouverte. */
+function ouvrirDiscussion() {
+  if (etat !== "jeu" || menu.ouvert) return false
+  if (pont.connecte) {
+    discussion.ouvrir()
+    return true
+  }
+  ui.toast(pont.dansSite ? "Active le défi « Bip, copilote IA » pour discuter avec moi" : "Ouvre le jeu depuis l'accueil du site pour discuter avec Bip")
+  return false
+}
+ctx.ouvrirDiscussion = ouvrirDiscussion
+
+/** La discussion prend le clavier : le visiteur s'arrête, Bip se tourne vers lui. */
+function pauserPourDiscussion() {
+  controls.actif = false
+  controls.reinitialiser()
+  controls.libererSouris()
+  ui.bulle(null)
+  if (ui.dialogueOuvert) ui.fermerDialogue()
+  guide.reagir("content", 1200)
+}
+
+/** Reprend la main quand la discussion se ferme (la souris se reverrouille si on a cliqué dans le jeu). */
+function reprendreJeu() {
+  if (etat !== "jeu" || menu.ouvert) return
+  controls.actif = true
+  if (mobile) return
+  if (performance.now() - clicPourFermer < 1500) controls.verrouillerSouris()
+  else ui.toast("Clique dans le jeu pour reprendre")
+}
+
+/** Action validée par un clic dans la discussion : changer de salle, ou aller voir une œuvre. */
+function executerActionIA(cible) {
+  if (etat === "titre") jouer()
+  if (etat !== "jeu" || !scenes.salle) return
+  if (ui.dialogueOuvert) ui.fermerDialogue()
+  const salle = /^jeu-salle-(\w+)$/.exec(cible)?.[1]
+  if (salle) {
+    const info = SALLES_JEU.find((s) => s.id === salle)
+    if (!info) return
+    if (salle === scenes.idSalle) return guide.remarque(`On y est déjà : c'est ici, ${info.nom} !`)
+    guide.reagir("content", 1500)
+    guide.remarque(`Suis-moi, direction ${info.nom} !`, 2200)
+    const depuis = scenes.idSalle
+    const arrivee = salle === "musee" ? `retour${depuis[0].toUpperCase()}${depuis.slice(1)}` : "depart"
+    setTimeout(() => {
+      audio.ui("portail")
+      scenes.allerA(salle, arrivee)
+    }, 1100)
+    return
+  }
+  const objet = /^jeu-objet-([\w-]+)$/.exec(cible)?.[1]
+  const it = objet && scenes.salle.interactifs.find((x) => x.nom && slug(x.nom) === objet)
+  if (it) guide.guiderVers(it)
+  else guide.remarque("Hum… je ne le trouve pas dans cette salle.")
+}
+
+pont.on("connexion", (connecte) => {
+  boutonBipHud.hidden = !connecte
+  boutonBipTactile.hidden = !connecte
+  if (connecte) return envoyerContexte()
+  guide.etatCopilote("repos")
+  if (discussion.ouverte) discussion.fermer({ notifier: false })
+  else reprendreJeu()
+})
+// Le site ouvre ou ferme la discussion (clic sur la mascotte, Alt+A dans la page, panneau du site…)
+pont.on("discussion", ({ ouverte, vue }) => {
+  if (ouverte && vue === "jeu") {
+    if (etat === "jeu") discussion.ouvrir({ notifier: false })
+  } else if (ouverte) {
+    // Le panneau du site est ouvert : le jeu se met simplement en pause
+    if (discussion.ouverte) discussion.fermer({ notifier: false })
+    pont.discussionOuverte = true
+    pauserPourDiscussion()
+  } else if (discussion.ouverte) discussion.fermer({ notifier: false })
+  else if (pont.discussionOuverte) {
+    pont.discussionOuverte = false
+    reprendreJeu()
+  }
+})
+pont.on("fil", (fil) => discussion.majFil(fil))
+pont.on("etat", (e) => guide.etatCopilote(e))
+pont.on("reponse", (clarity) => guide.reagirReponse(clarity))
+pont.on("action", executerActionIA)
+
+// T : parler à Bip · Alt+A : ouvrir / fermer la discussion (même raccourci que sur le site)
+window.addEventListener("keydown", (e) => {
+  if (e.repeat || etat !== "jeu" || menu.ouvert) return
+  if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === "KeyA") {
+    e.preventDefault()
+    if (discussion.ouverte) discussion.fermer()
+    else if (pont.discussionOuverte) pont.envoyer("fermer")
+    else ouvrirDiscussion()
+  } else if (e.code === "KeyT" && !e.altKey && !e.ctrlKey && !e.metaKey && controls.actif) {
+    e.preventDefault()
+    ouvrirDiscussion()
+  }
+})
+// Un clic dans le jeu pendant la discussion la referme (et rend la souris au jeu)
+canvas.addEventListener("pointerdown", () => {
+  if (!pont.discussionOuverte) return
+  clicPourFermer = performance.now()
+  if (discussion.ouverte) discussion.fermer()
+  else pont.envoyer("fermer")
+})
+boutonBipHud.addEventListener("click", () => {
+  ouvrirDiscussion()
+  boutonBipHud.blur()
+})
+boutonBipTactile.addEventListener("pointerdown", (e) => {
+  e.preventDefault()
+  ouvrirDiscussion()
+})
 
 // ---------- Boucle ----------
 let etat = "chargement" // chargement | titre | jeu
@@ -344,6 +495,7 @@ function jouer() {
   controls.actif = true
   etat = "jeu"
   guide.accueillir(scenes.salle)
+  envoyerContexte()
 }
 
 demarrer().catch((erreur) => {

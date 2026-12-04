@@ -33,7 +33,7 @@ export class FaceScreen {
     this.dessiner()
   }
 
-  /** @param {"normal"|"content"|"surpris"} expression */
+  /** @param {"normal"|"content"|"surpris"|"reflechit"|"triste"} expression */
   changerExpression(expression) {
     if (this.expression === expression) return
     this.expression = expression
@@ -41,6 +41,15 @@ export class FaceScreen {
   }
 
   update(dt, regardX = 0) {
+    // En pleine réflexion (le copilote IA cherche), les trois petits points défilent
+    if (this.expression === "reflechit") {
+      this.tempsReflexion = (this.tempsReflexion ?? 0) + dt
+      const etape = Math.floor(this.tempsReflexion / 0.22) % 3
+      if (etape !== this.etapeReflexion) {
+        this.etapeReflexion = etape
+        this.dessiner()
+      }
+    }
     let ouverture = 1
     this.prochainClignement -= dt
     if (this.prochainClignement <= 0 && this.tempsClignement < 0) {
@@ -81,11 +90,12 @@ export class FaceScreen {
     ctx.shadowColor = this.couleur
     ctx.shadowBlur = 18
 
-    const decalage = this.regardX * w * 0.06
+    const reflechit = this.expression === "reflechit"
+    const decalage = reflechit ? w * 0.05 : this.regardX * w * 0.06
     const ecart = w * 0.19
     const largeurOeil = w * 0.15
     const hauteurOeil = h * (this.parle ? 0.34 : 0.42) * Math.max(0.08, this.ouverture)
-    const cy = h * (this.parle ? 0.42 : 0.5)
+    const cy = h * (this.parle ? 0.42 : reflechit ? 0.36 : 0.5)
 
     for (const cote of [-1, 1]) {
       const cx = w / 2 + cote * ecart + decalage
@@ -97,14 +107,28 @@ export class FaceScreen {
         ctx.beginPath()
         ctx.arc(cx, cy + h * 0.08, largeurOeil * 0.55, Math.PI * 1.1, Math.PI * 1.9)
         ctx.stroke()
+      } else if (this.expression === "triste" && this.ouverture > 0.5) {
+        // Yeux tombants : demi-ovales
+        ctx.beginPath()
+        ctx.ellipse(cx, cy + h * 0.04, largeurOeil * 0.5, hauteurOeil * 0.32, 0, 0, Math.PI)
+        ctx.fill()
       } else {
-        const facteur = this.expression === "surpris" ? 1.25 : 1
+        const facteur = this.expression === "surpris" ? 1.25 : reflechit ? 0.75 : 1
         const lw = largeurOeil * facteur
         const lh = hauteurOeil * facteur
         ctx.beginPath()
         ctx.roundRect(cx - lw / 2, cy - lh / 2, lw, lh, Math.min(lw, lh) / 2)
         ctx.fill()
       }
+    }
+    if (reflechit && !this.parle) {
+      for (let i = 0; i < 3; i++) {
+        ctx.globalAlpha = i === this.etapeReflexion ? 1 : 0.3
+        ctx.beginPath()
+        ctx.arc(w / 2 + (i - 1) * w * 0.09, h * 0.74, w * 0.025, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.globalAlpha = 1
     }
     if (this.parle) {
       // Petite bouche qui s'ouvre et se ferme

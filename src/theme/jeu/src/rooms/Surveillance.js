@@ -236,6 +236,7 @@ export default class Surveillance extends Room {
       rayon: 1.7,
       hauteur: 2.6,
       texte: "Observer",
+      nom: "Labyrinthe · vue générale",
       action: () =>
         this.ctx.ui.ouvrirInfo({
           categorie: "Mur d'écrans",
@@ -417,6 +418,7 @@ export default class Surveillance extends Room {
       rayon: 1.1,
       hauteur: 1.9,
       texte: "Consulter",
+      nom: "Supervision",
       action: () =>
         this.ctx.ui.ouvrirInfo({
           categorie: "Poste superviseur",
@@ -484,6 +486,7 @@ export default class Surveillance extends Room {
       rayon: 1.6,
       hauteur: 2.4,
       texte: "Observer",
+      nom: "Baie de serveurs",
       action: () =>
         this.ctx.ui.ouvrirInfo({
           categorie: "Équipement",

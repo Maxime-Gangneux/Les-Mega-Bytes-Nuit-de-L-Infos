@@ -6,9 +6,9 @@
     <meta name="theme-color" content="#1a1033" />
     <title>Bip et le Musée des Étoiles</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E🤖%3C/text%3E%3C/svg%3E" />
-    <script type="module" crossorigin src="./app/index-Bgk0ZL82.js"></script>
+    <script type="module" crossorigin src="./app/index-WOiEPglm.js"></script>
     <link rel="modulepreload" crossorigin href="./app/three-D6mBnu1w.js">
-    <link rel="stylesheet" crossorigin href="./app/index-4_lQrS-u.css">
+    <link rel="stylesheet" crossorigin href="./app/index-BazOi9zw.css">
   </head>
   <body>
     <canvas id="jeu" aria-label="Jeu 3D : Bip et le Musée des Étoiles"></canvas>
@@ -30,8 +30,8 @@
         <h1>Bip <span>et le</span> Musée des Étoiles</h1>
         <p class="titre-texte">Explore le musée flottant, tente ta chance au casino et garde un œil sur la station depuis la salle de surveillance.</p>
         <button id="bouton-jouer" class="bouton-principal" type="button">Jouer</button>
-        <p class="aide-controles" data-pc>ZQSD / flèches pour bouger · souris pour regarder · E pour parler à Bip · Échap pour les réglages</p>
-        <p class="aide-controles" data-mobile>Joystick à gauche · glisse à droite pour la caméra</p>
+        <p class="aide-controles" data-pc>ZQSD / flèches pour bouger · souris pour regarder · E devant une œuvre · T pour poser une question à Bip · Échap pour les réglages</p>
+        <p class="aide-controles" data-mobile>Joystick à gauche · glisse à droite pour la caméra · 💬 pour parler à Bip</p>
       </div>
     </section>
 
@@ -42,6 +42,7 @@
         <div class="hud-pastille" title="Jetons"><span class="jeton" aria-hidden="true"></span><span id="hud-jetons">100</span></div>
         <div class="hud-pastille" title="Score"><span aria-hidden="true">★</span><span id="hud-score">0</span></div>
         <div class="hud-pastille" id="hud-fps" title="Images par seconde" hidden>-- ips</div>
+        <button id="bouton-bip-hud" class="hud-bouton hud-bouton-bip" type="button" hidden aria-label="Poser une question à Bip (T)" title="Poser une question à Bip (T)">💬 <kbd>T</kbd></button>
         <button id="bouton-pause" class="hud-bouton" type="button" aria-label="Pause et réglages">❚❚</button>
       </div>
     </div>
@@ -69,6 +70,29 @@
           <span class="dialogue-suite" aria-hidden="true"><kbd data-pc>E</kbd><span data-mobile>Touche</span> <b>Suite</b></span>
         </div>
       </div>
+    </section>
+
+    <!-- Discussion avec Bip (copilote IA du site, même conversation que le panneau du site) -->
+    <section id="discussion-bip" hidden aria-label="Discussion avec Bip">
+      <header class="db-entete">
+        <div class="dialogue-avatar" aria-hidden="true"><span></span><span></span><i></i></div>
+        <div class="db-titre">
+          <span class="dialogue-nom">Bip</span>
+          <span id="db-etat" class="db-etat">Copilote IA</span>
+        </div>
+        <button id="db-nouvelle" class="db-icone" type="button" aria-label="Nouvelle conversation" title="Nouvelle conversation">✎</button>
+        <button id="db-fermer" class="db-icone" type="button" aria-label="Fermer la discussion (Échap)" title="Fermer (Échap)">✕</button>
+      </header>
+      <div id="db-zone" class="db-zone">
+        <ol id="db-fil" class="db-fil" aria-label="Conversation avec Bip"></ol>
+      </div>
+      <div id="db-annonce" class="sr-only" role="status" aria-live="polite"></div>
+      <form id="db-formulaire" class="db-formulaire">
+        <label class="sr-only" for="db-champ">Ta question pour Bip</label>
+        <input id="db-champ" type="text" maxlength="600" autocomplete="off" placeholder="Pose ta question à Bip…" />
+        <button id="db-envoyer" class="db-envoyer" type="submit" aria-label="Envoyer">➤</button>
+      </form>
+      <p class="db-pied">Bip est une IA : il peut se tromper · Échap pour revenir au jeu</p>
     </section>
 
     <!-- Menu pause et réglages -->
@@ -136,7 +160,7 @@
         </form>
         <div class="pause-pied">
           <button id="reglages-defaut" class="bouton-secondaire" type="button">Réglages par défaut</button>
-          <p class="aide-controles" data-pc>ZQSD / flèches · souris · E parler · clic tirer · Échap pause</p>
+          <p class="aide-controles" data-pc>ZQSD / flèches · souris · E œuvre · T question à Bip · clic tirer · Échap pause</p>
           <p class="aide-controles" data-mobile>Joystick à gauche · glisser pour regarder · bouton E pour parler</p>
         </div>
       </div>
@@ -151,6 +175,7 @@
       <div id="joystick" hidden><div id="joystick-bouton"></div></div>
       <div class="boutons-action">
         <button id="bouton-tirer" class="bouton-rond" type="button" hidden aria-label="Tirer">⚡</button>
+        <button id="bouton-bip" class="bouton-rond" type="button" hidden aria-label="Parler à Bip">💬</button>
         <button id="bouton-interagir" class="bouton-rond" type="button" aria-label="Interagir">E</button>
       </div>
     </div>

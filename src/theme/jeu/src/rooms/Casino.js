@@ -359,6 +359,7 @@ export default class Casino extends Room {
         rayon: 1.5,
         hauteur: 2.4,
         texte: "Observer",
+        nom: fiche.titre,
         action: () => {
           this.ctx.ui.ouvrirInfo(fiche)
           this.temps.declencher()
@@ -432,6 +433,7 @@ export default class Casino extends Room {
       rayon: 1.6,
       hauteur: 2.6,
       texte: "Parler",
+      nom: FICHES.caissiere.titre,
       action: () => {
         this.temps.declencher()
         if (!jetonsDonnes && this.ctx.sauvegarde.jetons < MISE) {
@@ -497,6 +499,7 @@ export default class Casino extends Room {
       rayon: 1.5,
       hauteur: 2.4,
       texte: "Observer",
+      nom: FICHES.vigile.titre,
       action: () => this.ctx.ui.ouvrirInfo(FICHES.vigile),
     })
 
@@ -524,6 +527,7 @@ export default class Casino extends Room {
       rayon: 1.5,
       hauteur: 2.4,
       texte: "Observer",
+      nom: FICHES.showgirl.titre,
       action: () => this.ctx.ui.ouvrirInfo(FICHES.showgirl),
     })
 
