@@ -104,7 +104,7 @@ export function elementsJeu(c: ContexteJeuComplet): SceneElement[] {
   ]
 }
 
-/** Libellé d'une cible du jeu (« Casino Chronos », « Équilibre »…), ou null si elle n'est pas connue. */
+/** Libellé d'une cible du jeu (« Casino Chronos », « Sac plastique »…), ou null si elle n'est pas connue. */
 export function libelleCibleJeu(cible: string): { libelle: string; salle: boolean } | null {
   const c = contexteJeu()
   if (!c || !cible.startsWith(PREFIXE_JEU)) return null

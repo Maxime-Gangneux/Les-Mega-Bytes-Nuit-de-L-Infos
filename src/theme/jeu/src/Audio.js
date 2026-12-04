@@ -194,6 +194,22 @@ export class Audio {
     this.#note(t, 700 + Math.random() * 100, 0.04, volume * 0.6, "sine")
   }
 
+  // ---------- Archives audio du musée ----------
+
+  /** Lit un témoignage à voix haute (synthèse vocale du navigateur), au volume du jeu. */
+  archive(texte) {
+    const synthese = window.speechSynthesis
+    if (!synthese || this.muet || this.volume <= 0) return
+    synthese.cancel()
+    const voix = new SpeechSynthesisUtterance(texte)
+    voix.lang = "fr-FR"
+    voix.rate = 0.95
+    voix.volume = Math.min(1, this.volume)
+    const francaise = synthese.getVoices().find((v) => v.lang?.toLowerCase().startsWith("fr"))
+    if (francaise) voix.voice = francaise
+    synthese.speak(voix)
+  }
+
   /** @param {"ouvrir"|"fermer"|"clic"|"interaction"|"portail"|"pop"|"decouverte"} type */
   ui(type) {
     if (!this.pret) return
