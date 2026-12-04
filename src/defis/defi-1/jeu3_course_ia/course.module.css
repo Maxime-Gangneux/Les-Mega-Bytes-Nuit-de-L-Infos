@@ -1,0 +1,97 @@
+/* Animations propres à la course. Rien ne clignote plus de 3 fois par seconde. */
+.racine {
+  background: radial-gradient(circle at 50% -10%, #1f3d33, transparent 60%), #0a0f0e;
+}
+
+.or {
+  background: linear-gradient(100deg, #fde68a 20%, #f59e0b 40%, #fffbeb 50%, #f59e0b 60%, #fde68a 80%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: reflet 4s linear infinite;
+}
+
+.bouton {
+  background: linear-gradient(180deg, #fde047, #f59e0b);
+  color: #1c1003;
+  box-shadow: 0 4px 0 #92400e, 0 0 24px rgb(245 158 11 / 0.45);
+  transition: transform 0.08s, box-shadow 0.08s;
+}
+.bouton:not(:disabled):hover {
+  transform: translateY(-1px);
+}
+.bouton:not(:disabled):active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #92400e;
+}
+.bouton:disabled {
+  filter: grayscale(0.8);
+  opacity: 0.55;
+}
+
+.surgit {
+  animation: surgit 0.45s cubic-bezier(0.2, 1.8, 0.4, 1) both;
+}
+
+.glisse {
+  animation: glisse 0.3s ease-out both;
+}
+
+.confettis {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.confettis span {
+  position: absolute;
+  top: -8%;
+  width: 0.55rem;
+  height: 0.9rem;
+  animation: chute linear forwards;
+}
+
+.confettis span.piece {
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  border: 2px solid #b45309;
+  background: radial-gradient(circle at 35% 35%, #fef9c3, #f59e0b);
+}
+
+@keyframes reflet {
+  to {
+    background-position: -220% 0;
+  }
+}
+/* Reste lisible dès la première image, même si l'appareil saccade. */
+@keyframes surgit {
+  from {
+    transform: scale(1.7);
+    opacity: 0.7;
+  }
+}
+@keyframes glisse {
+  from {
+    transform: translateY(0.7rem);
+    opacity: 0;
+  }
+}
+@keyframes chute {
+  to {
+    top: 108%;
+    transform: rotate(900deg) translateX(2rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .or,
+  .surgit,
+  .glisse {
+    animation: none;
+  }
+  .confettis {
+    display: none;
+  }
+}

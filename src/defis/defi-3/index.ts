@@ -5,15 +5,16 @@ import Widget from "./widget"
 
 /** Manifeste du défi : c'est tout ce que le reste du site connaît de vous. */
 const defi: DefiManifest = {
-  id: "defi-3", // = nom du dossier
-  nom: "Défi 3",
-  description: "Description courte du défi (affichée dans le panneau).",
-  entreprise: "À compléter",
-  responsable: "À compléter",
+  id: "defi-3",
+  nom: "Bip, copilote IA",
+  description:
+    "Un copilote IA qui prépare ta visite du musée, signale ses incertitudes et continue de marcher sans IA.",
+  entreprise: "École polytechnique de Sousse",
+  responsable: "Julien",
   activeParDefaut: true,
-  lienNav: "Défi 3", // supprimer pour ne pas avoir de lien dans le header
-  Page, // supprimer si le défi n'a pas de page dédiée
-  Widget, // supprimer si le défi n'injecte rien sur les autres pages
+  lienNav: "Copilote",
+  Page,
+  Widget,
 }
 
 export default defi

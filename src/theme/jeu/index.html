@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#1a1033" />
+    <title>Bip et le Musée des Étoiles</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E🤖%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <canvas id="jeu" aria-label="Jeu 3D : Bip et le Musée des Étoiles"></canvas>
+
+    <!-- Écran de chargement -->
+    <section id="ecran-chargement" class="ecran visible" aria-live="polite">
+      <div class="logo-robot" aria-hidden="true"><span></span><span></span></div>
+      <p class="chargement-titre">Chargement…</p>
+      <div class="barre" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="barre-remplissage"></div>
+      </div>
+      <p class="chargement-detail">Préparation du musée</p>
+    </section>
+
+    <!-- Écran titre -->
+    <section id="ecran-titre" class="ecran">
+      <div class="titre-carte">
+        <p class="sur-titre">Une aventure cosmique</p>
+        <h1>Bip <span>et le</span> Musée des Étoiles</h1>
+        <p class="titre-texte">Explore le musée flottant, tente ta chance au casino et garde un œil sur la station depuis la salle de surveillance.</p>
+        <button id="bouton-jouer" class="bouton-principal" type="button">Jouer</button>
+        <p class="aide-controles" data-pc>ZQSD / flèches pour bouger · souris pour regarder · E devant une œuvre · T pour poser une question à Bip · Échap pour les réglages</p>
+        <p class="aide-controles" data-mobile>Joystick à gauche · glisse à droite pour la caméra · 💬 pour parler à Bip</p>
+      </div>
+    </section>
+
+    <!-- HUD -->
+    <div id="hud" hidden>
+      <div class="hud-salle"><span class="hud-etiquette">Salle</span><span id="hud-salle">Musée</span></div>
+      <div class="hud-stats">
+        <div class="hud-pastille" title="Jetons"><span class="jeton" aria-hidden="true"></span><span id="hud-jetons">100</span></div>
+        <div class="hud-pastille" title="Score"><span aria-hidden="true">★</span><span id="hud-score">0</span></div>
+        <div class="hud-pastille" id="hud-fps" title="Images par seconde" hidden>-- ips</div>
+        <button id="bouton-bip-hud" class="hud-bouton hud-bouton-bip" type="button" hidden aria-label="Poser une question à Bip (T)" title="Poser une question à Bip (T)"><canvas id="hud-visage" aria-hidden="true"></canvas><span>Bip</span><kbd>T</kbd></button>
+        <button id="bouton-pause" class="hud-bouton" type="button" aria-label="Pause et réglages">❚❚</button>
+      </div>
+      <!-- Raccourcis toujours visibles (ordinateur) -->
+      <ul id="hud-raccourcis" aria-label="Raccourcis clavier">
+        <li><kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> marcher</li>
+        <li><kbd>E</kbd> interagir</li>
+        <li data-ia hidden><kbd>T</kbd> parler à Bip</li>
+        <li><kbd>Échap</kbd> pause</li>
+      </ul>
+    </div>
+
+    <!-- Bulle d'interaction (positionnée au-dessus de l'objet) -->
+    <div id="bulle-interaction" hidden><kbd>E</kbd><span>Interagir</span><em class="bulle-ia" hidden><kbd>T</kbd>Demander à Bip</em></div>
+
+    <!-- Invites d'interaction posées sur les objets (créées par Invites.js) -->
+    <div id="invites" aria-live="polite"></div>
+
+    <!-- Bulle de remarque au-dessus de Bip -->
+    <div id="bulle-bip" hidden aria-live="polite">
+      <span class="bulle-bip-nom">Bip</span>
+      <p class="bulle-bip-texte"></p>
+    </div>
+
+    <!-- Dialogue avec Bip -->
+    <section id="dialogue" hidden aria-live="polite">
+      <div class="visage-bip" aria-hidden="true"><canvas id="dialogue-visage"></canvas></div>
+      <div class="dialogue-corps">
+        <p class="dialogue-entete">
+          <span class="dialogue-nom">Bip</span>
+          <span class="dialogue-tag" hidden></span>
+        </p>
+        <p id="dialogue-texte"></p>
+        <div class="dialogue-pied">
+          <span class="dialogue-progression" aria-hidden="true"></span>
+          <span class="dialogue-suite" aria-hidden="true"><kbd data-pc>E</kbd><span data-mobile>Touche</span> <b>Suite</b></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Discussion avec Bip (copilote IA du site, même conversation que le panneau du site) -->
+    <section id="discussion-bip" hidden aria-label="Discussion avec Bip">
+      <header class="db-entete">
+        <div class="visage-bip" aria-hidden="true"><canvas id="db-visage"></canvas></div>
+        <div class="db-titre">
+          <span class="dialogue-nom">Bip</span>
+          <span id="db-etat" class="db-etat">Copilote IA</span>
+        </div>
+        <button id="db-aide" class="db-icone" type="button" aria-pressed="false" aria-label="Ce que Bip sait faire et raccourcis" title="Ce que je sais faire">?</button>
+        <button id="db-nouvelle" class="db-icone" type="button" aria-label="Nouvelle conversation" title="Nouvelle conversation">✎</button>
+        <button id="db-fermer" class="db-icone" type="button" aria-label="Fermer la discussion (Échap)" title="Fermer (Échap)">✕</button>
+      </header>
+      <div id="db-zone" class="db-zone">
+        <ol id="db-fil" class="db-fil" aria-label="Conversation avec Bip"></ol>
+      </div>
+      <div id="db-annonce" class="sr-only" role="status" aria-live="polite"></div>
+      <form id="db-formulaire" class="db-formulaire">
+        <label class="sr-only" for="db-champ">Ta question pour Bip</label>
+        <input id="db-champ" type="text" maxlength="600" autocomplete="off" placeholder="Pose ta question à Bip…" />
+        <button id="db-envoyer" class="db-envoyer" type="submit" aria-label="Envoyer">➤</button>
+      </form>
+      <p class="db-pied"><span><kbd>Entrée</kbd> envoyer</span><span><kbd>Échap</kbd> revenir au jeu</span><span><b>?</b> ce que je sais faire</span><span class="db-pied-ia">Bip est une IA : il peut se tromper</span></p>
+    </section>
+
+    <!-- Menu pause et réglages -->
+    <section id="menu-pause" class="ecran" aria-labelledby="pause-titre">
+      <div class="pause-carte" role="dialog">
+        <div class="pause-entete">
+          <h2 id="pause-titre">Pause</h2>
+          <button id="pause-reprendre" class="bouton-principal petit" type="button">Reprendre</button>
+        </div>
+        <form id="reglages" class="reglages" onsubmit="return false">
+          <fieldset>
+            <legend>Contrôles</legend>
+            <label class="reglage">
+              <span>Sensibilité de la caméra</span>
+              <input type="range" name="sensibilite" min="0.2" max="3" step="0.05" />
+              <output data-pour="sensibilite"></output>
+            </label>
+            <label class="reglage interrupteur">
+              <span>Inverser l'axe vertical</span>
+              <input type="checkbox" name="inverserY" />
+            </label>
+            <label class="reglage">
+              <span>Champ de vision</span>
+              <input type="range" name="champVision" min="50" max="100" step="1" />
+              <output data-pour="champVision"></output>
+            </label>
+          </fieldset>
+          <fieldset>
+            <legend>Image</legend>
+            <label class="reglage">
+              <span>Qualité graphique</span>
+              <select name="qualite">
+                <option value="auto">Automatique</option>
+                <option value="basse">Basse</option>
+                <option value="moyenne">Moyenne</option>
+                <option value="haute">Haute</option>
+              </select>
+            </label>
+            <label class="reglage interrupteur">
+              <span>Afficher les images par seconde</span>
+              <input type="checkbox" name="afficherFps" />
+            </label>
+          </fieldset>
+          <fieldset>
+            <legend>Son et guide</legend>
+            <label class="reglage">
+              <span>Volume</span>
+              <input type="range" name="volume" min="0" max="1" step="0.05" />
+              <output data-pour="volume"></output>
+            </label>
+            <label class="reglage interrupteur">
+              <span>Couper le son</span>
+              <input type="checkbox" name="muet" />
+            </label>
+            <label class="reglage interrupteur">
+              <span>Commentaires spontanés de Bip</span>
+              <input type="checkbox" name="guideBavard" />
+            </label>
+            <label class="reglage">
+              <span>Distance de Bip</span>
+              <input type="range" name="distanceBip" min="1.2" max="3.5" step="0.1" />
+              <output data-pour="distanceBip"></output>
+            </label>
+          </fieldset>
+        </form>
+        <div class="pause-pied">
+          <button id="reglages-defaut" class="bouton-secondaire" type="button">Réglages par défaut</button>
+          <p class="aide-controles" data-pc>ZQSD / flèches · souris · E œuvre · T question à Bip · clic tirer · Échap pause</p>
+          <p class="aide-controles" data-mobile>Joystick à gauche · glisser pour regarder · bouton E pour parler</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Message temporaire -->
+    <div id="toast" hidden></div>
+
+    <!-- Contrôles tactiles -->
+    <div id="tactile" hidden>
+      <div id="joystick-zone"></div>
+      <div id="joystick" hidden><div id="joystick-bouton"></div></div>
+      <div class="boutons-action">
+        <button id="bouton-tirer" class="bouton-rond" type="button" hidden aria-label="Tirer">⚡</button>
+        <button id="bouton-bip" class="bouton-rond" type="button" hidden aria-label="Parler à Bip">💬</button>
+        <button id="bouton-interagir" class="bouton-rond" type="button" aria-label="Interagir">E</button>
+      </div>
+    </div>
+
+    <!-- Fondu entre les salles -->
+    <div id="fondu"></div>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
