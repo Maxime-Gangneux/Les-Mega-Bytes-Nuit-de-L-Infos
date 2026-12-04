@@ -2,119 +2,181 @@ import * as THREE from "three"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 
 /**
- * « Objets du quotidien, futur en devenir » : 15 objets modélisés dans Blender
- * (src/theme/jeu/blender/objets-quotidien.blend), exposés dans le musée.
+ * « Musée 2046 — Les archives de notre civilisation » : 15 objets modélisés dans Blender
+ * (src/theme/jeu/blender/objets-quotidien.blend), répartis en trois collections.
  * Chaque modèle repose sur y = 0, face avant vers +Z. Les écrans sont dessinés ici dans des canvas.
+ *
+ * Les objets de 2026 sont inspirés d'objets réels, leurs récits sont fictifs. Les objets de 2046 sont
+ * des concepts de science-fiction. Les témoignages (archives audio) sont fictifs.
  */
 const DOSSIER = "models/musee/quotidien"
 
-export const QUOTIDIEN = {
+export const SLOGAN = "Hier était notre quotidien. Demain sera votre héritage."
+
+/** Les trois collections du musée. */
+export const COLLECTIONS = {
+  reliques: { numero: "01", nom: "Les reliques de 2026", epoque: "2026", couleur: "#ffb45a", temoin: "un habitant de 2026" },
+  inventions: { numero: "02", nom: "Les inventions imaginées de 2046", epoque: "2046", couleur: "#5ee6ff", temoin: "un habitant de 2046" },
+  speciale: { numero: "03", nom: "Une pièce spéciale", epoque: "2026, conservé en 2046", couleur: "#c9a6ff", temoin: "un astronome de 2046" },
+}
+
+/**
+ * Les 15 pièces (identifiant du modèle → contenu du cartel).
+ * `titre` sans article (« le », « la »…) : l'article est ajouté à l'affichage.
+ */
+const PIECES = {
   telephone: {
-    titre: "Smartphone fissuré, 2026", article: "le ",
-    categorie: "Quotidien 2006–2026",
+    numero: 1, collection: "reliques", article: "le ", titre: "smartphone fissuré",
+    theme: "La dépendance numérique.",
+    description: "Un téléphone intelligent aux écrans fissurés, devenu le prolongement de la main humaine. Il servait à communiquer, travailler, photographier et se divertir.",
+    histoire: "En 2026, presque personne ne pouvait imaginer passer une journée sans son smartphone. On l'emmenait partout, même dans les endroits où l'on n'avait aucune raison de l'utiliser. En 2046, les téléphones physiques sont devenus rares. Celui-ci a été retrouvé dans un ancien appartement, encore chargé de milliers de souvenirs numériques.",
+    temoignage: "Je le regardais avant même d'ouvrir les yeux, le matin. Quand l'écran s'est fissuré, je m'en suis servi comme ça pendant deux ans.",
     remarque: "Un smartphone de 2026 ! Regarde, son écran est tout fissuré.",
-    texte:
-      "En 2026, presque tout le monde en avait un dans la poche. On le consultait des dizaines de fois par jour, et on le changeait tous les deux ou trois ans… souvent pour une simple vitre cassée. Ses métaux rares venaient de l'autre bout du monde.",
   },
   gobelet: {
-    titre: "Gobelet jetable", article: "le ",
-    categorie: "Quotidien 2006–2026",
-    remarque: "Un gobelet de café à emporter. Bu en dix minutes, jeté pour des siècles…",
-    texte:
-      "Un café à emporter, bu en dix minutes, et un gobelet jeté juste après. Doublé d'une fine couche de plastique, il était presque impossible à recycler. En 2046, on se demande encore pourquoi on ne prenait pas simplement une tasse.",
+    numero: 2, collection: "reliques", article: "le ", titre: "gobelet de café jetable",
+    theme: "La société pressée.",
+    description: "Un gobelet en carton à usage unique, parfois accompagné d'un couvercle en plastique. Il représentait les habitudes de consommation rapides du quotidien.",
+    histoire: "Chaque matin, des millions de personnes achetaient leur café dans un gobelet qu'elles jetaient quelques minutes plus tard. En 2046, cet objet témoigne d'une époque où la rapidité était souvent privilégiée face à la durabilité. Celui-ci a été retrouvé près d'une ancienne gare.",
+    temoignage: "Je buvais mon café en marchant vers le train. Le gobelet était à la poubelle avant même que j'arrive au bureau.",
+    remarque: "Un gobelet de café à emporter. Bu en dix minutes, jeté aussitôt…",
   },
   sac: {
-    titre: "Sac plastique", article: "le ",
-    categorie: "Quotidien 2006–2026",
-    remarque: "Un sac plastique ! Il en traînait partout, même au fond des océans.",
-    texte:
-      "Utilisé une vingtaine de minutes en moyenne, il mettait des centaines d'années à disparaître. On en a retrouvé jusqu'au fond des océans. Il a été interdit petit à petit, pays après pays.",
+    numero: 3, collection: "reliques", article: "le ", titre: "sac plastique",
+    theme: "La consommation jetable.",
+    description: "Un simple sac plastique transparent, léger et facilement transportable, autrefois utilisé pour transporter les courses et les achats.",
+    histoire: "Pendant des décennies, ces sacs ont été distribués par millions. Certains ne servaient que quelques minutes avant de finir à la poubelle. En 2046, les sacs jetables ont presque disparu des commerces. Cet exemplaire est conservé pour rappeler qu'un objet insignifiant peut avoir des conséquences considérables.",
+    temoignage: "Je me souviens qu'on en avait toujours un dans un tiroir de la cuisine. On ne se demandait même pas si on en avait vraiment besoin.",
+    remarque: "Un sac plastique ! Il ne servait que quelques minutes…",
   },
   carte: {
-    titre: "Plan de ville en papier", article: "le ",
-    categorie: "Quotidien 2006–2026",
-    remarque: "Un plan en papier ! Les gens le dépliaient… et n'arrivaient jamais à le replier.",
-    texte:
-      "Avant le GPS dans la poche, on dépliait ce grand papier au coin des rues. Le replier correctement était un vrai défi. Certaines rues dessinées sur ce plan n'existent même plus.",
+    numero: 4, collection: "reliques", article: "le ", titre: "plan de ville papier",
+    theme: "La navigation avant les assistants numériques.",
+    description: "Une carte imprimée, pliée et usée, qui permettait de trouver son chemin dans une ville sans connexion Internet.",
+    histoire: "Avant que les lunettes connectées et les assistants numériques ne guident les voyageurs, il fallait déplier cette carte, chercher une rue et parfois demander son chemin à un inconnu. En 2046, elle est devenue un symbole de l'exploration humaine et des rencontres imprévues.",
+    temoignage: "Je me suis perdue avec ce plan dans une ville inconnue. Une vieille dame m'a raccompagnée jusqu'à mon hôtel : c'est mon meilleur souvenir du voyage.",
+    remarque: "Un plan en papier ! On le dépliait… et on n'arrivait jamais à le replier.",
   },
   bitcoin: {
-    titre: "Pièce de bitcoin", article: "la ",
-    categorie: "Quotidien 2006–2026",
-    remarque: "Ça brille ! Mais attention, cette pièce n'a jamais vraiment existé…",
-    texte:
-      "Le bitcoin était une monnaie qui n'existait que dans les ordinateurs. Cette pièce dorée n'est qu'un symbole : un vrai bitcoin n'a jamais eu de forme physique. Faire tourner ce réseau consommait autant d'électricité que certains pays.",
-  },
-  lunettes: {
-    titre: "Lunettes connectées", article: "les ",
-    categorie: "Objet connecté",
-    remarque: "Des lunettes avec une caméra dedans. Pratique… ou un peu inquiétant ?",
-    texte:
-      "Elles affichaient des informations juste devant les yeux et pouvaient filmer tout ce qu'on regardait. Beaucoup trouvaient ça pratique. D'autres trouvaient ça inquiétant : qui regardait qui ?",
+    numero: 5, collection: "reliques", article: "la ", titre: "pièce Bitcoin",
+    theme: "La révolution numérique financière.",
+    description: "Une pièce dorée portant le symbole du Bitcoin. Elle représente l'époque où les monnaies numériques ont bouleversé notre manière de penser la valeur et les échanges.",
+    histoire: "En 2026, le Bitcoin était connu dans le monde entier. Certains y voyaient une révolution, d'autres un investissement risqué. Cette pièce physique n'était pas une véritable monnaie : elle servait de souvenir à une révolution qui, elle, était numérique. En 2046, elle est exposée comme le symbole d'un changement majeur dans l'histoire économique.",
+    temoignage: "Mon oncle ne parlait que de ça aux repas de famille. Personne ne comprenait vraiment, mais tout le monde avait un avis.",
+    remarque: "Ça brille ! Mais cette pièce n'a jamais été une vraie monnaie…",
   },
   "casque-vr": {
-    titre: "Casque de réalité virtuelle", article: "le ",
-    categorie: "Objet connecté",
+    numero: 6, collection: "reliques", article: "le ", titre: "casque de réalité virtuelle",
+    theme: "Les premiers pas vers les mondes numériques.",
+    description: "Un casque immersif permettant de découvrir des environnements virtuels, de jouer et de communiquer dans des espaces numériques.",
+    histoire: "En 2026, la réalité virtuelle faisait rêver des millions de personnes. On imaginait déjà pouvoir travailler, apprendre et voyager sans quitter sa maison. Mais les premiers casques étaient encombrants et parfois inconfortables. En 2046, les technologies immersives sont devenues beaucoup plus légères. Ce casque représente les premiers pas vers cette transformation.",
+    temoignage: "La première fois, j'ai fait le tour de la Lune depuis mon salon. Au bout de vingt minutes j'avais mal à la tête… mais quel voyage !",
     remarque: "Un casque pour voyager sans bouger de son canapé !",
-    texte:
-      "On le posait sur son visage pour voyager sans bouger : concerts, jeux, et même visites de musées… virtuels. Il pesait un demi-kilo et donnait parfois le mal de mer.",
   },
   drone: {
-    titre: "Drone de livraison", article: "le ",
-    categorie: "Objet connecté",
-    remarque: "Il vole encore ! Ce drone a livré des centaines de colis.",
-    texte:
-      "Ces petits engins volants filmaient les paysages, surveillaient les champs et livraient même des colis. Celui-ci a fait plus de mille vols avant de prendre sa retraite ici.",
+    numero: 7, collection: "reliques", article: "le ", titre: "drone caméra",
+    theme: "La photographie aérienne accessible à tous.",
+    description: "Un petit appareil volant équipé d'une caméra permettant de photographier et filmer le monde depuis le ciel.",
+    histoire: "Autrefois réservées aux professionnels et aux grandes productions, les prises de vues aériennes sont devenues accessibles au grand public. En 2026, ces petits drones permettaient de découvrir les paysages sous un nouvel angle. En 2046, ils sont exposés comme les premiers appareils ayant démocratisé la photographie aérienne.",
+    temoignage: "Avec lui, j'ai vu le toit de ma maison pour la première fois. Mon village paraissait minuscule, vu du ciel.",
+    remarque: "Il vole encore ! Ce petit drone filmait le monde d'en haut.",
   },
   gourde: {
-    titre: "Gourde connectée", article: "la ",
-    categorie: "Futur en devenir",
-    remarque: "Une gourde qui te rappelle de boire ! Elle s'allume toute seule.",
-    texte:
-      "Elle s'allumait pour rappeler de boire et comptait chaque gorgée. Réutilisable, elle a remplacé des milliers de bouteilles en plastique. Un objet simple qui a changé beaucoup d'habitudes.",
-  },
-  "casque-neuronal": {
-    titre: "Casque neuronal", article: "le ",
-    categorie: "Futur en devenir",
-    remarque: "Ce casque lit les pensées… enfin, presque.",
-    texte:
-      "Il captait l'activité du cerveau pour piloter des machines par la pensée. Il a d'abord aidé des personnes paralysées à écrire et à communiquer. Personne ne sait encore jusqu'où ira cette technologie.",
-  },
-  satellite: {
-    titre: "Satellite d'observation", article: "le ",
-    categorie: "Espace",
-    remarque: "Lève les yeux ! Ce satellite a fait des milliers de tours de la Terre.",
-    texte:
-      "Des milliers de satellites tournaient autour de la Terre : GPS, météo, internet… Celui-ci surveillait le climat. Revenu en un seul morceau, c'est une chance : beaucoup d'autres sont devenus des débris spatiaux.",
-  },
-  "robot-reparateur": {
-    titre: "Robot réparateur", article: "le ",
-    categorie: "Futur en devenir",
-    remarque: "C'est un peu mon cousin, en plus bricoleur !",
-    texte:
-      "Sa mission : réparer plutôt que jeter. Il démontait, soudait et remettait en marche les appareils en panne. C'est un peu mon cousin… en beaucoup plus bricoleur !",
-  },
-  serre: {
-    titre: "Serre urbaine sous cloche", article: "la ",
-    categorie: "Futur en devenir",
-    remarque: "Une pousse et une ville entière en hologramme. Approche !",
-    texte:
-      "Une graine, un peu de terre et une ville en hologramme. Ce modèle imaginait des villes où chaque toit et chaque balcon faisait pousser ses propres légumes.",
-  },
-  "ecran-climat": {
-    titre: "Écran du climat", article: "l'",
-    categorie: "Futur en devenir",
-    remarque: "+1,8 °C… C'est le chiffre qui a tout fait changer.",
-    texte:
-      "Cet écran affiche +1,8 °C : le réchauffement de la planète par rapport à l'époque d'avant les usines. Chaque dixième de degré comptait. C'est pour ça que tant d'objets de ce musée ont dû changer.",
+    numero: 8, collection: "inventions", article: "la ", titre: "bouteille intelligente",
+    theme: "L'eau sous surveillance intelligente.",
+    description: "Une bouteille connectée capable d'analyser la qualité de l'eau, de suivre la consommation quotidienne et d'indiquer sa provenance.",
+    histoire: "Après plusieurs décennies de sensibilisation à la préservation de l'eau, les bouteilles intelligentes sont devenues des objets courants. Elles permettent de surveiller la qualité de l'eau et d'éviter le gaspillage. Cet exemplaire est l'un des premiers modèles distribués dans les écoles en 2041.",
+    temoignage: "À l'école, elle clignotait quand j'oubliais de boire. Toute la classe imitait le petit son qu'elle faisait.",
+    remarque: "Une bouteille qui analyse l'eau ! Elle s'allume toute seule.",
   },
   caisse: {
-    titre: "Caisse « Seconde vie »", article: "la ",
-    categorie: "Futur en devenir",
-    remarque: "Dans cette caisse, les objets cassés avaient droit à une seconde chance.",
-    texte:
-      "On y déposait les objets dont on ne voulait plus : téléphones, câbles, petits appareils. Ils étaient réparés, reconditionnés ou recyclés. Une idée simple : un objet n'a pas qu'une seule vie.",
+    numero: 9, collection: "inventions", article: "la ", titre: "batterie seconde vie",
+    theme: "L'économie circulaire.",
+    description: "Un module de stockage énergétique conçu pour réutiliser des composants récupérés sur d'anciennes batteries.",
+    histoire: "En 2038, un programme international imaginaire a lancé une nouvelle génération de batteries réparables. Au lieu de jeter les batteries usagées, leurs composants étaient récupérés et réutilisés. Ce modèle est devenu l'un des symboles de l'économie circulaire.",
+    temoignage: "Notre immeuble a passé tout un hiver avec des batteries récupérées. Avant, on les aurait simplement jetées.",
+    remarque: "Une batterie faite de morceaux d'anciennes batteries. Rien ne se perd !",
+  },
+  "robot-reparateur": {
+    numero: 10, collection: "inventions", article: "le ", titre: "robot réparateur",
+    theme: "Réparer plutôt que remplacer.",
+    description: "Un petit robot autonome équipé de bras mécaniques et d'outils interchangeables. Il peut diagnostiquer et réparer les petits appareils électroniques.",
+    histoire: "En 2042, les premières stations de réparation robotisées ont été installées dans les quartiers. Les habitants pouvaient y déposer un appareil cassé et récupérer un objet réparé plutôt que d'en acheter un neuf. Ce robot est devenu le compagnon des réparateurs humains.",
+    temoignage: "J'ai déposé ma vieille radio un matin. Le soir, elle marchait de nouveau, et le robot m'avait même expliqué la panne.",
+    remarque: "C'est un peu mon cousin, en plus bricoleur !",
+  },
+  serre: {
+    numero: 11, collection: "inventions", article: "la ", titre: "graine de ville",
+    theme: "La végétalisation urbaine.",
+    description: "Une capsule écologique contenant des graines, des micro-capteurs et un système de culture miniature destiné à végétaliser les espaces urbains.",
+    histoire: "Face aux fortes chaleurs et au manque de végétation dans les grandes villes, des architectes ont imaginé des quartiers capables de se végétaliser progressivement. En 2046, cette capsule symbolise le mouvement des villes vertes. Une seule graine pouvait être le début d'un jardin collectif.",
+    temoignage: "On a planté la première capsule au pied de notre immeuble. Trois étés plus tard, toute la rue était à l'ombre.",
+    remarque: "Une pousse et une ville entière en hologramme. Approche !",
+  },
+  lunettes: {
+    numero: 12, collection: "inventions", article: "les ", titre: "lunettes connectées",
+    theme: "Le monde augmenté.",
+    description: "Des lunettes intelligentes capables d'afficher des informations directement dans le champ de vision : traduction, navigation, identification d'objets et communication.",
+    histoire: "Dans ce scénario fictif, en 2040, les lunettes connectées sont devenues suffisamment légères pour être utilisées au quotidien. Les voyageurs pouvaient visiter une ville étrangère et voir les traductions apparaître directement devant leurs yeux. Elles ont progressivement remplacé une partie des usages des smartphones.",
+    temoignage: "En voyage, je lisais les menus dans ma langue sans sortir mon téléphone. D'ailleurs, je ne l'ai presque plus jamais sorti.",
+    remarque: "Des lunettes qui traduisent tout ce que tu regardes !",
+  },
+  "ecran-climat": {
+    numero: 13, collection: "inventions", article: "la ", titre: "carte météo vivante",
+    theme: "Prévoir pour mieux protéger.",
+    description: "Un écran holographique représentant la planète et ses conditions climatiques. Il permet de visualiser les risques météorologiques et les évolutions environnementales.",
+    histoire: "Dans ce futur imaginé, en 2043, plusieurs villes ont adopté des systèmes de simulation climatique permettant de mieux anticiper les fortes chaleurs, les inondations et les sécheresses. Cette carte est devenue un outil essentiel pour les urbanistes et les habitants.",
+    temoignage: "Quand la carte est passée au rouge, toute la ville a ouvert ses îlots de fraîcheur. Personne n'a été pris par surprise.",
+    remarque: "+1,8 °C… Cette carte aidait les villes à se préparer.",
+  },
+  "casque-neuronal": {
+    numero: 14, collection: "inventions", article: "le ", titre: "casque mémoire",
+    theme: "La mémoire numérique de l'humanité.",
+    description: "Un casque immersif permettant de consulter des archives numériques reconstituées : anciens quartiers, événements historiques, témoignages et expériences culturelles.",
+    histoire: "En 2045, le musée a lancé un programme de conservation des souvenirs numériques. Grâce à ce casque, les visiteurs peuvent découvrir une reconstitution d'une journée ordinaire en 2026. Ils peuvent entendre les sons des rues, observer les anciennes villes et écouter les témoignages de personnes ayant vécu cette époque.",
+    temoignage: "J'ai entendu les klaxons et les terrasses bondées de 2026. C'était bruyant, pressé… et étrangement vivant.",
+    remarque: "Ce casque te fait revivre une journée de 2026 !",
+  },
+  satellite: {
+    numero: 15, collection: "speciale", article: "le ", titre: "satellite de première génération",
+    theme: "L'exploration et la responsabilité spatiale.",
+    description: "Un satellite artificiel équipé de panneaux solaires, d'antennes et de capteurs. Il symbolise notre capacité à observer la Terre, communiquer et explorer l'espace.",
+    histoire: "En 2026, les satellites étaient déjà indispensables aux télécommunications, à la navigation et à l'observation de notre planète. Mais leur multiplication a posé de nouveaux défis concernant les débris spatiaux. En 2046, ce modèle est conservé dans le musée pour rappeler les débuts d'une nouvelle responsabilité humaine : protéger aussi l'environnement spatial.",
+    temoignage: "Mon grand-père suivait ces satellites la nuit, depuis son jardin. Il disait qu'un jour, il faudrait aussi nettoyer le ciel.",
+    remarque: "Lève les yeux ! Ce satellite a fait des milliers de tours de la Terre.",
   },
 }
+
+const majuscule = (texte) => texte.charAt(0).toUpperCase() + texte.slice(1)
+
+/** Fiche affichée et racontée par Bip : le cartel du musée. */
+function creerFiche(id, piece) {
+  const collection = COLLECTIONS[piece.collection]
+  const numero = `N° ${String(piece.numero).padStart(3, "0")}`
+  const titreComplet = majuscule(`${piece.article}${piece.titre}`)
+  return {
+    id,
+    titre: majuscule(piece.titre),
+    article: piece.article,
+    categorie: `${numero} · ${collection.epoque}`,
+    remarque: piece.remarque,
+    texte: `${piece.description} ${piece.histoire}`,
+    cartel: {
+      numero,
+      titre: titreComplet,
+      collection: `Collection ${collection.numero} · ${collection.nom}`,
+      couleur: collection.couleur,
+      epoque: collection.epoque,
+      theme: piece.theme,
+      description: piece.description,
+      histoire: piece.histoire,
+      temoignage: piece.temoignage,
+      source: `Témoignage fictif d'${collection.temoin}.`,
+    },
+  }
+}
+
+export const QUOTIDIEN = Object.fromEntries(Object.entries(PIECES).map(([id, piece]) => [id, creerFiche(id, piece)]))
 
 /** Taille d'affichage de chaque modèle (les modèles font 0,5 à 0,8 m). */
 const ECHELLES = {

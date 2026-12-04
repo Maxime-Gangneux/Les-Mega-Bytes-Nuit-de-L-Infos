@@ -40,7 +40,7 @@ export function Composeur({
           rows={1}
           value={draft}
           maxLength={MAX_MESSAGE}
-          placeholder="Emmène-moi voir les tableaux…"
+          placeholder="Emmène-moi voir le satellite…"
           autoComplete="off"
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {

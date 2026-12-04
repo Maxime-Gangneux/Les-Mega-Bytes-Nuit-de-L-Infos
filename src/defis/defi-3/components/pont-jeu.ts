@@ -120,7 +120,7 @@ export type CibleJeu = {
   nomSalle?: string
 }
 
-/** Libellé d'une cible du jeu (« Casino Chronos », « Gobelet jetable »…), ou null si elle n'est pas connue. */
+/** Libellé d'une cible du jeu (« Casino Chronos », « Sac plastique »…), ou null si elle n'est pas connue. */
 export function libelleCibleJeu(cible: string): CibleJeu | null {
   const c = contexteJeu()
   if (!c || !cible.startsWith(PREFIXE_JEU)) return null

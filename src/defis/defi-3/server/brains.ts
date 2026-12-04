@@ -157,7 +157,7 @@ const sansAccents = (t: string) => t.toLowerCase().normalize("NFD").replace(/[\u
 
 /**
  * « Emmène-moi au casino » → "casino" : une salle nommée avec un verbe de déplacement.
- * Pas quand une œuvre précise est nommée (« téléporte-moi devant l'Écran du climat ») : là, c'est l'œuvre qui compte.
+ * Pas quand une œuvre précise est nommée (« téléporte-moi devant la Carte météo vivante ») : là, c'est l'œuvre qui compte.
  */
 export function salleDemandee(message: string): SalleJeu | undefined {
   if (!/emm[eè]ne|am[eè]ne|aller|allons|\bva\b|direction|conduis|guide-moi|o[uù] est|t[ée]l[ée]port/i.test(message)) return undefined
