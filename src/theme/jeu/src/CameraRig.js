@@ -52,10 +52,13 @@ export class CameraRig {
 
   #appliquer(position) {
     const b = this.balancement
+    const lateral = Math.sin(this.phasePas * 0.5) * 0.03 * b
+    // sin² : même rythme et même amplitude que |sin|, mais sans la cassure en bas de chaque pas
+    const s = Math.sin(this.phasePas)
     this.camera.position.set(
-      position.x + Math.cos(this.lacet) * Math.sin(this.phasePas * 0.5) * 0.03 * b,
-      position.y + HAUTEUR_YEUX + Math.abs(Math.sin(this.phasePas)) * 0.045 * b,
-      position.z - Math.sin(this.lacet) * Math.sin(this.phasePas * 0.5) * 0.03 * b,
+      position.x + Math.cos(this.lacet) * lateral,
+      position.y + HAUTEUR_YEUX + s * s * 0.045 * b,
+      position.z - Math.sin(this.lacet) * lateral,
     )
     this.camera.rotation.set(-this.tangage, this.lacet, 0)
   }

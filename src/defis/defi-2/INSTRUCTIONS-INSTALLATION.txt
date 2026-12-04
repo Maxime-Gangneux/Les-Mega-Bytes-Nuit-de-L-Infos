@@ -1,0 +1,32 @@
+KIT DE DÉPART — DÉFI-2 LASER GAME
+
+1. Décompressez l'archive à la racine du projet Next.js.
+2. Les fichiers sont déjà rangés sous src/defis/defi-2/.
+3. Vérifiez que le registre commun importe bien le manifeste du défi-2.
+   Cette modification est volontairement exclue du kit car registry.ts est commun.
+4. Vérifiez que le type DefiManifest correspond aux propriétés utilisées dans index.ts.
+5. Lancez :
+   npm run lint
+   npm run build
+6. Lancez le projet :
+   npm run dev
+   puis ouvrez /defis/defi-2
+
+COMMANDES
+- Joueur : ZQSD ou WASD
+- Alternative : flèches directionnelles
+
+CONTENU
+- Manifeste du défi
+- Page Next.js serveur
+- Widget vide
+- Textes et configuration
+- Générateur de labyrinthe déterministe (Recursive Backtracker + seed)
+- Composant client Canvas avec déplacement, collisions et sortie
+
+LIMITES DE CETTE ÉTAPE
+- Le joueur est seul pour le moment.
+- Les salles, les trois choix de portes, le laser et les murs fragiles
+  seront ajoutés dans les prochaines étapes.
+- Le kit n'a pas été compilé dans votre dépôt : les types exacts du projet
+  et le contenu du registre doivent être vérifiés avant intégration.

@@ -1,6 +1,8 @@
 import * as THREE from "three"
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js"
 
+import { libererMateriau } from "../../AssetLoader.js"
+
 /**
  * « Musée 2046 — Les archives de notre civilisation » : 15 objets modélisés dans Blender
  * (src/theme/jeu/blender/objets-quotidien.blend), répartis en trois collections.
@@ -215,6 +217,7 @@ export function exposerQuotidien(id, loader) {
         m.color.setScalar(1.35) // léger halo (bloom)
         m.name = nom
         materiaux.set(nom, m)
+        ECRANS_CREES.add(m)
       }
       o.material = materiaux.get(nom)
       o.castShadow = false
@@ -229,8 +232,26 @@ export function exposerQuotidien(id, loader) {
 
 /** Pièces animées : elles restent séparées. */
 const ANIMEES = /^(Piece|Helice|Drone_corps|RR_Bras|RR_Tete)/
-/** Géométries fusionnées, calculées une seule fois par modèle et par matériau. */
+/** Géométries fusionnées, calculées une seule fois par modèle et par matériau (pendant une visite du musée). */
 const FUSIONS = new Map()
+/** Matériaux d'écran (texture canvas propre à chaque objet) et copies de matériaux animés. */
+const ECRANS_CREES = new Set()
+const COPIES_MATERIAUX = new Set()
+
+/**
+ * Libère tout ce que les objets du quotidien ont créé (le musée est quitté). Les objets sont des copies
+ * « partagées » du modèle, ignorées par la libération automatique : sans cela, chaque visite laissait
+ * en mémoire GPU ses géométries fusionnées et ses textures d'écran.
+ */
+export function libererQuotidien() {
+  for (const parId of FUSIONS.values()) for (const geometrie of parId.values()) geometrie.dispose()
+  FUSIONS.clear()
+  for (const m of ECRANS_CREES) libererMateriau(m)
+  ECRANS_CREES.clear()
+  // Copies : leurs textures appartiennent au modèle d'origine (libérées avec lui)
+  for (const m of COPIES_MATERIAUX) m.dispose()
+  COPIES_MATERIAUX.clear()
+}
 
 /** Copie une géométrie en Float32 (les modèles meshopt sont quantifiés) et lui applique une matrice. */
 function versFloat(geometrie, matrice, attributs) {
@@ -291,6 +312,7 @@ function pulsation(objet, nomMateriau, base, amplitude, vitesse) {
     if (o.isMesh && o.material?.name === nomMateriau) {
       o.material = o.material.clone() // ne pas modifier le cache partagé
       materiaux.add(o.material)
+      COPIES_MATERIAUX.add(o.material)
     }
   })
   return (t) => {

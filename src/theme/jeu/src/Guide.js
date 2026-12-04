@@ -278,7 +278,7 @@ export class Guide {
     const intro = INTROS[Math.floor(Math.random() * INTROS.length)]
     const cartel = fiche.cartel
     let lignes
-    if (cartel) {
+    if (cartel?.temoignage && !fiche.lignes) {
       // Pièce du musée : Bip suit le cartel, puis fait écouter l'archive audio
       lignes = [
         `${intro(cartel.titre)} Thème : ${cartel.theme.charAt(0).toLowerCase()}${cartel.theme.slice(1)}`,
@@ -296,7 +296,7 @@ export class Guide {
       tag: fiche.categorie,
       cartel,
       surLigne: (index) => {
-        if (!cartel) return
+        if (!cartel?.temoignage) return
         const archive = index === lignes.length - 1
         this.archiveEnCours = archive
         this.ctx.ui.marquerArchive(archive)
@@ -470,7 +470,8 @@ export class Guide {
       this.vitesseJoueur.x += ((player.position.x - this.posJoueur.x) / dt - this.vitesseJoueur.x) * k
       this.vitesseJoueur.z += ((player.position.z - this.posJoueur.z) / dt - this.vitesseJoueur.z) * k
     }
-    this.posJoueur = player.position.clone()
+    if (this.posJoueur) this.posJoueur.copy(player.position)
+    else this.posJoueur = player.position.clone()
     const voulue = this.tmpVitesse.set(0, 0, 0)
     if (!presente) voulue.set(this.vitesseJoueur.x, 0, this.vitesseJoueur.z)
     this.tmp.set(this.cible.x - this.position.x, 0, this.cible.z - this.position.z)

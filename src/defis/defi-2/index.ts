@@ -1,19 +1,18 @@
-import type { DefiManifest } from "../types"
+import type { DefiManifest } from "@/defis/types";
+import Page from "./page";
+import Widget from "./widget";
 
-import Page from "./page"
-import Widget from "./widget"
-
-/** Manifeste du défi : c'est tout ce que le reste du site connaît de vous. */
 const defi: DefiManifest = {
-  id: "defi-2", // = nom du dossier
-  nom: "Défi 2",
-  description: "Description courte du défi (affichée dans le panneau).",
-  entreprise: "À compléter",
-  responsable: "À compléter",
+  id: "defi-2",
+  nom: "Laser Game",
+  description:
+    "Explore un labyrinthe obscur, trouve la sortie et découvre les portes mystérieuses.",
+  entreprise: "À définir",
+  responsable: "À définir",
   activeParDefaut: true,
-  lienNav: "Défi 2", // supprimer pour ne pas avoir de lien dans le header
-  Page, // supprimer si le défi n'a pas de page dédiée
-  Widget, // supprimer si le défi n'injecte rien sur les autres pages
-}
+  lienNav: "Laser Game",
+  Page,
+  Widget,
+};
 
-export default defi
+export default defi;

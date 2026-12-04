@@ -1,17 +1,14 @@
-/** Page du défi, servie sur /defis/defi-2 (Server Component par défaut). */
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { ChoixJeu } from "./components/choix-jeu";
+import { textes } from "./textes";
 
-export default function Page() {
+export default function PageLaserGame() {
   return (
-    <section className="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-16">
-      <h1 className="font-heading text-3xl font-bold">Défi 2</h1>
-      <Card>
-        <CardHeader>
-          <CardTitle>À construire</CardTitle>
-          <CardDescription>Remplacez ce contenu par le défi.</CardDescription>
-        </CardHeader>
-        <CardContent>Les composants propres au défi vont dans ./components/.</CardContent>
-      </Card>
-    </section>
-  )
+    <main className="mx-auto flex w-full max-w-4xl flex-col gap-3 p-4">
+      <header className="space-y-1">
+        <h1 className="text-2xl font-bold">{textes.titre}</h1>
+        <p className="text-sm text-muted-foreground">{textes.accroche}</p>
+      </header>
+      <ChoixJeu />
+    </main>
+  );
 }

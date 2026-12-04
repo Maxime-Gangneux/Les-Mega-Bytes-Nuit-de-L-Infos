@@ -169,6 +169,7 @@ export class UI {
     const ecrire = () => {
       n += 1
       zone.innerHTML = rendreTexte(texte, n)
+      this.tailleBulleBip = null // le texte a changé : taille à remesurer
       surCaractere?.(texte[n - 1], n)
       if (n < texte.length) {
         this.minuteurBulleBip = setTimeout(ecrire, delaiApres(texte, n - 1))
@@ -194,12 +195,19 @@ export class UI {
     if (el.hidden) return
     el.classList.toggle("hors-ecran", !position)
     if (position) {
+      // Taille mesurée seulement quand le texte change : lire offsetWidth à chaque image
+      // forcerait le navigateur à recalculer la mise en page à chaque image
+      this.tailleBulleBip ??= { l: el.offsetWidth, h: el.offsetHeight }
       // La bulle reste entièrement dans l'écran, même si Bip est tout au bord
-      const demi = el.offsetWidth / 2 + 10
-      const x = Math.min(Math.max(position.x, demi), window.innerWidth - demi)
-      const y = Math.max(position.y, el.offsetHeight + 24)
-      el.style.left = `${x}px`
-      el.style.top = `${y}px`
+      const demi = this.tailleBulleBip.l / 2 + 10
+      const x = Math.round(Math.min(Math.max(position.x, demi), window.innerWidth - demi))
+      const y = Math.round(Math.max(position.y, this.tailleBulleBip.h + 24))
+      if (x !== this.xBulleBip || y !== this.yBulleBip) {
+        this.xBulleBip = x
+        this.yBulleBip = y
+        el.style.left = `${x}px`
+        el.style.top = `${y}px`
+      }
     }
   }
 
@@ -282,14 +290,19 @@ export class UI {
     if (appelerFin) etat.surFin?.()
   }
 
-  // ---------- Cartel du musée (affiché pendant que Bip présente une pièce) ----------
+  // ---------- Cartel (pièce du musée ou fiche d'une personne, affiché pendant que Bip présente) ----------
 
   #creerCartel() {
     const cartel = document.createElement("aside")
     cartel.id = "cartel"
     cartel.hidden = true
     cartel.setAttribute("aria-live", "polite")
-    cartel.innerHTML = `
+    document.body.appendChild(cartel)
+    this.el.cartel = cartel
+  }
+
+  /** Gabarit du cartel d'une pièce du musée. */
+  static GABARIT_PIECE = `
       <p class="cartel-entete">Archives du musée · <span data-c="numero"></span></p>
       <h2 class="cartel-titre" data-c="titre"></h2>
       <p class="cartel-theme" data-c="theme"></p>
@@ -307,13 +320,49 @@ export class UI {
         <p class="cartel-source" data-c="source"></p>
       </div>
       <p class="cartel-slogan">« Hier était notre quotidien. Demain sera votre héritage. »</p>`
-    document.body.appendChild(cartel)
-    this.el.cartel = cartel
-  }
 
-  /** @param {{ numero: string, titre: string, theme: string, epoque: string, collection: string, couleur: string, description: string, histoire: string, temoignage: string, source: string }} cartel */
+  /** Gabarit de la fiche d'une personne (galerie des remerciements). */
+  static GABARIT_PERSONNE = `
+      <p class="cartel-entete" data-c="entete"></p>
+      <div class="cartel-personne">
+        <img class="cartel-photo" alt="" />
+        <div>
+          <h2 class="cartel-titre" data-c="titre"></h2>
+          <p class="cartel-theme" data-c="sousTitre"></p>
+        </div>
+      </div>
+      <div class="cartel-sections"></div>
+      <blockquote class="cartel-message" hidden></blockquote>
+      <p class="cartel-slogan">Merci pour votre travail et votre confiance.</p>`
+
+  /**
+   * Pièce du musée : { numero, titre, theme, epoque, collection, couleur, description, histoire, temoignage, source }.
+   * Personne : { type: "personne", entete, titre, sousTitre, couleur, image, sections: [{ titre, texte }], message }.
+   */
   afficherCartel(cartel) {
     const el = this.el.cartel
+    const personne = cartel.type === "personne"
+    el.innerHTML = personne ? UI.GABARIT_PERSONNE : UI.GABARIT_PIECE
+    if (personne) {
+      const photo = el.querySelector(".cartel-photo")
+      photo.src = cartel.image ?? ""
+      photo.alt = `Portrait : ${cartel.titre}`
+      photo.onerror = () => (photo.hidden = true)
+      const sections = el.querySelector(".cartel-sections")
+      for (const { titre, texte } of cartel.sections ?? []) {
+        const h3 = document.createElement("h3")
+        h3.textContent = titre
+        const p = document.createElement("p")
+        p.className = "cartel-texte"
+        p.textContent = typographier(texte)
+        sections.append(h3, p)
+      }
+      if (cartel.message) {
+        const message = el.querySelector(".cartel-message")
+        message.textContent = `« ${cartel.message} »`
+        message.hidden = false
+      }
+    }
     for (const champ of el.querySelectorAll("[data-c]")) {
       const valeur = cartel[champ.dataset.c] ?? ""
       champ.textContent = champ.dataset.c === "temoignage" ? `« ${valeur} »` : typographier(valeur)

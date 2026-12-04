@@ -155,7 +155,8 @@ export function sanitizeActions(raw: unknown, scene: Scene): Action[] {
       if (text) out.push({ type, text })
     } else if (type === "navigate") {
       const to = str(a.to, 100)
-      if (to.startsWith("/") && !to.startsWith("//")) out.push({ type, to })
+      // Chemin interne uniquement : « /\evil.com » ou « /%5Cevil.com » seraient lus comme « //evil.com » (site externe)
+      if (/^\/(?![/\\])[\w\-./]*$/.test(to) && !to.includes("..")) out.push({ type, to })
     } else if (type === "open") {
       const defi = str(a.defi, 20)
       if (/^defi-[1-5]$/.test(defi)) {
