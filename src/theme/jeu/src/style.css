@@ -875,3 +875,14 @@ body.mobile .db-pied span:not(.db-pied-ia) { display: none; }
 /* Réglages de la mascotte (défi 4) : ils remplacent « Commentaires spontanés » du menu */
 .note-mascotte { margin: 0.2rem 0 0.4rem; font-size: 0.75rem; line-height: 1.4; color: var(--texte-doux); }
 .note-mascotte kbd { font-family: ui-monospace, monospace; font-size: 0.7rem; padding: 0 0.3em; border: 1px solid currentColor; border-radius: 4px; }
+#retour-site[hidden] { display: none; }
+#retour-site { text-decoration: none; }
+
+/* Étoiles de visite : la pastille scintille quand on en gagne */
+.hud-pastille.gagne { animation: etoile-gagnee 0.9s ease-out; }
+@keyframes etoile-gagnee {
+  0% { transform: scale(1); box-shadow: 0 0 0 rgba(255, 211, 110, 0); }
+  30% { transform: scale(1.18); box-shadow: 0 0 18px rgba(255, 211, 110, 0.8); }
+  100% { transform: scale(1); box-shadow: 0 0 0 rgba(255, 211, 110, 0); }
+}
+@media (prefers-reduced-motion: reduce) { .hud-pastille.gagne { animation: none; } }

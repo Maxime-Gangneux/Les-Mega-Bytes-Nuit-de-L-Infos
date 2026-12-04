@@ -6,6 +6,8 @@
  * `data-bip-jeu` : le copilote IA (défi 3) retrouve l'iframe par cet attribut. Bip, le robot du jeu,
  * devient alors le copilote : T dans le jeu ouvre la discussion (voir src/theme/jeu/src/Pont.js).
  */
+import { JeuAccueil } from "./jeu-accueil"
+
 const URL_JEU = "/theme/jeu/index.html"
 
 export default function HomePage() {
@@ -19,18 +21,8 @@ export default function HomePage() {
             Bip : il te répond et t&apos;emmène où tu veux.
           </p>
         </div>
-        <a href={URL_JEU} className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
-          Ouvrir le jeu en plein écran
-        </a>
       </div>
-      <iframe
-        data-bip-jeu
-        src={URL_JEU}
-        title="Jeu 3D : Bip et le Musée des Étoiles"
-        allow="fullscreen; autoplay; gamepad"
-        allowFullScreen
-        className="aspect-video max-h-[75dvh] min-h-[420px] w-full rounded-xl border bg-black shadow-lg"
-      />
+      <JeuAccueil url={URL_JEU} />
     </section>
   )
 }

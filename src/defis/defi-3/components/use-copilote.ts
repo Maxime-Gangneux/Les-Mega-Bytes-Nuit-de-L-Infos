@@ -105,7 +105,7 @@ export function useCopilote() {
             profile: { level, minutes },
             forceDegraded: sansIA,
             defis: defis.map((d) => ({ id: d.id, nom: d.nom, description: d.description, actif: isActif(d.id) })),
-            jeu: jeu ? { salle: jeu.salle, nomSalle: jeu.nomSalle, proche: jeu.proche, vus: jeu.vus, jetons: jeu.jetons } : undefined,
+            jeu: jeu ? { salle: jeu.salle, nomSalle: jeu.nomSalle, proche: jeu.proche, vus: jeu.vus, jetons: jeu.jetons, etoiles: jeu.etoiles, rang: jeu.rang } : undefined,
           }),
         })
         if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`)

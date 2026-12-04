@@ -150,6 +150,8 @@ export function ecouterJeu(cb: (msg: MessageDuJeu) => void) {
         salles: (Array.isArray(msg.salles) ? msg.salles : []).slice(0, 8).map((s) => ({ id: String(s.id), nom: String(s.nom) })),
         enJeu: msg.enJeu === true,
         jetons: typeof msg.jetons === "number" ? msg.jetons : undefined,
+        etoiles: typeof msg.etoiles === "number" ? msg.etoiles : undefined,
+        rang: typeof msg.rang === "string" ? msg.rang.slice(0, 40) : undefined,
       }
     }
     cb(msg)

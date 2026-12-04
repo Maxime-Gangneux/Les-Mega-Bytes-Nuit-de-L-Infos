@@ -6,6 +6,7 @@ import { instancierStatiques } from "./poseur-glb.js"
 import { Room } from "./Room.js"
 import { BORNES, creerHabillageBorne, defi1Actif } from "./casino/bornes.js"
 import { creerHorloge, creerOndeTemporelle, creerPoussiere, creerSolTemporel, TempsFige } from "./casino/temps-fige.js"
+import { REPLIQUES_BORNES, REPLIQUES_MACHINES, tirer } from "../robot/Repliques.js"
 
 const PROPS = "models/casino/props.glb"
 const PERSONNAGES = "models/casino/personnages.glb"
@@ -433,7 +434,7 @@ export default class Casino extends Room {
     this.ajouter(habillage.objet)
     // Le visiteur se tient derrière la chaise, face à l'écran
     const debout = new THREE.Vector3(chaise.x + avant.x * 0.85, 0, chaise.z + avant.z * 0.85)
-    const borne = { habillage, debout, lacet: rot, modele }
+    const borne = { id, habillage, debout, lacet: rot, modele }
     this.bornes.push(borne)
     this.ctx.borne?.enregistrer(borne)
     const { titre } = BORNES[id]
@@ -445,6 +446,8 @@ export default class Casino extends Room {
       // Nommée : Bip (copilote IA) peut y guider le visiteur ; à l'arrivée il l'invite à s'installer
       nom: titre,
       guidageSansAction: true,
+      // Ce que Bip glisse en passant devant (une fois par visite de la salle)
+      remarque: REPLIQUES_BORNES[id]?.approche,
       // Là où Bip pose le visiteur quand il le téléporte devant la borne : debout, face à l'écran
       pointDeVue: { position: debout, regarde: new THREE.Vector3(x, 0, z) },
       get texte() {
@@ -750,8 +753,10 @@ export default class Casino extends Room {
     } else if (gain > 0) {
       ui.toast(`Gagné : +${gain} jetons`)
       this.ctx.reagir?.("content")
+      if (Math.random() < 0.5) this.ctx.guide?.taquiner(tirer(REPLIQUES_MACHINES.gain))
     } else {
       ui.toast("Perdu… la machine rembobine ta mise, mais pas les jetons")
+      if (Math.random() < 0.35) this.ctx.guide?.taquiner(tirer(REPLIQUES_MACHINES.perte))
     }
   }
 

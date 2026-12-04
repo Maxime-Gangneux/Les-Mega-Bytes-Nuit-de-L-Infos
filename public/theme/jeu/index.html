@@ -6,9 +6,9 @@
     <meta name="theme-color" content="#1a1033" />
     <title>Bip et le Musée des Étoiles</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E🤖%3C/text%3E%3C/svg%3E" />
-    <script type="module" crossorigin src="./app/index-kvBXjBX1.js"></script>
+    <script type="module" crossorigin src="./app/index-CKPxP9rX.js"></script>
     <link rel="modulepreload" crossorigin href="./app/three-C8RETHZ7.js">
-    <link rel="stylesheet" crossorigin href="./app/index-Cp8WesHK.css">
+    <link rel="stylesheet" crossorigin href="./app/index-BniuR3_L.css">
   </head>
   <body>
     <canvas id="jeu" aria-label="Jeu 3D : Bip et le Musée des Étoiles"></canvas>
@@ -40,7 +40,7 @@
       <div class="hud-salle"><span class="hud-etiquette">Salle</span><span id="hud-salle">Musée</span></div>
       <div class="hud-stats">
         <div class="hud-pastille" title="Jetons"><span class="jeton" aria-hidden="true"></span><span id="hud-jetons">100</span></div>
-        <div class="hud-pastille" title="Score"><span aria-hidden="true">★</span><span id="hud-score">0</span></div>
+        <div class="hud-pastille" title="Étoiles de visite"><span aria-hidden="true">★</span><span id="hud-score">0</span></div>
         <div class="hud-pastille" id="hud-fps" title="Images par seconde" hidden>-- ips</div>
         <button id="bouton-bip-hud" class="hud-bouton hud-bouton-bip" type="button" hidden aria-label="Poser une question à Bip (T)" title="Poser une question à Bip (T)"><canvas id="hud-visage" aria-hidden="true"></canvas><span>Bip</span><kbd>T</kbd></button>
         <button id="bouton-pause" class="hud-bouton" type="button" aria-label="Pause et réglages">❚❚</button>
@@ -175,6 +175,7 @@
         </form>
         <div class="pause-pied">
           <button id="reglages-defaut" class="bouton-secondaire" type="button">Réglages par défaut</button>
+          <a id="retour-site" class="bouton-secondaire" href="/" hidden>Retour à l'accueil du site</a>
           <p class="aide-controles" data-pc>ZQSD / flèches · souris · E œuvre · T question à Bip · clic tirer · Échap pause</p>
           <p class="aide-controles" data-mobile>Joystick à gauche · glisser pour regarder · bouton E pour parler</p>
         </div>

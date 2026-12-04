@@ -92,6 +92,9 @@ export function buildSystemPrompt(req: ChatRequest, mood: Mood, hits: Exhibit[])
       resteAVoir(req.jeu.salle, req.jeu.vus) +
       (req.jeu.jetons !== undefined
         ? ` Il a ${req.jeu.jetons} jetons pour les machines du casino 3D${req.jeu.jetons < 10 ? " (presque plus : la caissière du casino ou l'accueil du musée en redonnent)" : ""}.`
+        : "") +
+      (req.jeu.etoiles !== undefined
+        ? ` Il a ${req.jeu.etoiles} étoiles de visite${req.jeu.rang ? ` (rang « ${req.jeu.rang} »)` : ""} : une par objet découvert avec toi, une par nouvelle salle, trois par salle entièrement visitée ; chaque rang (5, 12, 22, 35 étoiles) lui fait gagner des jetons pour le casino.`
         : "")
     : "JEU : le visiteur n'est pas dans le jeu (il est sur une page du site). Tu peux l'inviter à revenir à l'accueil pour visiter avec toi."
   const defis = req.defis.length

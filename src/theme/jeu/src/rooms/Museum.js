@@ -496,9 +496,6 @@ export default class Museum extends Room {
       this.poser("Column", x, z, { collision: true })
     }
 
-    // Banc face au satellite
-    this.poser("Bench1", cx, cz + 3.6, { rot: Math.PI, collision: true })
-
     const spotsReels = this.ctx.qualite.spotsReels
     ROTONDE.forEach((id, i) => {
       const angle = (i * Math.PI * 2) / ROTONDE.length

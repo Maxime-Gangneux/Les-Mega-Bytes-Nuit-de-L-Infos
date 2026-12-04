@@ -6,6 +6,8 @@ const CLE = "bip-musee-des-etoiles:v1"
 const DEFAUT = {
   jetons: 100,
   meilleursScores: {},
+  /** Étoiles de visite gagnées : { "objet:Museum:Le smartphone": 1, "salle:casino": 1, "complete:Museum": 3 } */
+  etoiles: {},
   reglages: {
     volume: 0.7,
     muet: false,
@@ -29,6 +31,7 @@ function lire() {
       ...data,
       reglages: { ...DEFAUT.reglages, ...(data.reglages ?? {}) },
       meilleursScores: { ...(data.meilleursScores ?? {}) },
+      etoiles: { ...(data.etoiles ?? {}) },
     }
   } catch {
     return structuredClone(DEFAUT)
@@ -60,6 +63,23 @@ class Sauvegarde {
     this.data.meilleursScores[jeu] = score
     this.enregistrer()
     return true
+  }
+
+  /** Total des étoiles de visite. */
+  get etoiles() {
+    return Object.values(this.data.etoiles).reduce((a, b) => a + b, 0)
+  }
+
+  /** Gagne `n` étoiles pour `cle` (une seule fois) ; retourne true si c'est nouveau. */
+  gagnerEtoiles(cle, n = 1) {
+    if (this.data.etoiles[cle]) return false
+    this.data.etoiles[cle] = n
+    this.enregistrer()
+    return true
+  }
+
+  aEtoile(cle) {
+    return Boolean(this.data.etoiles[cle])
   }
 
   reglage(nom) {

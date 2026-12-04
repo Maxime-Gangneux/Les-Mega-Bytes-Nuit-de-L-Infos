@@ -130,6 +130,8 @@ const ctx = {
   mobile,
   audio,
   guide: null,
+  /** Étoiles de visite (objet découvert, nouvelle salle, salle terminée) : voir gagnerEtoiles plus bas. */
+  etoiles: (cle, n, raison) => gagnerEtoiles(cle, n, raison),
   /** Petite réaction du visage de Bip (utilisée par les salles). */
   reagir(expression, duree) {
     ctx.guide.reagir(expression, duree)
@@ -159,7 +161,47 @@ ctx.surNouvelleSalle = (salle, point) => {
 // Accès de débogage en développement uniquement (console : __jeu)
 if (import.meta.env.DEV) window.__jeu = ctx
 
-ui.majHud({ jetons: sauvegarde.jetons, score: 0 })
+// ---------- Étoiles de visite ----------
+// Une étoile par objet découvert avec Bip, une par nouvelle salle, trois par salle entièrement visitée.
+// Chaque rang atteint fait gagner des jetons pour le casino : la visite nourrit le jeu.
+const RANGS = [
+  { seuil: 5, titre: "Explorateur en herbe", jetons: 25 },
+  { seuil: 12, titre: "Archiviste du futur", jetons: 40 },
+  { seuil: 22, titre: "Gardien des Étoiles", jetons: 60 },
+  { seuil: 35, titre: "Légende du musée", jetons: 100 },
+]
+const rangDe = (n) => RANGS.filter((r) => n >= r.seuil).at(-1) ?? null
+function majEtoiles() {
+  const n = sauvegarde.etoiles
+  const rang = rangDe(n)
+  const suivant = RANGS.find((r) => n < r.seuil)
+  ui.majHud({ score: n })
+  const titre = `Étoiles de visite : ${n}${rang ? ` · ${rang.titre}` : ""}${suivant ? ` · prochain rang à ${suivant.seuil} ★ (+${suivant.jetons} jetons)` : ""}`
+  const pastille = document.getElementById("hud-score")?.parentElement
+  if (pastille) {
+    pastille.title = titre
+    pastille.setAttribute("aria-label", titre)
+  }
+}
+function gagnerEtoiles(cle, n, raison) {
+  const avant = sauvegarde.etoiles
+  if (!sauvegarde.gagnerEtoiles(cle, n)) return
+  majEtoiles()
+  const pastille = document.getElementById("hud-score")?.parentElement
+  pastille?.classList.remove("gagne")
+  void pastille?.offsetWidth // relance l'animation
+  pastille?.classList.add("gagne")
+  const rang = rangDe(sauvegarde.etoiles)
+  if (rang && rang !== rangDe(avant)) {
+    sauvegarde.jetons += rang.jetons
+    ui.toast(`★ Rang « ${rang.titre} » : +${rang.jetons} jetons pour le casino !`, 3500)
+    audio.ui("decouverte")
+    setTimeout(() => guide.feliciter(`Tu passes « ${rang.titre} » ! Je t'ai glissé ${rang.jetons} jetons, à dépenser au casino… avec modération.`), 900)
+  } else ui.toast(`+${n} ★ ${raison}`)
+}
+
+ui.majHud({ jetons: sauvegarde.jetons, score: sauvegarde.etoiles })
+majEtoiles()
 sauvegarde.surChangement((data) => {
   ui.majHud({ jetons: data.jetons })
   envoyerContexte() // Bip sait combien il te reste de jetons
@@ -336,6 +378,8 @@ function envoyerContexte() {
     salles: SALLES_JEU,
     enJeu: etat === "jeu",
     jetons: sauvegarde.jetons,
+    etoiles: sauvegarde.etoiles,
+    rang: rangDe(sauvegarde.etoiles)?.titre,
   })
 }
 
@@ -497,6 +541,8 @@ pont.on("discussion", ({ ouverte, vue }) => {
   }
 })
 pont.on("fil", (fil) => discussion.majFil(fil))
+// Jeu ouvert seul (hors de l'accueil) : le menu pause propose de revenir au site
+document.getElementById("retour-site").hidden = window.parent !== window
 // Réglages de la mascotte (défi 4) : le Bip du jeu parle autant que le curseur le permet, se tait en muet ou réduit
 pont.on("mascotte", (m) => {
   const avant = guide.mascotte

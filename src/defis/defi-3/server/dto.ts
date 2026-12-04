@@ -23,6 +23,9 @@ export type ContexteJeu = {
   vus: string[]
   /** Jetons du visiteur dans le jeu 3D (machines du casino). */
   jetons?: number
+  /** Étoiles de visite (objets découverts, salles) et rang atteint. */
+  etoiles?: number
+  rang?: string
 }
 
 export type ChatRequest = {
@@ -131,6 +134,8 @@ export function parseChatRequest(raw: unknown): ChatRequest | null {
           proche: j.proche ? str(j.proche, 80) : undefined,
           vus: (Array.isArray(j.vus) ? j.vus : []).map((v) => str(v, 80)).filter(Boolean).slice(0, 40),
           jetons: typeof j.jetons === "number" && j.jetons >= 0 ? Math.floor(Math.min(j.jetons, 1e6)) : undefined,
+          etoiles: typeof j.etoiles === "number" && j.etoiles >= 0 ? Math.floor(Math.min(j.etoiles, 1e4)) : undefined,
+          rang: j.rang ? str(j.rang, 40) : undefined,
         }
       : undefined
 

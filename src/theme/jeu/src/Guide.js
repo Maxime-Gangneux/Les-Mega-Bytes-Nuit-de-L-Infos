@@ -2,6 +2,7 @@ import * as THREE from "three"
 
 import { fractionLibre, resoudreCollisions } from "./Collisions.js"
 import { PlaceholderRobot } from "./robot/PlaceholderRobot.js"
+import { REPLIQUES_SALLES, tirer } from "./robot/Repliques.js"
 
 /** Humeur du copilote (site) → expression de l'écran du robot (FaceScreen). */
 const EXPRESSIONS_IA = { listen: "ecoute", think: "reflechit", celebrate: "content", point: "content", fade: "triste", alert: "surpris" }
@@ -56,12 +57,14 @@ const CLIPPY = [
  *  - curseur 0 → 100 : délai entre deux remarques, inactivité avant relance, commentaires d'objets et de salles
  */
 function reglesBavardage(mascotte, bavard) {
+  // pause : silence minimal entre deux remarques · ambiance : une réplique d'humeur de la salle en se promenant
+  // suite : chance de proposer l'objet suivant après une présentation
   if (!mascotte) {
-    return { parle: bavard, objets: bavard, salles: true, succes: bavard, immobile: 15, astuce: 40, pause: 10, clippy: false }
+    return { parle: bavard, objets: bavard, salles: true, succes: bavard, immobile: 25, astuce: 50, pause: 20, ambiance: 90, suite: 0.5, clippy: false }
   }
   const silence = mascotte.muet || mascotte.reduit
   if (mascotte.clippy && !silence) {
-    return { parle: true, objets: true, salles: true, succes: true, immobile: 8, astuce: 8, pause: 2.5, clippy: true }
+    return { parle: true, objets: true, salles: true, succes: true, immobile: 8, astuce: 8, pause: 2.5, ambiance: 8, suite: 1, clippy: true }
   }
   const l = mascotte.intrusion / 100
   return {
@@ -70,8 +73,10 @@ function reglesBavardage(mascotte, bavard) {
     salles: !silence && mascotte.intrusion >= 30,
     succes: !silence && mascotte.intrusion >= 15,
     immobile: Math.round(45 - l * 30), // 50 → 30 s
-    astuce: Math.round(70 - l * 40),
-    pause: Math.round(25 - l * 22),
+    astuce: Math.round(75 - l * 40), // 50 → 55 s
+    pause: Math.round(40 - l * 28), // 50 → 26 s, 100 → 12 s
+    ambiance: mascotte.intrusion >= 30 ? Math.round(140 - l * 90) : Infinity, // 50 → 95 s
+    suite: l >= 0.6 ? 1 : l >= 0.3 ? 0.35 : 0,
     clippy: false,
   }
 }
@@ -117,6 +122,7 @@ export class Guide {
     this.presentes = new Set()
     this.derniereParole = -10
     this.derniereIndication = -20
+    this.derniereAmbiance = 0
     this.tempsImmobile = 0
     this.tempsHorsChamp = 0
     this.apparition = 1
@@ -204,6 +210,19 @@ export class Guide {
     return true
   }
 
+  /**
+   * Réplique d'humeur (une blague liée au jeu ou à la salle) : seulement si Bip a le droit de bavarder
+   * et qu'il s'est tu depuis un moment, pour ne jamais surcharger.
+   */
+  taquiner(texte, duree = 4500) {
+    const regles = this.regles
+    if (!texte || !regles.parle || this.parle || this.temps - this.derniereParole < regles.pause * 0.6) return false
+    this.derniereAmbiance = this.temps
+    this.reagir("content", 1600)
+    this.remarque(texte, duree)
+    return true
+  }
+
   /** Réussite (partie gagnée, salle terminée…) : selon le curseur. */
   feliciter(texte) {
     if (!this.regles.succes || this.parle) return false
@@ -241,7 +260,7 @@ export class Guide {
       surEcriture: (actif) => this.visage.parler(actif),
       surCaractere: (c, i) => {
         // Pendant une archive audio, la voix du témoin remplace les bips de Bip
-        if (!this.archiveEnCours && i % 2 === 0 && c.trim()) this.ctx.audio?.bip()
+        if (!this.archiveEnCours && i % 3 === 0 && /[aeiouyàâéèêëîïôûù]/i.test(c)) this.ctx.audio?.bip()
       },
       surFin: () => {
         this.visage.parler(false)
@@ -285,7 +304,7 @@ export class Guide {
       },
       // Après une présentation, le guide propose la suite de la visite
       surFin: () => {
-        if (!nouveau || !this.regles.parle) return
+        if (!nouveau || !this.regles.parle || Math.random() >= this.regles.suite) return
         setTimeout(() => {
           const salle = this.ctx.scenes?.salle
           if (salle && !this.parle) this.#indiquer(salle, true)
@@ -304,7 +323,7 @@ export class Guide {
       duree,
       () => this.visage.parler(false),
       (c, i) => {
-        if (i % 2 === 0 && c.trim()) this.ctx.audio?.bip()
+        if (i % 3 === 0 && /[aeiouyàâéèêëîïôûù]/i.test(c)) this.ctx.audio?.bip()
       },
     )
   }
@@ -324,6 +343,7 @@ export class Guide {
   accueillir(salle) {
     const premiereFois = !this.vuesSalles.has(salle.constructor.name)
     this.vuesSalles.add(salle.constructor.name)
+    this.ctx.etoiles?.(`salle:${salle.constructor.name}`, 1, `Nouvelle salle : ${salle.nom}`)
     this.remarquees.clear()
     this.indication = null
     this.tempsImmobile = 0
@@ -626,6 +646,12 @@ export class Guide {
     if (!proche || this.presentes.has(this.#cle(proche))) return false
     this.presentes.add(this.#cle(proche))
     this.ctx.audio?.ui("decouverte")
+    // Étoile de visite : un objet découvert ; trois de plus quand toute la salle est vue
+    const nom = salle.constructor.name
+    this.ctx.etoiles?.(`objet:${this.#cle(proche)}`, 1, `« ${proche.nom} » découvert`)
+    const vu = (it) => this.presentes.has(this.#cle(it)) || this.ctx.sauvegarde.aEtoile(`objet:${this.#cle(it)}`)
+    const reste = salle.interactifs.filter((it) => it.nom && !it.guidageSansAction && !vu(it))
+    if (!reste.length) this.ctx.etoiles?.(`complete:${nom}`, 3, `${salle.nom ?? "salle"} entièrement visitée`)
     return true
   }
 
@@ -718,18 +744,26 @@ export class Guide {
 
     // Le visiteur hésite (immobile) ou se promène longtemps sans rien regarder : Bip le guide
     const hesite = this.tempsImmobile > regles.immobile
-    const sePromene = regles.objets && this.temps - this.derniereIndication > 60
+    const sePromene = regles.objets && this.temps - this.derniereIndication > 90
     if ((hesite || sePromene) && this.temps - this.derniereIndication > 25 && this.#indiquer(salle)) {
       this.tempsImmobile = 0
       return
     }
 
+    // De temps en temps, en se promenant : une réplique d'humeur propre à la salle (le casino tente, la surveillance épie…)
+    const repliques = REPLIQUES_SALLES[this.ctx.scenes?.idSalle]
+    if (repliques && this.tempsImmobile < 1 && this.temps - this.derniereAmbiance > regles.ambiance) {
+      this.derniereAmbiance = this.temps
+      this.reagir("content", 1600)
+      return this.remarque(tirer(repliques), 4800)
+    }
+
     // Astuce si le visiteur ne bouge plus du tout
     if (this.tempsImmobile > regles.astuce) {
       this.tempsImmobile = 0
-      if (this.ctx.pont?.connecte && Math.random() < 0.5) return this.remarque("Une question ? Appuie sur T, je te réponds !")
+      if (this.ctx.pont?.connecte && Math.random() < 0.4) return this.remarque("Une question ? Appuie sur T, je te réponds !")
       const astuces = salle.astuces ?? ASTUCES_GENERALES
-      this.remarque(astuces[Math.floor(Math.random() * astuces.length)])
+      this.remarque(tirer(Math.random() < 0.4 && repliques ? repliques : astuces))
     }
   }
 }
