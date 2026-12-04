@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * Les « outils » de Mnémo : ce qu'il fait avant de répondre (vérifier, regarder la page, chercher dans les fiches…).
+ * Les « outils » de Bip : ce qu'il fait avant de répondre (vérifier, regarder la page, chercher dans les fiches…).
  * Même idée que dans ChatGPT ou Claude : un bloc repliable, ouvert pendant le travail, replié ensuite.
  */
 import { AnimatePresence, motion } from "motion/react"
@@ -27,7 +27,7 @@ const STATUT_TEXTE: Record<Etape["status"], string> = {
   skipped: "ignoré",
 }
 
-export function EtapesMnemo({ etapes, enCours }: { etapes: Etape[]; enCours: boolean }) {
+export function EtapesBip({ etapes, enCours }: { etapes: Etape[]; enCours: boolean }) {
   const [manuel, setManuel] = useState<boolean | null>(null)
   if (etapes.length === 0) return null
   const ouvert = manuel ?? enCours // ouvert pendant le travail, replié ensuite
@@ -46,7 +46,7 @@ export function EtapesMnemo({ etapes, enCours }: { etapes: Etape[]; enCours: boo
           <>
             <Wrench aria-hidden className="size-3.5" />
             <span className="truncate">
-              {bloque ? "Garde-fou activé" : "Ce que Mnémo a fait"} · {etapes.length} étape{etapes.length > 1 ? "s" : ""}
+              {bloque ? "Garde-fou activé" : "Ce que Bip a fait"} · {etapes.length} étape{etapes.length > 1 ? "s" : ""}
             </span>
           </>
         )}

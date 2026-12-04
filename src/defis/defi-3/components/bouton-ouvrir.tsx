@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button"
 import { emitDots } from "@/lib/dots/bus"
 
-/** Ouvre la discussion avec Mnémo depuis n'importe où, éventuellement avec une question envoyée directement. */
+/** Ouvre la discussion avec Bip depuis n'importe où, éventuellement avec une question envoyée directement. */
 export function BoutonOuvrirCopilote({
   requete,
   envoyer = false,

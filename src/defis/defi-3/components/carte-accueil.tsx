@@ -11,20 +11,20 @@ import Link from "next/link"
 
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { AvatarMnemo } from "./avatar"
+import { AvatarBip } from "./avatar"
 import { BoutonOuvrirCopilote } from "./bouton-ouvrir"
 import { RACCOURCI, SCENARIOS_JURY } from "./donnees"
 import { BorderBeam } from "./magicui/border-beam"
 
 export function CarteCopilote() {
   return (
-    <Card className="relative overflow-hidden" data-dots-id="carte-copilote" data-dots-label="Présentation du copilote Mnémo">
+    <Card className="relative overflow-hidden" data-dots-id="carte-copilote" data-dots-label="Présentation du copilote Bip">
       <BorderBeam size={120} duration={9} colorFrom="#8b5cf6" colorTo="#38bdf8" />
       <CardHeader>
         <div className="flex items-center gap-3">
-          <AvatarMnemo size={48} />
+          <AvatarBip size={48} />
           <div>
-            <CardTitle>Mnémo prépare ta visite</CardTitle>
+            <CardTitle>Bip prépare ta visite</CardTitle>
             <CardDescription>Copilote IA du musée · {RACCOURCI} depuis n&apos;importe quelle page</CardDescription>
           </div>
         </div>
@@ -43,7 +43,7 @@ export function CarteCopilote() {
         </div>
       </CardContent>
       <CardFooter className="flex flex-wrap justify-between gap-2">
-        <BoutonOuvrirCopilote>Discuter avec Mnémo</BoutonOuvrirCopilote>
+        <BoutonOuvrirCopilote>Discuter avec Bip</BoutonOuvrirCopilote>
         <Button asChild variant="link" className="px-0">
           <Link href="/defis/defi-3">
             Comment marche notre copilote ? <ArrowRight />

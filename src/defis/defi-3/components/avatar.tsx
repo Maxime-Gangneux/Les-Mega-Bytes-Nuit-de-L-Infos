@@ -1,7 +1,8 @@
-import { PastilleConstellation, type ConstellationPose } from "@/components/dots/constellation"
+import type { ConstellationPose } from "@/components/dots/constellation"
+import { PastilleBip } from "@/components/dots/bip"
 
-/** Mnémo en pastille ronde (le même personnage que la mascotte, via le composant commun). */
-export function AvatarMnemo({
+/** Bip en pastille ronde : le même visage-écran que le robot du jeu et la mascotte (composant commun). */
+export function AvatarBip({
   size = 36,
   pose,
   statique = false,
@@ -12,5 +13,5 @@ export function AvatarMnemo({
   statique?: boolean
   className?: string
 }) {
-  return <PastilleConstellation size={size} pose={pose} statique={statique} className={className} />
+  return <PastilleBip size={size} pose={pose} statique={statique} className={className} />
 }

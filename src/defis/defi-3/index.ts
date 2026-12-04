@@ -6,7 +6,7 @@ import Widget from "./widget"
 /** Manifeste du défi : c'est tout ce que le reste du site connaît de vous. */
 const defi: DefiManifest = {
   id: "defi-3",
-  nom: "Mnémo, copilote IA",
+  nom: "Bip, copilote IA",
   description:
     "Un copilote IA qui prépare ta visite du musée, signale ses incertitudes et continue de marcher sans IA.",
   entreprise: "École polytechnique de Sousse",

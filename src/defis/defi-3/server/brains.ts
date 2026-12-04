@@ -2,9 +2,9 @@ import type { BrainOutput, ChatRequest } from "./dto"
 import { META_MARK, parseLegacyJson, parseMeta } from "./dto"
 import { config } from "./guard"
 import { buildSystemPrompt, type Mood } from "./persona"
-import { searchExhibits, type Exhibit } from "./catalog"
+import { EXHIBITS, SALLES, searchExhibits, type Exhibit, type SalleJeu } from "./catalog"
 
-export const ERASED = "Je n'ai rien sur ça dans les fiches du musée, et je préfère ne pas l'inventer."
+export const ERASED = "Je n'ai rien sur ça dans mes fiches, et je préfère ne pas l'inventer."
 
 export type BrainContext = {
   /** Fiches trouvées par la recherche (mini-RAG). */
@@ -127,9 +127,14 @@ export const llmBrain: Brain = async (req, mood, ctx) => {
   }
 
   const idx = full.indexOf(META_MARK)
-  const text = (idx >= 0 ? full.slice(0, idx) : full).trim()
-  if (!text) throw new Error("Ollama output empty")
   const meta = idx >= 0 ? parseMeta(full.slice(idx + META_MARK.length), req.scene) : null
+  let text = (idx >= 0 ? full.slice(0, idx) : full).trim()
+  // Petit modèle pressé : parfois il n'écrit que l'action (« emmène-moi au casino ») sans phrase
+  if (!text && meta?.actions.length) {
+    text = "C'est parti, clique sur le bouton et suis-moi !"
+    ctx.onText?.(text)
+  }
+  if (!text) throw new Error("Ollama output empty")
 
   return {
     text,
@@ -141,35 +146,93 @@ export const llmBrain: Brain = async (req, mood, ctx) => {
   }
 }
 
+const SALLE_DEMANDEE: [SalleJeu, RegExp][] = [
+  ["casino", /casino|chronos|jackpot/i],
+  ["surveillance", /surveillance|cam[ée]ras?|[ée]crans?|laser/i],
+  ["bonus", /bonus|myst[eè]re/i],
+  ["musee", /mus[ée]e|hall|rotonde/i],
+]
+
+/** « Emmène-moi au casino » → "casino" : une salle nommée avec un verbe de déplacement. */
+export function salleDemandee(message: string): SalleJeu | undefined {
+  if (!/emm[eè]ne|am[eè]ne|aller|allons|\bva\b|direction|conduis|guide-moi|o[uù] est/i.test(message)) return undefined
+  return SALLE_DEMANDEE.find(([, re]) => re.test(message))?.[0]
+}
+
 /** Mode dégradé : recherche par mots-clés + visite pré-composée, sans IA. */
 export const rulesBrain: Brain = async (req, _mood, ctx) => {
+  const ids = new Set(req.scene.elements.map((e) => e.id))
+
+  // « Emmène-moi au casino » : réponse directe, avec le bouton pour y aller
+  const salle = salleDemandee(req.message)
+  if (salle) {
+    const cible = `jeu-salle-${salle}`
+    const ici = req.jeu?.salle === salle
+    return {
+      text: ici
+        ? `On y est déjà : c'est ici, ${SALLES[salle].nom} ! ${SALLES[salle].description}`
+        : `Direction ${SALLES[salle].nom} ! ${SALLES[salle].description}`,
+      clarity: "clear",
+      sources: EXHIBITS.filter((e) => e.room === salle).slice(0, 2).map((e) => e.id),
+      limits: "Mode manuel : réponse préparée à l'avance.",
+      actions: !ici && ids.has(cible) ? [{ type: "point", target: cible }] : [],
+      suggestions: ["Qu'y a-t-il à voir ici ?", "Retour au musée"],
+    }
+  }
+
+  // Questions sur le jeu ou les défis : réponses écrites à l'avance
+  if (/comment (on )?joue|touches?|commandes?|contr[ôo]les?/i.test(req.message)) {
+    return {
+      text: "Pour jouer : **ZQSD** ou les flèches pour marcher, la souris pour regarder, **E** devant une œuvre pour que je la raconte, **T** pour me parler, **Échap** pour les réglages. Sur mobile : joystick à gauche et bouton « Bip ».",
+      clarity: "clear",
+      sources: [],
+      limits: "Mode manuel : réponse préparée à l'avance.",
+      actions: [],
+      suggestions: ["Les trésors en 5 minutes", "C'est quoi les défis ?"],
+    }
+  }
+  if (/d[ée]fis?\b/i.test(req.message) && req.defis.length) {
+    return {
+      text:
+        "Le site a des défis, activables dans le panneau « Défis » en bas à gauche :\n" +
+        req.defis.map((d) => `- **${d.nom}**${d.actif ? "" : " (désactivé)"} : ${d.description}`).join("\n"),
+      clarity: "clear",
+      sources: [],
+      limits: "Mode manuel : descriptions fournies par chaque défi.",
+      actions: [],
+      suggestions: ["Visite du musée", "Comment on joue ?"],
+    }
+  }
+
   const fromMessage = Number(/(\d{1,3})\s*(?:min|minutes)\b/i.exec(req.message)?.[1])
   const budget = req.profile.minutes ?? (fromMessage > 0 ? fromMessage : undefined)
   const hits = ctx.hits.length ? ctx.hits : searchExhibits(req.message)
   if (!hits.length) {
     return {
-      text: `${ERASED} Essaie un thème : énergie, santé, océan ou mémoire.`,
+      text: `${ERASED} Essaie : les trésors, les tableaux, le casino ou la surveillance.`,
       clarity: "erased",
       sources: [],
       limits: "Mode manuel : recherche par mots-clés uniquement.",
       actions: [],
-      suggestions: ["Visite sur l'énergie", "Visite sur la santé"],
+      suggestions: ["Les trésors de la rotonde", "Le Casino Chronos"],
     }
   }
   let left = budget ?? Infinity
-  const visit = hits.filter((e) => (left >= e.minutes ? ((left -= e.minutes), true) : false)).slice(0, 4)
+  const visit = hits.filter((e) => (left >= e.minutes ? ((left -= e.minutes), true) : false)).slice(0, 5)
   const picked = visit.length ? visit : hits.slice(0, 1)
-  const ids = new Set(req.scene.elements.map((e) => e.id))
-  const room = `room-${picked[0].room}`
+  // Dans le jeu : je t'emmène voir la première œuvre (si elle est dans la salle), sinon dans sa salle
+  const cible = [`jeu-objet-${picked[0].id}`, `jeu-salle-${picked[0].room}`].find((id) => ids.has(id))
+  const partielle = picked.some((e) => e.partial)
   return {
     text:
-      "Voici une visite possible : " +
-      picked.map((e) => `**${e.title}** (salle ${e.room}, ${e.minutes} min)`).join(", puis ") +
-      ". Rappel : ces inventions sont fictives.",
-    clarity: "clear",
+      (picked.length > 1 ? "Voici une visite possible : " : "Voici ce que j'ai : ") +
+      picked.map((e) => `**${e.title}** (${SALLES[e.room].nom}, ${e.zone})`).join(", puis ") +
+      (picked.length === 1 ? `. ${picked[0].summary}` : ".") +
+      (partielle ? " Attention, une de ces fiches est incomplète." : ""),
+    clarity: partielle ? "blurry" : "clear",
     sources: picked.map((e) => e.id),
     limits: "Mode manuel : sélection par mots-clés, sans IA.",
-    actions: ids.has(room) ? [{ type: "point", target: room }] : [],
-    suggestions: ["Une visite plus courte", "Un autre thème"],
+    actions: cible ? [{ type: "point", target: cible }] : [],
+    suggestions: ["Une visite plus courte", "Une autre salle"],
   }
 }

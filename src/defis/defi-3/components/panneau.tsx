@@ -1,7 +1,7 @@
 "use client"
 
 /**
- * Mini fenêtre de discussion avec Mnémo (même esprit que ChatGPT, en petit) :
+ * Mini fenêtre de discussion avec Bip (même esprit que ChatGPT, en petit) :
  * suggestions au démarrage, messages en streaming, étapes d'outils repliables, relances, composeur.
  */
 import { AnimatePresence, motion } from "motion/react"
@@ -11,11 +11,11 @@ import { useCallback, useEffect, useRef, useState } from "react"
 
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
-import { AvatarMnemo } from "./avatar"
+import { AvatarBip } from "./avatar"
 import { Composeur } from "./composeur"
 import { RACCOURCI, SCENARIOS_JURY } from "./donnees"
 import { BorderBeam } from "./magicui/border-beam"
-import { BulleVisiteur, ReponseMnemo } from "./messages"
+import { BulleVisiteur, ReponseBip } from "./messages"
 import { OptionsVisite } from "./options"
 import type { CopiloteState } from "./use-copilote"
 
@@ -60,13 +60,13 @@ export function PanneauCopilote({ id, state, onClose, inputRef, onAvantAction }:
   const derniere = messages.at(-1)
   // Annonce pour lecteurs d'écran : une seule fois au début, puis la réponse complète à la fin (jamais mot à mot)
   const annonce =
-    derniere?.role === "assistant" ? (derniere.status === "streaming" ? "Mnémo réfléchit…" : `Mnémo : ${derniere.text}`) : ""
+    derniere?.role === "assistant" ? (derniere.status === "streaming" ? "Bip réfléchit…" : `Bip : ${derniere.text}`) : ""
 
   return (
     <motion.div
       id={id}
       role="dialog"
-      aria-label="Discussion avec Mnémo, copilote du musée"
+      aria-label="Discussion avec Bip, guide du musée"
       initial={{ opacity: 0, y: 16, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, y: 12, scale: 0.97 }}
@@ -77,12 +77,12 @@ export function PanneauCopilote({ id, state, onClose, inputRef, onAvantAction }:
       {pending && <BorderBeam size={140} duration={3.5} colorFrom="#8b5cf6" colorTo="#38bdf8" borderWidth={2} />}
 
       <header className="flex items-center gap-2.5 border-b px-3 py-2.5">
-        <AvatarMnemo size={36} pose={pending ? "think" : "idle"} />
+        <AvatarBip size={36} pose={pending ? "think" : "idle"} />
         <div className="min-w-0 flex-1">
-          <h2 className="text-sm leading-tight font-semibold">Mnémo</h2>
+          <h2 className="text-sm leading-tight font-semibold">Bip</h2>
           <p className="flex items-center gap-1.5 truncate text-xs text-muted-foreground">
             <span aria-hidden className={cn("size-1.5 rounded-full", sansIA ? "bg-amber-500" : "bg-emerald-500")} />
-            {sansIA ? "Mode sans IA" : "Copilote du musée · IA"}
+            {sansIA ? "Mode sans IA" : "Guide du musée · IA"}
           </p>
         </div>
         <OptionsVisite state={state} />
@@ -111,13 +111,13 @@ export function PanneauCopilote({ id, state, onClose, inputRef, onAvantAction }:
         {vide ? (
           <Accueil onChoisir={(t) => send(t)} />
         ) : (
-          <ol ref={contenuRef} aria-label="Conversation avec Mnémo" className="flex flex-col gap-5">
+          <ol ref={contenuRef} aria-label="Conversation avec Bip" className="flex flex-col gap-5">
             {messages.map((m, i) => (
               <motion.li key={m.id} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.2 }}>
                 {m.role === "user" ? (
                   <BulleVisiteur message={m} />
                 ) : (
-                  <ReponseMnemo message={m} derniere={i === messages.length - 1} onSuggestion={(t) => send(t)} onAvantAction={onAvantAction} />
+                  <ReponseBip message={m} derniere={i === messages.length - 1} onSuggestion={(t) => send(t)} onAvantAction={onAvantAction} />
                 )}
               </motion.li>
             ))}
@@ -165,11 +165,11 @@ export function PanneauCopilote({ id, state, onClose, inputRef, onAvantAction }:
 function Accueil({ onChoisir }: { onChoisir: (texte: string) => void }) {
   return (
     <div className="flex h-full flex-col items-center justify-center gap-5 py-2 text-center">
-      <AvatarMnemo size={72} />
+      <AvatarBip size={72} />
       <div className="flex flex-col gap-1">
-        <h3 className="text-lg font-semibold tracking-tight">Salut, je suis Mnémo</h3>
+        <h3 className="text-lg font-semibold tracking-tight">Salut, je suis Bip</h3>
         <p className="mx-auto max-w-[17rem] text-sm text-muted-foreground">
-          Je prépare ta visite du musée 2006-2046. Dis-moi ton temps et ce qui t&apos;intéresse.
+          Je suis ton guide au Musée des Étoiles. Demande-moi une visite, une œuvre, ou de t&apos;emmener quelque part.
         </p>
       </div>
       <ul className="flex w-full flex-col gap-2">

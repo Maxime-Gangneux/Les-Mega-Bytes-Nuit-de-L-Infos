@@ -3,6 +3,7 @@
 import type { Action } from "@/lib/dots/types"
 import { emitDots, hasDotsExecutor } from "@/lib/dots/bus"
 import { findDotsTarget } from "@/lib/dots/scene"
+import { envoyerAuJeu, libelleCibleJeu, PREFIXE_JEU } from "./pont-jeu"
 
 type Router = { push: (href: string) => void }
 
@@ -13,11 +14,14 @@ export function libelleAction(a: Action): string | null {
     case "highlight":
     case "scroll":
     case "focus": {
+      // Cible dans le jeu 3D : Bip t'y emmène
+      const jeu = libelleCibleJeu(a.target)
+      if (jeu) return jeu.salle ? `Emmène-moi : ${jeu.libelle}` : `Montre-moi : ${jeu.libelle}`
       const label = findDotsTarget(a.target)?.dataset.dotsLabel ?? a.target
       return `Me montrer : ${label}`
     }
     case "navigate":
-      return `Aller à ${a.to}`
+      return a.to.startsWith("/defis/") ? `Ouvrir le ${a.to.slice(7).replace("defi-", "défi ")}` : `Aller à ${a.to}`
     case "open":
       return a.defi === "defi-3" ? "Poser cette question" : `Ouvrir le ${a.defi.replace("defi-", "défi ")}`
     default:
@@ -25,8 +29,8 @@ export function libelleAction(a: Action): string | null {
   }
 }
 
-// Repli quand Mnémo (défi 4) est désactivé : on montre l'élément simplement, sans animation de points.
-function montrerSansMnemo(target: string) {
+// Repli quand la mascotte (défi 4) est désactivée : on montre l'élément simplement, sans animation.
+function montrerSimplement(target: string) {
   const el = findDotsTarget(target)
   if (!el) return
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -39,15 +43,16 @@ function montrerSansMnemo(target: string) {
 
 /**
  * Exécute une action validée, déclenchée par un clic du visiteur (= confirmation).
- * Les actions visuelles sont confiées au « corps » (Mnémo) s'il est présent.
+ * Cible du jeu 3D → Bip la joue dans le jeu ; sinon les actions visuelles vont au « corps » de la page (mascotte).
  */
 export function executerAction(a: Action, router: Router) {
   if (a.type === "navigate") return router.push(a.to)
   if (a.type === "open") return emitDots("dots:ouvrir", { defi: a.defi, prefill: a.prefill })
   if (a.type === "say") return
+  if (a.target.startsWith(PREFIXE_JEU) && envoyerAuJeu({ type: "action", cible: a.target })) return
   if (hasDotsExecutor()) {
     emitDots("dots:actions", { source: "copilote", actions: [a] })
   } else {
-    montrerSansMnemo(a.target)
+    montrerSimplement(a.target)
   }
 }

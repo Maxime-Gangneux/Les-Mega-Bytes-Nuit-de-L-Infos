@@ -46,7 +46,7 @@ export function NotesReponse({ reply }: { reply: ChatReply }) {
               <li key={s.id}>
                 <Badge variant="outline" className="gap-1 font-normal">
                   <FileText aria-hidden />
-                  {s.title} · {s.year}
+                  {s.title} · {s.room}
                 </Badge>
               </li>
             ))}

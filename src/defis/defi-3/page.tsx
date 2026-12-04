@@ -21,7 +21,7 @@ import { Badge } from "@/components/ui/badge"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { cn } from "@/lib/utils"
-import { AvatarMnemo } from "./components/avatar"
+import { AvatarBip } from "./components/avatar"
 import { BoutonOuvrirCopilote } from "./components/bouton-ouvrir"
 import { FIABILITE, RACCOURCI, SCENARIOS_JURY } from "./components/donnees"
 import { PastilleFiabilite } from "./components/fiabilite"
@@ -32,7 +32,7 @@ import { PlanMusee } from "./components/plan-musee"
 
 const ETAPES = [
   { titre: "Garde-fous", texte: "Taille max, limite de débit, détection d'injection. Une demande piège s'arrête ici : 0 appel IA." },
-  { titre: "Page lue", texte: "Mnémo regarde les éléments balisés de la page (jamais ce que tu tapes) pour pouvoir te les montrer." },
+  { titre: "Où es-tu ?", texte: "Dans le jeu, Bip sait dans quelle salle tu es et devant quelle œuvre. Sur une page, il lit les éléments balisés (jamais ce que tu tapes)." },
   { titre: "Recherche", texte: "Il cherche dans les fiches du musée et n'envoie au modèle que celles qui comptent." },
   { titre: "Un seul appel IA", texte: "Le modèle répond, et le texte s'affiche mot après mot pendant qu'il l'écrit." },
   { titre: "Contrôle", texte: "Le serveur vérifie les sources, recalcule la fiabilité et filtre les actions sur une liste blanche." },
@@ -58,18 +58,18 @@ export default function Page() {
           <header className="flex flex-col items-start gap-5">
             <Badge variant="outline">Défi Copilote Responsable · École polytechnique de Sousse</Badge>
             <div className="flex items-center gap-4">
-              <AvatarMnemo size={56} />
+              <AvatarBip size={56} />
               <h1 className="font-heading text-3xl font-bold tracking-tight sm:text-4xl">Comment marche notre copilote ?</h1>
             </div>
             <p className="max-w-2xl text-lg text-muted-foreground">
-              Le copilote, c&apos;est Mnémo : un compagnon du musée qui t&apos;aide à{" "}
+              Le copilote, c&apos;est Bip : le petit robot guide du jeu 3D, qui t&apos;aide à{" "}
               <strong className="text-foreground">préparer ta visite</strong> selon ton temps et tes envies. Ce n&apos;est
               pas un chatbot généraliste : il ne parle que du musée, il cite ses sources, et il te dit quand il n&apos;est
               pas sûr.
             </p>
             <div className="flex flex-wrap items-center gap-3">
               <BoutonOuvrirCopilote size="lg">
-                Discuter avec Mnémo <kbd className="font-mono text-xs opacity-70">{RACCOURCI}</kbd>
+                Discuter avec Bip <kbd className="font-mono text-xs opacity-70">{RACCOURCI}</kbd>
               </BoutonOuvrirCopilote>
               <StatutIA />
             </div>
@@ -77,7 +77,7 @@ export default function Page() {
         </BlurFade>
 
         {/* Parcours d'une question */}
-        <Section titre="Le parcours d'une question" sousTitre="Chaque étape s'affiche dans la discussion pendant que Mnémo travaille.">
+        <Section titre="Le parcours d'une question" sousTitre="Chaque étape s'affiche dans la discussion pendant que Bip travaille.">
           <BlurFade inView>
             <ol className="grid gap-3 md:grid-cols-5">
               {ETAPES.map((e, i) => (
@@ -221,15 +221,15 @@ export default function Page() {
         {/* Agir sur l'interface */}
         <Section
           titre="Il ne fait pas que parler : il montre"
-          sousTitre="Mnémo propose des actions, et rien ne se passe sans ton clic."
+          sousTitre="Bip propose des actions, et rien ne se passe sans ton clic."
         >
           <div className="grid gap-6 md:grid-cols-[1fr_1.2fr] md:items-center">
             <ul className="flex flex-col gap-3 text-sm">
               <li className="flex items-start gap-2">
                 <MousePointerClick aria-hidden className="mt-0.5 size-4 shrink-0 text-violet-500" />
                 <span>
-                  Une réponse peut contenir un bouton <em>Me montrer : Salle Santé</em>. Mnémo vole jusqu&apos;à la salle et
-                  la met en lumière, le focus clavier suit.
+                  Dans le jeu, une réponse peut contenir un bouton <em>Emmène-moi : Casino Chronos</em>. Bip t&apos;y conduit
+                  (changement de salle, ou il te montre l&apos;œuvre). Sur une page, il met l&apos;élément en lumière et le focus clavier suit.
                 </span>
               </li>
               <li className="flex items-start gap-2">
@@ -256,7 +256,7 @@ export default function Page() {
               <p className="mb-3 text-sm font-medium">Aperçu du plan : demande une visite et clique « Me montrer »</p>
               <PlanMusee />
               <BoutonOuvrirCopilote requete={SCENARIOS_JURY[0].requete} envoyer variant="outline" size="sm" className="mt-4">
-                Essayer avec « visite santé » <ArrowRight />
+                Essayer avec « les trésors en 5 minutes » <ArrowRight />
               </BoutonOuvrirCopilote>
             </div>
           </div>
@@ -303,7 +303,7 @@ export default function Page() {
           <Section titre="Limites connues" niveau={3}>
             <ul className="flex flex-col gap-2 text-sm">
               {[
-                "Le musée est une fiction : les inventions 2026-2046 n'existent pas (encore). Mnémo le rappelle.",
+                "Le musée est un jeu : ses planètes, ses œuvres et son casino figé sont fictifs. Bip le rappelle.",
                 "Il ne connaît que les fiches du catalogue : tout le reste reçoit « aucune source », même s'il pourrait deviner.",
                 "La détection d'injection repose sur des motifs : une formulation très détournée peut passer, mais le modèle n'a de toute façon accès à aucune clé ni action dangereuse.",
                 "Le modèle peut se tromper de ton ou résumer maladroitement : la fiabilité et les sources servent à le vérifier.",
@@ -327,7 +327,7 @@ export default function Page() {
               {[
                 `${RACCOURCI} ouvre et ferme la discussion depuis n'importe quelle page, Échap la ferme et rend le focus.`,
                 "Tout se fait au clavier : suggestions, réglages, envoi, arrêt de la réponse, actions.",
-                "Les lecteurs d'écran entendent « Mnémo réfléchit », puis la réponse complète (pas mot à mot).",
+                "Les lecteurs d'écran entendent « Bip réfléchit », puis la réponse complète (pas mot à mot).",
                 "La fiabilité est écrite en toutes lettres avec une icône, jamais portée par la couleur seule.",
                 "Animations coupées si ton système demande moins de mouvement.",
               ].map((t) => (

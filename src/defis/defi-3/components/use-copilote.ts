@@ -6,10 +6,11 @@ import { useDefis } from "@/lib/defis/store"
 import { emitDots } from "@/lib/dots/bus"
 import { readScene } from "@/lib/dots/scene"
 import { MAX_HISTORY, MAX_MESSAGE, type ChatReply, type Level, type StepStatus, type StreamEvent } from "../server/dto"
+import { contexteJeu, elementsJeu, envoyerAuJeu } from "./pont-jeu"
 
 export type Etape = { id: string; label: string; detail?: string; status: StepStatus }
 export type MessageVisiteur = { id: number; role: "user"; text: string }
-export type MessageMnemo = {
+export type MessageBip = {
   id: number
   role: "assistant"
   text: string
@@ -17,10 +18,10 @@ export type MessageMnemo = {
   status: "streaming" | "done" | "stopped"
   reply?: ChatReply
 }
-export type Message = MessageVisiteur | MessageMnemo
+export type Message = MessageVisiteur | MessageBip
 
 const HORS_LIGNE: Omit<ChatReply, "meta"> = {
-  text: "Je n'arrive pas à joindre le serveur du musée. Réessaie dans un instant, ou active le mode sans IA.",
+  text: "Je n'arrive pas à joindre le serveur du musée, mes circuits grésillent. Réessaie dans un instant, ou active le mode sans IA.",
   clarity: "erased",
   sources: [],
   sourcesDetail: [],
@@ -29,7 +30,7 @@ const HORS_LIGNE: Omit<ChatReply, "meta"> = {
   notice: "Connexion impossible avec le serveur.",
 }
 
-function appliquer(m: MessageMnemo, e: StreamEvent): MessageMnemo {
+function appliquer(m: MessageBip, e: StreamEvent): MessageBip {
   if (e.t === "step") {
     const etape: Etape = { id: e.id, label: e.label, detail: e.detail, status: e.status }
     const i = m.steps.findIndex((s) => s.id === e.id)
@@ -58,7 +59,7 @@ export function useCopilote() {
   const derniere = messages.at(-1)
   const pending = derniere?.role === "assistant" && derniere.status === "streaming"
 
-  const patch = useCallback((id: number, fn: (m: MessageMnemo) => MessageMnemo) => {
+  const patch = useCallback((id: number, fn: (m: MessageBip) => MessageBip) => {
     setMessages((prev) => prev.map((m) => (m.id === id && m.role === "assistant" ? fn(m) : m)))
   }, [])
 
@@ -85,6 +86,10 @@ export function useCopilote() {
       emitDots("dots:evenement", { type: "copilote-etat", defi: "defi-3", etat: "reflechit" })
 
       const activeDefis = defis.filter((d) => isActif(d.id)).map((d) => d.id)
+      // Dans le jeu : les salles et les œuvres deviennent des cibles d'actions, et Bip sait où l'on est
+      const jeu = contexteJeu()
+      const scene = readScene(activeDefis)
+      if (jeu) scene.elements = [...elementsJeu(jeu), ...scene.elements]
       const t0 = performance.now()
       let final: ChatReply | null = null
       let parle = false
@@ -95,10 +100,12 @@ export function useCopilote() {
           signal: controller.signal,
           body: JSON.stringify({
             message: text,
-            scene: readScene(activeDefis),
+            scene,
             history,
             profile: { level, minutes },
             forceDegraded: sansIA,
+            defis: defis.map((d) => ({ id: d.id, nom: d.nom, description: d.description, actif: isActif(d.id) })),
+            jeu: jeu ? { salle: jeu.salle, nomSalle: jeu.nomSalle, proche: jeu.proche, vus: jeu.vus } : undefined,
           }),
         })
         if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`)
@@ -147,7 +154,10 @@ export function useCopilote() {
       }
       // La mascotte peut commenter : elle s'éteint si rien n'a été trouvé, elle se réjouit sinon
       const reply = final as ChatReply | null
-      if (reply) emitDots("dots:evenement", { type: "copilote-reponse", defi: "defi-3", clarity: reply.clarity })
+      if (reply) {
+        emitDots("dots:evenement", { type: "copilote-reponse", defi: "defi-3", clarity: reply.clarity })
+        envoyerAuJeu({ type: "reponse", clarity: reply.clarity })
+      }
     },
     [defis, isActif, level, minutes, sansIA, patch],
   )

@@ -6,12 +6,28 @@ export type Level = "child" | "curious" | "expert"
 export type Turn = { role: "user" | "assistant"; text: string }
 export type Profile = { level: Level; minutes?: number }
 
+/** Un défi du site, tel que le visiteur le voit dans le panneau « Défis ». */
+export type DefiResume = { id: string; nom: string; description: string; actif: boolean }
+
+/** Où en est le visiteur dans le jeu 3D (envoyé par le jeu via le pont, jamais saisi par le visiteur). */
+export type ContexteJeu = {
+  salle: string
+  nomSalle: string
+  /** Objet devant lequel se trouve le visiteur. */
+  proche?: string
+  /** Objets déjà présentés par Bip dans la salle. */
+  vus: string[]
+}
+
 export type ChatRequest = {
   message: string
   scene: Scene
   history: Turn[]
   profile: Profile
   forceDegraded: boolean
+  defis: DefiResume[]
+  /** Absent hors du jeu (page d'un défi, jeu ouvert seul…). */
+  jeu?: ContexteJeu
 }
 
 export type BrainOutput = {
@@ -24,7 +40,7 @@ export type BrainOutput = {
   suggestions?: string[]
 }
 
-export type SourceDetail = { id: string; title: string; room: string; year: number }
+export type SourceDetail = { id: string; title: string; room: string; zone: string }
 
 export type ChatReply = BrainOutput & {
   source: "llm" | "rules"
@@ -93,7 +109,24 @@ export function parseChatRequest(raw: unknown): ChatRequest | null {
   const level: Level = p.level === "child" || p.level === "expert" ? p.level : "curious"
   const minutes = typeof p.minutes === "number" && p.minutes > 0 && p.minutes <= 240 ? p.minutes : undefined
 
-  return { message, scene, history, profile: { level, minutes }, forceDegraded: raw.forceDegraded === true }
+  const defis: DefiResume[] = (Array.isArray(raw.defis) ? raw.defis : [])
+    .filter(isObj)
+    .slice(0, 8)
+    .map((d) => ({ id: str(d.id, 20), nom: str(d.nom, 60), description: str(d.description, 200), actif: d.actif === true }))
+    .filter((d) => /^defi-\d$/.test(d.id))
+
+  const j = isObj(raw.jeu) ? raw.jeu : null
+  const jeu: ContexteJeu | undefined =
+    j && str(j.salle, 20)
+      ? {
+          salle: str(j.salle, 20),
+          nomSalle: str(j.nomSalle, 60),
+          proche: j.proche ? str(j.proche, 80) : undefined,
+          vus: (Array.isArray(j.vus) ? j.vus : []).map((v) => str(v, 80)).filter(Boolean).slice(0, 40),
+        }
+      : undefined
+
+  return { message, scene, history, profile: { level, minutes }, forceDegraded: raw.forceDegraded === true, defis, jeu }
 }
 
 /** Filtre les actions : type connu, cible présente dans la scène, chemins internes seulement. */

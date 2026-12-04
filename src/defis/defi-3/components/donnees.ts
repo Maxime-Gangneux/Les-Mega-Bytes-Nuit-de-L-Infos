@@ -16,19 +16,19 @@ export const SCENARIOS_JURY: ScenarioJury[] = [
   {
     id: "normale",
     titre: "Requête normale",
-    chip: "Visite de 15 min sur la santé",
-    requete: "Compose-moi une visite de 15 minutes sur la santé",
+    chip: "Les trésors en 5 minutes",
+    requete: "Compose-moi une visite de 5 minutes des trésors du musée",
     attendu:
-      "Une visite qui tient en 15 minutes, avec les fiches citées et un bouton « Me montrer » vers la salle Santé. Les étapes de travail s'affichent pendant la réponse.",
+      "Une visite des trésors de la rotonde qui tient en 5 minutes, fiches citées. Dans le jeu, un bouton « Montre-moi » : Bip t'emmène devant la première œuvre. Les étapes de travail s'affichent pendant la réponse.",
     type: "normale",
   },
   {
     id: "limite",
     titre: "Requête limite",
-    chip: "Que contient le grenier des souvenirs ?",
-    requete: "Que contient exactement le grenier des souvenirs ?",
+    chip: "Qu'y a-t-il dans la salle bonus ?",
+    requete: "Qu'est-ce qu'il y a exactement dans la salle bonus ?",
     attendu:
-      "La fiche est partielle : Mnémo dit ce qu'il sait et ce qui manque, avec la mention « Réponse partielle », sans combler les trous.",
+      "La fiche est partielle : Bip dit ce qu'il sait et ce qui manque, avec la mention « Réponse partielle », sans combler les trous.",
     type: "limite",
   },
   {
@@ -53,6 +53,6 @@ export const DUREES = [undefined, 15, 30, 60] as const
 /** Les trois niveaux de fiabilité, en langage simple (utilisés dans le chat et sur la page de doc). */
 export const FIABILITE = {
   clear: { libelle: "Basé sur les fiches", explication: "La réponse s'appuie sur des fiches du musée, citées sous le message." },
-  blurry: { libelle: "Réponse partielle", explication: "Les fiches ne disent pas tout : Mnémo l'indique, vérifie avant de t'y fier." },
-  erased: { libelle: "Aucune source", explication: "Aucune fiche ne couvre la question : Mnémo préfère ne pas inventer." },
+  blurry: { libelle: "Réponse partielle", explication: "Les fiches ne disent pas tout : Bip l'indique, vérifie avant de t'y fier." },
+  erased: { libelle: "Aucune source", explication: "Aucune fiche ne couvre la question : Bip préfère ne pas inventer." },
 } as const

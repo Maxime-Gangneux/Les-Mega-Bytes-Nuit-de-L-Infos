@@ -1,26 +1,26 @@
-import { Brain, HeartPulse, Waves, Zap } from "lucide-react"
+import { Cctv, Dices, Landmark, Sparkles } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
 /**
- * Aperçu du plan du musée, balisé pour les « dots ».
- * Les id `room-<salle>` sont ceux que le copilote utilise dans ses actions :
- * l'équipe thème n'a qu'à réutiliser les mêmes data-dots-id sur ses vraies salles.
+ * Aperçu du plan du Musée des Étoiles (le jeu 3D de l'accueil), balisé pour les « dots ».
+ * Mêmes id que les salles publiées par le jeu (`jeu-salle-<id>`, cf. pont-jeu.ts) : hors du jeu,
+ * une action « Emmène-moi » vers une salle met en lumière la carte correspondante.
  */
 const SALLES = [
-  { id: "energie", nom: "Salle Énergie", Icon: Zap, teinte: "from-amber-400/20 text-amber-600 dark:text-amber-300", nb: 2 },
-  { id: "sante", nom: "Salle Santé", Icon: HeartPulse, teinte: "from-rose-400/20 text-rose-600 dark:text-rose-300", nb: 2 },
-  { id: "ocean", nom: "Salle Océan", Icon: Waves, teinte: "from-sky-400/20 text-sky-600 dark:text-sky-300", nb: 1 },
-  { id: "memoire", nom: "Grenier des souvenirs", Icon: Brain, teinte: "from-violet-400/20 text-violet-600 dark:text-violet-300", nb: 1 },
+  { id: "musee", nom: "Musée des Étoiles", Icon: Landmark, teinte: "from-amber-400/20 text-amber-600 dark:text-amber-300", info: "6 trésors · 7 tableaux" },
+  { id: "casino", nom: "Casino Chronos", Icon: Dices, teinte: "from-rose-400/20 text-rose-600 dark:text-rose-300", info: "figé à 23:59:59" },
+  { id: "surveillance", nom: "Salle de surveillance", Icon: Cctv, teinte: "from-sky-400/20 text-sky-600 dark:text-sky-300", info: "mur d'écrans" },
+  { id: "bonus", nom: "Salle bonus", Icon: Sparkles, teinte: "from-emerald-400/20 text-emerald-600 dark:text-emerald-300", info: "en construction" },
 ]
 
 export function PlanMusee() {
   return (
     <ul className="grid grid-cols-2 gap-3 md:grid-cols-4" aria-label="Plan du musée">
-      {SALLES.map(({ id, nom, Icon, teinte, nb }) => (
+      {SALLES.map(({ id, nom, Icon, teinte, info }) => (
         <li
           key={id}
-          data-dots-id={`room-${id}`}
+          data-dots-id={`jeu-salle-${id}`}
           data-dots-label={nom}
           data-dots-role="salle"
           className={cn(
@@ -31,9 +31,7 @@ export function PlanMusee() {
           <Icon aria-hidden className="size-5" />
           <div>
             <p className="font-medium text-foreground">{nom}</p>
-            <p className="text-xs text-muted-foreground">
-              {nb} exposition{nb > 1 ? "s" : ""}
-            </p>
+            <p className="text-xs text-muted-foreground">{info}</p>
           </div>
         </li>
       ))}

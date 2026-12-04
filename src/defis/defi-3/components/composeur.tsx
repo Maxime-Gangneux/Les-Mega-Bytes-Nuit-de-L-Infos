@@ -31,7 +31,7 @@ export function Composeur({
       }}
     >
       <Label htmlFor={id} className="sr-only">
-        Ta question pour Mnémo
+        Ta question pour Bip
       </Label>
       <div className="relative flex items-end rounded-2xl border bg-background shadow-xs transition-shadow focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/40">
         <Textarea
@@ -40,7 +40,7 @@ export function Composeur({
           rows={1}
           value={draft}
           maxLength={MAX_MESSAGE}
-          placeholder="J'ai 20 minutes, l'énergie m'intéresse…"
+          placeholder="Emmène-moi voir les tableaux…"
           autoComplete="off"
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
@@ -62,7 +62,7 @@ export function Composeur({
         )}
       </div>
       <p className="mt-2 flex items-center justify-between gap-2 px-1 text-[11px] text-muted-foreground">
-        <span>Mnémo est une IA : il peut se tromper. Le musée est une fiction.</span>
+        <span>Bip est une IA : il peut se tromper. Le musée est un jeu, une fiction.</span>
         {draft.length > MAX_MESSAGE * 0.8 && (
           <span aria-live="polite">
             {draft.length}/{MAX_MESSAGE}

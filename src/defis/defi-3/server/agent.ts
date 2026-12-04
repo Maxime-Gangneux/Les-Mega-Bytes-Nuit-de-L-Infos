@@ -1,19 +1,31 @@
 import type { BrainOutput, ChatReply, ChatRequest, Clarity, StreamEvent } from "./dto"
-import { ERASED, llmBrain, rulesBrain } from "./brains"
-import { exhibitsMentioned, getExhibit, searchExhibits } from "./catalog"
+import { ERASED, llmBrain, rulesBrain, salleDemandee } from "./brains"
+import { exhibitsMentioned, getExhibit, SALLES, searchExhibits } from "./catalog"
 import { llmConfigured, looksLikeInjection, rateLimited } from "./guard"
 import { getMood } from "./persona"
 
 const NOTICE = "L'IA ne répond pas : voici la version manuelle, sans IA."
 
 const SMALLTALK =
-  /^(salut|bonjour|bonsoir|coucou|hello|hey|merci|ok)\b|qui es[- ]tu|tu es qui|que (sais|peux)[- ]tu|ton r[oô]le|comment (ça|ca) (marche|fonctionne)|raccourci|tu peux m'aider|[àa] quoi tu sers/i
+  /^(salut|bonjour|bonsoir|coucou|hello|hey|merci|ok)\b|qui es[- ]tu|tu es qui|que (sais|peux)[- ]tu|ton r[oô]le|comment (ça|ca) (marche|fonctionne)|comment (on )?joue|touches?|commandes?|raccourci|tu peux m'aider|[àa] quoi tu sers|d[ée]fis?\b/i
 
 /**
  * La fiabilité est recalculée côté serveur à partir des fiches réellement trouvées :
  * ce que le modèle déclare ne suffit jamais.
  */
 function checkOutput(out: BrainOutput, req: ChatRequest): BrainOutput {
+  // Demande de déplacement dans le jeu (« emmène-moi au casino ») : pas besoin de fiche,
+  // la salle existe. Si le modèle a oublié le bouton, le serveur l'ajoute.
+  const ids = new Set(req.scene.elements.map((e) => e.id))
+  const salle = salleDemandee(req.message)
+  const cibleSalle = salle && salle !== req.jeu?.salle && ids.has(`jeu-salle-${salle}`) ? `jeu-salle-${salle}` : null
+  if (cibleSalle) {
+    const actions = out.actions.some((a) => "target" in a && a.target === cibleSalle)
+      ? out.actions
+      : [{ type: "point" as const, target: cibleSalle }, ...out.actions].slice(0, 3)
+    return { ...out, clarity: out.clarity === "erased" ? "clear" : out.clarity, sources: out.sources.filter((id) => getExhibit(id)), actions }
+  }
+
   let sources = [...new Set(out.sources)]
   if (sources.length === 0) sources = exhibitsMentioned(out.text).map((e) => e.id)
   const valid = sources.filter((id) => getExhibit(id))
@@ -21,13 +33,14 @@ function checkOutput(out: BrainOutput, req: ChatRequest): BrainOutput {
 
   let clarity: Clarity = out.clarity
   if (valid.length === 0) {
-    // Pas de fiche : seule une question sur Mnémo lui-même peut être « claire » sans source
+    // Pas de fiche : seule une question sur Bip lui-même peut être « claire » sans source
     clarity = SMALLTALK.test(req.message) && out.clarity !== "erased" ? "clear" : "erased"
   } else if (clarity === "clear" && !allValid) clarity = "blurry"
   else if (clarity === "erased") clarity = "blurry"
 
-  // Rien de fiable : on ne désigne rien dans l'interface
-  const actions = clarity === "erased" ? [] : out.actions
+  // Rien de fiable : on ne désigne rien dans l'interface. Et on n'emmène pas le visiteur là où il est déjà.
+  const ici = req.jeu ? `jeu-salle-${req.jeu.salle}` : null
+  const actions = clarity === "erased" ? [] : out.actions.filter((a) => !("target" in a) || a.target !== ici)
   return { ...out, clarity, sources: valid, actions }
 }
 
@@ -35,7 +48,7 @@ function checkOutput(out: BrainOutput, req: ChatRequest): BrainOutput {
 const cache = new Map<string, { at: number; out: BrainOutput }>()
 const TTL = 10 * 60_000
 const cacheKey = (r: ChatRequest) =>
-  JSON.stringify([r.message.toLowerCase(), r.profile, r.history.length === 0, r.scene.route])
+  JSON.stringify([r.message.toLowerCase(), r.profile, r.history.length === 0, r.scene.route, r.jeu?.salle, r.jeu?.proche])
 
 /**
  * Un tour de conversation. `emit` reçoit les étapes, le texte au fil de l'eau, puis la réponse finale.
@@ -63,7 +76,7 @@ export async function runTurn(
       source,
       sourcesDetail: out.sources.flatMap((id) => {
         const e = getExhibit(id)
-        return e ? [{ id: e.id, title: e.title, room: e.room, year: e.year }] : []
+        return e ? [{ id: e.id, title: e.title, room: SALLES[e.room].nom, zone: e.zone }] : []
       }),
       meta: { aiCalls, ms: Date.now() - t0 },
       ...extra,
@@ -90,27 +103,38 @@ export async function runTurn(
         sources: [],
         limits: "Demande refusée : hors périmètre.",
         actions: [],
-        suggestions: ["Visite de 15 min sur la santé", "Que contient le musée ?"],
+        suggestions: ["Les trésors en 5 minutes", "Que contient le musée ?"],
       },
       0,
     )
   }
   emit({ t: "step", id: "guard", label: "Je vérifie ta demande", detail: "Rien d'anormal", status: "done" })
 
-  // 2. Lecture de la page (la scène ne contient jamais ce que le visiteur a tapé)
+  // 2. Lecture de la page, ou de l'endroit où l'on est dans le jeu (jamais ce que le visiteur a tapé)
   const n = req.scene.elements.length
-  emit({
-    t: "step",
-    id: "scene",
-    label: "Je regarde la page",
-    detail: n ? `${n} élément${n > 1 ? "s" : ""} repéré${n > 1 ? "s" : ""}` : "aucun élément à montrer ici",
-    status: "done",
-  })
+  emit(
+    req.jeu
+      ? {
+          t: "step",
+          id: "scene",
+          label: "Je regarde où on est",
+          detail: `${req.jeu.nomSalle}${req.jeu.proche ? `, devant « ${req.jeu.proche} »` : ""}`,
+          status: "done",
+        }
+      : {
+          t: "step",
+          id: "scene",
+          label: "Je regarde la page",
+          detail: n ? `${n} élément${n > 1 ? "s" : ""} repéré${n > 1 ? "s" : ""}` : "aucun élément à montrer ici",
+          status: "done",
+        },
+  )
 
   // 3. Recherche dans les fiches (mini-RAG)
   emit({ t: "step", id: "search", label: "Je cherche dans les fiches", status: "running" })
   const lastUser = [...req.history].reverse().find((t) => t.role === "user")?.text ?? ""
-  const hits = searchExhibits(`${req.message} ${lastUser}`)
+  // « C'est quoi, ça ? » devant un objet du jeu : l'objet proche compte dans la recherche
+  const hits = searchExhibits(req.message, `${lastUser} ${req.jeu?.proche ?? ""}`)
   emit({
     t: "step",
     id: "search",

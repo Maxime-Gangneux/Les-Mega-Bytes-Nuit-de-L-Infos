@@ -7,11 +7,11 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { executerAction, libelleAction } from "./actions"
-import { AvatarMnemo } from "./avatar"
+import { AvatarBip } from "./avatar"
 import { NotesReponse } from "./fiabilite"
-import { EtapesMnemo } from "./etapes"
+import { EtapesBip } from "./etapes"
 import { TexteMarkdown } from "./markdown"
-import type { MessageMnemo, MessageVisiteur } from "./use-copilote"
+import type { MessageBip, MessageVisiteur } from "./use-copilote"
 
 export function BulleVisiteur({ message }: { message: MessageVisiteur }) {
   return (
@@ -23,7 +23,7 @@ export function BulleVisiteur({ message }: { message: MessageVisiteur }) {
 }
 
 type Props = {
-  message: MessageMnemo
+  message: MessageBip
   /** Dernier message : avatar animé et relances proposées. */
   derniere: boolean
   onSuggestion: (texte: string) => void
@@ -31,7 +31,7 @@ type Props = {
   onAvantAction?: () => void
 }
 
-export function ReponseMnemo({ message, derniere, onSuggestion, onAvantAction }: Props) {
+export function ReponseBip({ message, derniere, onSuggestion, onAvantAction }: Props) {
   const router = useRouter()
   const enCours = message.status === "streaming"
   const reply = message.reply
@@ -47,11 +47,11 @@ export function ReponseMnemo({ message, derniere, onSuggestion, onAvantAction }:
 
   return (
     <div className="flex items-start gap-2.5">
-      <AvatarMnemo size={28} pose={pose} statique={!derniere} className="mt-0.5" />
+      <AvatarBip size={28} pose={pose} statique={!derniere} className="mt-0.5" />
       <div className="min-w-0 flex-1">
-        <span className="sr-only">Mnémo : </span>
+        <span className="sr-only">Bip : </span>
 
-        <EtapesMnemo etapes={message.steps} enCours={enCours} />
+        <EtapesBip etapes={message.steps} enCours={enCours} />
 
         {reply?.notice && (
           <p role="note" className="mb-2 flex items-start gap-1.5 rounded-lg bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-900 dark:text-amber-200">
