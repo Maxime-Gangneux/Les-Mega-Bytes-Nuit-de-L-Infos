@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 
 import { MANCHES_AFFICHEES, SEUILS_RAPIDES } from "../data/reglages"
 import { creerAlea, graineSecurisee } from "../lib/aleatoire"
-import { analyserHabitudes } from "../lib/coach"
+import { analyserHabitudes, resumerPourDebrief } from "../lib/coach"
 import {
   AUTO_MIN,
   MISE_MIN,
@@ -38,6 +38,7 @@ import type { JeuProps, PhaseManche } from "../types"
 import { JetonsJetes, type LotJete } from "../../components/jetons-jetes"
 import { CompteurGain, PluieJetons } from "../../components/effets-gain"
 import { Jeton, PileJetons } from "../../components/jeton"
+import { DebriefIA } from "../../components/debrief-ia"
 import { SceneTrouNoir } from "./scene-trou-noir"
 
 type MancheEnCours = Manche & { mise: number; debut: number; reglee: boolean }
@@ -137,6 +138,7 @@ export function TrouNoir({ className, onPartieTerminee, onQuitter }: JeuProps) {
   }, [])
 
   const analyse = useMemo(() => analyserHabitudes(historique), [historique])
+  const demandeDebrief = useMemo(() => ({ jeu: "trou-noir" as const, ...resumerPourDebrief(historique) }), [historique])
 
   // Le focus suit le déroulement pour que Espace / Entrée restent dans le jeu.
   useEffect(() => {
@@ -614,6 +616,7 @@ export function TrouNoir({ className, onPartieTerminee, onQuitter }: JeuProps) {
                   <li key={o}>{o}</li>
                 ))}
               </ul>
+              <DebriefIA demande={demandeDebrief} className="mt-2" />
             </>
           )}
           {popup === "historique" && (

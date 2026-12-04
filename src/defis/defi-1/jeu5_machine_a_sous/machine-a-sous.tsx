@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils"
 import { Jeton } from "../components/jeton"
 import { JetonsJetes, type LotJete } from "../components/jetons-jetes"
 import { composerPile } from "../components/pile"
+import { Conseiller } from "./components/conseiller"
 import { Ecran } from "./components/ecran"
 import { Infos } from "./components/infos"
 import { Resultat } from "./components/resultat"
@@ -32,6 +33,8 @@ export function MachineASous({ className, onPartieTerminee, onQuitter }: JeuProp
   const [lot, setLot] = useState<LotJete | null>(null)
   /** Les règles ne s'affichent que sur demande (bouton « Règles et probabilités »). */
   const [regles, setRegles] = useState(false)
+  /** Conseiller IA (bouton 🤖) : avenir simulé de la mise, habitudes, débrief de Bip. */
+  const [conseil, setConseil] = useState(false)
   const finLot = useCallback(() => setLot(null), [])
 
   const cadre = useRef<HTMLDivElement>(null)
@@ -110,7 +113,10 @@ export function MachineASous({ className, onPartieTerminee, onQuitter }: JeuProp
             🪙 {solde ?? "…"}
             <span className="sr-only"> jetons</span>
           </p>
-          <button type="button" onClick={() => setRegles(true)} aria-label="Règles et probabilités" className={cn(pastille, "pointer-events-auto ring-white/40 hover:bg-white/20")}>
+          <button type="button" onClick={() => { setRegles(false); setConseil(true) }} aria-label="Conseiller IA" className={cn(pastille, "pointer-events-auto ring-sky-300/70 hover:bg-white/20")}>
+            🤖<span className="sr-only @2xl:not-sr-only"> Conseiller</span>
+          </button>
+          <button type="button" onClick={() => { setConseil(false); setRegles(true) }} aria-label="Règles et probabilités" className={cn(pastille, "pointer-events-auto ring-white/40 hover:bg-white/20")}>
             ?
           </button>
           {onQuitter && (
@@ -201,6 +207,9 @@ export function MachineASous({ className, onPartieTerminee, onQuitter }: JeuProp
       </div>
 
       {reglesOuvertes && <Infos profil={profil} surFermer={() => setRegles(false)} />}
+      {conseil && solde !== null && (
+        <Conseiller profil={profil} mise={miseJouee} solde={solde} historique={donnees?.historique ?? []} surFermer={() => setConseil(false)} />
+      )}
     </div>
   )
 }

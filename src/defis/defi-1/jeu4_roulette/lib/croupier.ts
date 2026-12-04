@@ -8,6 +8,7 @@
  */
 import { NB_CASES, couleurDe } from "../data/roue"
 import { NUMERATEUR_COTE, SIMULATION } from "../data/reglages"
+import type { Signal } from "../../ia/debrief"
 import type { Alea } from "./aleatoire"
 import { EMPLACEMENT_PAR_ID } from "./emplacements"
 import { formaterJetons, formaterPourcentage } from "./format"
@@ -123,4 +124,30 @@ export function observerJoueur(tirages: readonly Tirage[]): Remarque[] {
     })
   }
   return remarques
+}
+
+/**
+ * Résumé chiffré pour le débrief IA commun du casino (`components/debrief-ia.tsx`) :
+ * nombres et identifiants de signaux seulement, aucun texte libre.
+ */
+export function resumerPourDebrief(tirages: readonly Tirage[], avenir: AvenirGrille | null, remarques: readonly Remarque[]): { chiffres: Record<string, number>; signaux: Signal[] } {
+  const chiffres: Record<string, number> = {}
+  const signaux: Signal[] = []
+  const recents = tirages.slice(-10)
+  if (recents.length > 0) {
+    const bilan = recents.reduce((a, t) => a + t.variation, 0)
+    const perteAttendue = Math.round(recents.reduce((a, t) => a + t.totalMise, 0) * (1 - RETOUR_THEORIQUE))
+    chiffres.tours = recents.length
+    chiffres.bilan = bilan
+    chiffres.perteAttendue = perteAttendue
+    if (recents.length >= 5) signaux.push(bilan > -perteAttendue ? "chanceux" : "malchanceux")
+  }
+  if (avenir) {
+    chiffres.chanceTour = avenir.chanceTour
+    chiffres.chanceBenefice = avenir.chanceBenefice
+    chiffres.chanceRuine = avenir.chanceRuine
+  }
+  if (remarques.some((r) => r.id === "serie")) signaux.push("serie-couleur")
+  if (remarques.some((r) => r.id === "martingale")) signaux.push("martingale")
+  return { chiffres, signaux }
 }

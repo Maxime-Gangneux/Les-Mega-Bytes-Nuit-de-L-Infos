@@ -1,4 +1,5 @@
 import type { MancheHistorique } from "../types"
+import type { Signal } from "../../ia/debrief"
 import { probabiliteAtteindre } from "./crash"
 
 const FENETRE = 20
@@ -103,4 +104,38 @@ export function analyserHabitudes(historique: MancheHistorique[]): AnalyseCoach 
   }
   observations.push(rappel)
   return { manches: h.length, seuilMoyen, tauxReussite, observations }
+}
+
+/**
+ * Résumé chiffré pour le débrief IA commun du casino (`components/debrief-ia.tsx`) :
+ * les mêmes calculs que le coach, en nombres et identifiants de signaux (aucun texte libre).
+ */
+export function resumerPourDebrief(historique: MancheHistorique[]): { chiffres: Record<string, number>; signaux: Signal[] } {
+  const h = historique.slice(-FENETRE)
+  const chiffres: Record<string, number> = {}
+  const signaux: Signal[] = []
+  if (h.length === 0) return { chiffres, signaux }
+  chiffres.manches = h.length
+  chiffres.bilan = h.reduce((a, m) => a + m.variationJetons, 0)
+  chiffres.tauxReussite = h.filter((m) => m.gagne).length / h.length
+  const cibles = h.flatMap((m) => (m.cible !== null ? [m.cible] : []))
+  if (cibles.length > 0) {
+    chiffres.seuilMoyen = moyenne(cibles)
+    const attendu = moyenne(cibles.map(probabiliteAtteindre))
+    chiffres.tauxAttendu = attendu
+    const ecart = chiffres.tauxReussite - attendu
+    if (h.length >= 8 && Math.abs(ecart) > 0.2) signaux.push(ecart > 0 ? "chanceux" : "malchanceux")
+  }
+  const apresPerte: MancheHistorique[] = []
+  const apresGain: MancheHistorique[] = []
+  for (let i = 1; i < h.length; i++) (h[i - 1].gagne ? apresGain : apresPerte).push(h[i])
+  if (apresPerte.length >= 2 && apresGain.length >= 2) {
+    if (moyenne(apresPerte.map((m) => m.mise)) > moyenne(apresGain.map((m) => m.mise)) * 1.5) signaux.push("poursuite")
+    const cP = apresPerte.flatMap((m) => (m.cible !== null ? [m.cible] : []))
+    const cG = apresGain.flatMap((m) => (m.cible !== null ? [m.cible] : []))
+    if (cP.length >= 2 && cG.length >= 2 && moyenne(cP) > moyenne(cG) * 1.5) signaux.push("vise-haut")
+  }
+  const dernieres = h.slice(-3)
+  if (dernieres.length === 3 && dernieres.every((m) => !m.gagne)) signaux.push("pertes-suite")
+  return { chiffres, signaux }
 }

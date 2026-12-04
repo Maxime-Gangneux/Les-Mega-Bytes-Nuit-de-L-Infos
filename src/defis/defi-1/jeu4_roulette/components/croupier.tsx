@@ -3,8 +3,9 @@
 /** Contenu de la fenêtre « Croupier IA » : avenir simulé de la grille posée, et observations sur les habitudes du joueur. */
 import { useMemo } from "react"
 
+import { DebriefIA } from "../../components/debrief-ia"
 import { creerAlea, graineSecurisee } from "../lib/aleatoire"
-import { observerJoueur, RETOUR_THEORIQUE, simulerAvenir } from "../lib/croupier"
+import { observerJoueur, resumerPourDebrief, RETOUR_THEORIQUE, simulerAvenir } from "../lib/croupier"
 import { formaterJetons, formaterPourcentage } from "../lib/format"
 import type { Mise } from "../lib/mises"
 import { useTirages } from "../lib/stockage"
@@ -14,6 +15,7 @@ export function Croupier({ mises, solde }: { mises: readonly Mise[]; solde: numb
   // Recalculé seulement quand la grille ou le solde change (≈ 250 000 tours simulés, quelques dizaines de ms).
   const avenir = useMemo(() => simulerAvenir(mises, solde, creerAlea(graineSecurisee())), [mises, solde])
   const remarques = useMemo(() => observerJoueur(tirages), [tirages])
+  const demande = useMemo(() => ({ jeu: "roulette" as const, ...resumerPourDebrief(tirages, avenir, remarques) }), [tirages, avenir, remarques])
 
   return (
     <div className="flex flex-col gap-3">
@@ -59,6 +61,8 @@ export function Croupier({ mises, solde }: { mises: readonly Mise[]; solde: numb
           <p className="text-white/70">Jouez quelques tours : j&apos;analyserai vos habitudes (séries, martingale, bilan).</p>
         )}
       </section>
+
+      <DebriefIA demande={demande} />
 
       <p className="text-xs text-white/60">Analyse faite dans votre navigateur ; votre historique ne quitte pas l&apos;appareil.</p>
     </div>
