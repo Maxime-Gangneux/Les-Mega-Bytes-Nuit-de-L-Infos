@@ -114,8 +114,8 @@ const AILES = [
     sousTitre: "Salle de contrôle", texte: "La salle de surveillance de la station. Ses écrans gardent un œil sur tout… et bientôt sur le labyrinthe du Laser Game.",
   },
   {
-    vers: "bonus", nom: "Salle bonus", couleur: "#9dff7a", arche: "Arch8", cote: "n", picto: "✨",
-    sousTitre: "Aile mystère", texte: "Personne ne sait vraiment ce qu'il y a derrière cette arche. Même pas moi. Et pourtant, je suis le guide !",
+    vers: "bonus", nom: "Merci", couleur: "#ffd36e", arche: "Arch8", cote: "n", picto: "✨",
+    sousTitre: "Galerie des remerciements", texte: "Derrière cette arche, une galerie de portraits rend hommage aux six développeurs et aux quatre professeurs qui ont fait ce projet.",
   },
 ]
 
@@ -145,14 +145,14 @@ export default class Museum extends Room {
       "Salut ! Bienvenue au Musée des Étoiles. Moi, c'est Bip, et ce soir je suis ton guide.",
       "Ce soir, le musée présente « Musée 2046 » : les archives de notre civilisation, des reliques de 2026 aux inventions de 2046.",
       "Approche-toi d'un objet et appuie sur E : je te lis son cartel, et je te fais écouter le témoignage de quelqu'un de son époque.",
-      "Au fond des grandes arches, les portails mènent au casino, à la salle de surveillance et à la salle bonus. Suis les tapis rouges !",
+      "Au fond des grandes arches, les portails mènent au casino, à la salle de surveillance et à la galerie des remerciements. Suis les tapis rouges !",
     ]
     this.retour = "Nous revoilà au musée ! Il reste peut-être des archives à découvrir."
     this.astuces = [
       "Fais le tour de la rotonde dans l'ordre : on part de 2026… et on arrive en 2046.",
       "Hier était notre quotidien. Demain sera votre héritage. C'est la devise du musée !",
       "Chaque objet a son archive audio : le témoignage de quelqu'un qui l'a connu.",
-      "Les tapis rouges mènent aux arches : rouge pour le casino, bleu pour la surveillance, vert pour… surprise !",
+      "Les tapis rouges mènent aux arches : rouge pour le casino, bleu pour la surveillance, doré pour la galerie des remerciements !",
       "Les panneaux sur les murs présentent les trois collections. Approche-toi, je te les lis !",
       "La galerie du haut est fermée pour restauration. Dommage, la vue y est magnifique.",
       "Si tu veux changer la sensibilité ou le son, appuie sur Échap.",
@@ -635,7 +635,7 @@ export default class Museum extends Room {
       lignes: [
         { texte: "← Casino Chronos", couleur: "#ff8a9a" },
         { texte: "→ Salle de surveillance", couleur: "#8fe3ff" },
-        { texte: "↑ Aile mystère", couleur: "#b9ff9f" },
+        { texte: "↑ Galerie des remerciements", couleur: "#ffd36e" },
         { texte: "● Rotonde 2026 → 2046", couleur: "#ffd36e" },
       ],
     })
@@ -650,7 +650,7 @@ export default class Museum extends Room {
         this.ctx.ui.ouvrirInfo({
           categorie: "Plan du musée",
           titre: "Où aller ?",
-          texte: "Au centre, la rotonde : les reliques de 2026, puis les inventions de 2046, avec le satellite qui flotte au milieu. Au fond, dans les niches et sous les cordons, d'autres inventions de 2046. À gauche, l'arche rouge du Casino. À droite, l'arche bleue de la Surveillance. Tout au fond, l'aile mystère.",
+          texte: "Au centre, la rotonde : les reliques de 2026, puis les inventions de 2046, avec le satellite qui flotte au milieu. Au fond, dans les niches et sous les cordons, d'autres inventions de 2046. À gauche, l'arche rouge du Casino. À droite, l'arche bleue de la Surveillance. Tout au fond, l'arche dorée de la galerie des remerciements.",
         }),
     })
 
