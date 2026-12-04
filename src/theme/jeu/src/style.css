@@ -635,6 +635,8 @@ body.mobile .invite.proche .invite-carte { pointer-events: auto; }
 body.borne-active #jeu { pointer-events: none; }
 /* Borne plein écran : la page passe devant la scène */
 body.borne-plein #couche-bornes { z-index: 11; }
+/* Aucune invite d'interaction ne doit recouvrir un jeu */
+body.borne-active #invites { display: none; }
 #aide-borne {
   position: fixed;
   left: 50%;

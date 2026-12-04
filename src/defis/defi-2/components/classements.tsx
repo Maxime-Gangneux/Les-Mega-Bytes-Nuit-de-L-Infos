@@ -10,6 +10,7 @@ import { textes } from "../textes";
 import { chrono } from "./hud";
 
 function valeur(s: Score, critere: Critere): string {
+  if (critere === "moinsClics") return `${s.clics} clics (${s.score} pts)`;
   if (critere === "portes") return `${s.portes} portes`;
   if (critere === "clics") return `${efficacite(s).toFixed(1)} (${s.clics} clics)`;
   if (critere === "sprint") return `${chrono(s.temps ?? 0)}`;
@@ -62,7 +63,7 @@ export function Classements({ version }: { version: number }) {
       ) : (
         <ol className="max-h-64 list-inside list-decimal overflow-auto text-sm">
           {lignes.map((s) => (
-            <li key={s.id}>{s.pseudo} : <strong>{valeur(s, critere)}</strong> · {textes.modes[s.mode].nom}</li>
+            <li key={s.id}>{s.pseudo} : <strong>{valeur(s, critere)}</strong></li>
           ))}
         </ol>
       )}

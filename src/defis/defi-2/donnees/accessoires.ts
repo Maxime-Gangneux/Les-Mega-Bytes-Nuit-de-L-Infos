@@ -3,12 +3,12 @@ export type IdAccessoire = "bouclier" | "radar" | "bombe" | "dash" | "cle" | "ai
 export type IdTir = "laser" | "rafale" | "rebond" | "large" | "lourd";
 
 export const ACCESSOIRES: Record<IdAccessoire, { nom: string; icone: string; description: string; passif?: boolean }> = {
-  bouclier: { nom: "Bouclier", icone: "🛡️", description: "Annule la prochaine pénalité (automatique).", passif: true },
-  radar: { nom: "Radar", icone: "🔭", description: "Révèle la sortie pendant 5 s." },
-  bombe: { nom: "Bombe laser", icone: "🧨", description: "Détruit les murs fragiles proches." },
-  dash: { nom: "Dash", icone: "💨", description: "Bond en avant." },
-  cle: { nom: "Clé", icone: "🗝️", description: "Rouvre la salle utilisée la plus proche." },
-  aimant: { nom: "Aimant à points", icone: "🧲", description: "Points ×1,5 pendant 10 s." },
+  bouclier: { nom: "Bouclier", icone: "", description: "Annule la prochaine pénalité (automatique).", passif: true },
+  radar: { nom: "Radar", icone: "", description: "Révèle la sortie pendant 5 s." },
+  bombe: { nom: "Bombe laser", icone: "", description: "Détruit les murs fragiles proches." },
+  dash: { nom: "Dash", icone: "", description: "Bond en avant." },
+  cle: { nom: "Clé", icone: "", description: "Rouvre la salle utilisée la plus proche." },
+  aimant: { nom: "Aimant à points", icone: "", description: "Points ×1,5 pendant 10 s." },
 };
 
 export interface TypeTir {

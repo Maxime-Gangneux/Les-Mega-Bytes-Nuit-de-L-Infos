@@ -15,8 +15,8 @@ export interface Score {
   date: number;
 }
 
-export type Critere = "score" | "portes" | "clics" | "sprint" | "sequences" | "murs";
-export const CRITERES: Critere[] = ["score", "portes", "clics", "sprint", "sequences", "murs"];
+export type Critere = "score" | "portes" | "clics" | "sprint" | "moinsClics" | "sequences" | "murs";
+export const CRITERES: Critere[] = ["score", "portes", "moinsClics", "clics", "sprint", "sequences", "murs"];
 export const TAILLE_TOP = 50;
 const MODES: Mode[] = ["classique", "sprint", "chaos", "survie"];
 
@@ -52,10 +52,12 @@ export function efficacite(s: Score): number {
 }
 
 export function classer(scores: Score[], critere: Critere): Score[] {
-  const liste = critere === "sprint" ? scores.filter((s) => s.mode === "sprint" && s.temps !== null) : [...scores];
+  // « Moins de clics » : seulement les parties où au moins une porte a été franchie.
+  const liste = critere === "moinsClics" ? scores.filter((s) => s.portes > 0) : critere === "sprint" ? scores.filter((s) => s.temps !== null) : [...scores];
   const tris: Record<Critere, (a: Score, b: Score) => number> = {
     score: (a, b) => b.score - a.score,
     portes: (a, b) => b.portes - a.portes || b.score - a.score,
+    moinsClics: (a, b) => a.clics - b.clics || b.score - a.score,
     clics: (a, b) => efficacite(b) - efficacite(a),
     sprint: (a, b) => a.temps! - b.temps!,
     sequences: (a, b) => b.sequences - a.sequences || b.score - a.score,

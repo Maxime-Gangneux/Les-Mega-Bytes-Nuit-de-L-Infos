@@ -31,6 +31,8 @@ export const CONFIG_JEU = {
     bordure: { resistance: 5, temps: 6, points: 20 },
   },
   proportionTresors: 0.05,
+  /** Faux murs fragiles : indestructibles, tirer dessus fait perdre du temps. */
+  indestructibles: { nombre: 4, temps: 3, points: -3, etourdissement: 1.2 },
   etourdissementPiege: 1.2,
   demolition: { fenetre: 4, parPalier: 3, multiplicateurMax: 5, surcharge: 8, dureeSurcharge: 8, tempsTresor: 10, pointsTresor: 150 },
   radarSonore: { portee: 300 },

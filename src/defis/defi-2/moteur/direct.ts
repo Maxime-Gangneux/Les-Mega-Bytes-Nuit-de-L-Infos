@@ -56,7 +56,7 @@ export function validerInstantane(v: unknown): Instantane | null {
     !nombre(s.niveau, 1, 999) || !nombre(s.score, 0, 200000) || !nombre(s.temps, 0, 3600) || !nombre(s.portes, 0, 500) ||
     typeof s.fini !== "boolean" || typeof s.message !== "string" || s.message.length > 120 ||
     !nombre(s.largeur, 5, 51) || !nombre(s.hauteur, 5, 51) ||
-    typeof s.grille !== "string" || s.grille.length !== s.largeur * s.hauteur || !/^[0-4]+$/.test(s.grille) ||
+    typeof s.grille !== "string" || s.grille.length !== s.largeur * s.hauteur || !/^[0-5]+$/.test(s.grille) ||
     !point(s.joueur) || !nombre(s.angle, -10, 10) || !point(s.sortie) ||
     !points(s.salles) || !points(s.fragments) || !points(s.bots) || (s.ombre !== null && !point(s.ombre))
   ) {

@@ -4,7 +4,7 @@ import { salleDuNiveau } from "../donnees/salles-musee";
 import { STYLES_SALLES } from "../donnees/styles-salles";
 import type { Theme } from "../donnees/types";
 import { centreCase } from "./joueur";
-import { DIRECTIONS, estBordure, FRAGILE, genreMur, PASSAGE, PIEGE, TRESOR, type Position } from "./labyrinthe";
+import { DIRECTIONS, INDESTRUCTIBLE, estBordure, FRAGILE, genreMur, PASSAGE, PIEGE, TRESOR, type Position } from "./labyrinthe";
 import { PROFILS } from "./bots";
 import type { EffetsVisuels } from "./particules";
 import type { Partie } from "./partie";
@@ -137,7 +137,7 @@ function solDesSalles(c: Ctx, partie: Partie) {
 function emblemesDesSalles(c: Ctx, partie: Partie, temps: number) {
   const t = CONFIG_JEU.tailleCase;
   for (const salle of partie.laby.salles) {
-    const { couleur, nom, icone } = STYLES_SALLES[salle.theme];
+    const { couleur, nom } = STYLES_SALLES[salle.theme];
     c.save();
     c.strokeStyle = couleur;
     if (!salle.utilisee) {
@@ -156,9 +156,15 @@ function emblemesDesSalles(c: Ctx, partie: Partie, temps: number) {
       c.fill();
       c.textAlign = "center";
       c.textBaseline = "middle";
-      c.font = "15px system-ui, sans-serif";
+      c.save();
+      c.setLineDash([]);
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.rect(p.x - 7, p.y - 7, 14, 14);
+      c.clip();
+      motif(c, salle.theme, p.x - t / 2, p.y - t / 2, t);
+      c.restore();
       c.fillStyle = "#fff";
-      c.fillText(icone, p.x, p.y + 1);
       c.font = "bold 9px system-ui, sans-serif";
       c.lineWidth = 3;
       c.strokeStyle = "#020617";
@@ -192,7 +198,7 @@ function murs(c: Ctx, partie: Partie, teinte: number, centre: Position, vue: { x
   for (const b of blocs) {
     const px = b.x * t;
     const py = b.y * t;
-    const fragile = b.type === FRAGILE || b.type === PIEGE;
+    const fragile = b.type === FRAGILE || b.type === PIEGE || b.type === INDESTRUCTIBLE;
     const or = b.type === TRESOR;
     const coins = [[px, py], [px + t, py], [px + t, py + t], [px, py + t]];
     for (let i = 0; i < 4; i += 1) {

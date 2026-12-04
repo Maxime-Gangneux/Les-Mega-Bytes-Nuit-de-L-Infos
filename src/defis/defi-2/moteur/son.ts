@@ -169,6 +169,7 @@ export class BandeSon {
         if (t.type === "rafale") [0.06, 0.12].forEach((d) => this.note(1600, 0.08, "sawtooth", 0.1, 300, d));
         if (t.type === "rebond") this.note(500, 0.25, "sine", 0.14, 1500, 0.05);
       }),
+      e.on("murIndestructible", () => { this.note(110, 0.45, "square", 0.3, 70); this.note(1760, 0.3, "triangle", 0.2, 1700); }),
       e.on("murTouche", () => { this.bruit(0.09, 0.2, 3500); this.note(320 + Math.random() * 80, 0.08, "square", 0.1, 150); }),
       e.on("murDetruit", (m) => {
         this.note(95, 0.5, "sine", 0.5, 28);

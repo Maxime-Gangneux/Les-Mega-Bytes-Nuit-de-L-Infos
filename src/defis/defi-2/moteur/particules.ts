@@ -53,6 +53,7 @@ export class EffetsVisuels {
         this.exploser((m.x + 0.5) * t, (m.y + 0.5) * t, couleur, m.genre === "tresor" ? 60 : 34, 170);
         this.secousse = Math.max(this.secousse, m.genre === "piege" ? 0.5 : 0.18);
       }),
+      e.on("murIndestructible", () => { this.secousse = 0.3; this.flash("#94a3b8", 0.25); }),
       e.on("murTouche", (m) => this.exploser(m.x, m.y, "#e2e8f0", 7, 80)),
       e.on("explosion", (x) => {
         this.exploser(x.x, x.y, "#fb923c", 40, 200);

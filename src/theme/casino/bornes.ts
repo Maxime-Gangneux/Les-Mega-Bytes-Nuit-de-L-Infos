@@ -19,6 +19,11 @@ export const BORNES = {
     titre: "Musée Jackpot",
     accroche: "Tire les rouleaux, tente le jackpot",
   },
+  // Télé centrale de la salle de surveillance (jeu du défi 2).
+  "laser-game": {
+    titre: "Laser Game",
+    accroche: "Explore le labyrinthe dans le noir",
+  },
 } as const
 
 export type BorneId = keyof typeof BORNES

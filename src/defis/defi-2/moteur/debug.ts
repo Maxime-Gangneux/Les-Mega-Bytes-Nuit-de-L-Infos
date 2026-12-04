@@ -8,7 +8,7 @@ import { validerScore } from "./classement-commun";
 import { GestionnaireEffets } from "./effets/gestionnaire";
 import { EFFETS } from "./effets/registre";
 import { entreesVides } from "./entrees";
-import { endommager, estSolide, estConnexe, FRAGILE, genererLabyrinthe, PASSAGE } from "./labyrinthe";
+import { endommager, INDESTRUCTIBLE, estSolide, estConnexe, FRAGILE, genererLabyrinthe, PASSAGE } from "./labyrinthe";
 import { Partie } from "./partie";
 import { choisirVariante } from "./salles";
 import { ajouterAuScore, appliquerModificateurs, SANS_MODIFICATEUR } from "./scoring";
@@ -41,7 +41,7 @@ export function lancerTests(): Test[] {
   return [
     { nom: "Même seed → même labyrinthe", ok: JSON.stringify(a) === JSON.stringify(genererLabyrinthe(25, 19, 7)) },
     { nom: "Connexe avant et après destruction", ok: estConnexe(a) && estConnexe(casse) },
-    { nom: "Tous les murs sont cassables", ok: genererLabyrinthe(25, 19, 3).grille.every((l, y) => l.every((c, x) => c === PASSAGE || endommager(genererLabyrinthe(25, 19, 3), x, y, 9) !== null)) },
+    { nom: "Murs cassables, sauf les indestructibles", ok: genererLabyrinthe(25, 19, 3).grille.every((l, y) => l.every((c, x) => c === PASSAGE || (endommager(genererLabyrinthe(25, 19, 3), x, y, 9) === null) === (c === INDESTRUCTIBLE))) },
     { nom: "Ordre des modificateurs", ok: appliquerModificateurs(10, { ...SANS_MODIFICATEUR, combo: 1.5, double: true, inversion: true }) === -30 },
     { nom: "Score plancher à 0", ok: ajouterAuScore(5, -50) === 0 },
     { nom: "Séquence Tempête d'oubli", ok: trouve([h("grand-oubli"), h("pluie"), h("archive")], "tempete-oubli") },

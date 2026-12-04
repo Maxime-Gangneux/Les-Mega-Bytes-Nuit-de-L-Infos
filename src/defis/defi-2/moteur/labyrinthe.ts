@@ -10,6 +10,8 @@ export const FRAGILE = 2;
 export const PIEGE = 3;
 /** Veiné d'or : cache une récompense. */
 export const TRESOR = 4;
+/** Même apparence qu'un mur fragile, mais rien ne peut le détruire. */
+export const INDESTRUCTIBLE = 5;
 
 export interface Position {
   x: number;
@@ -101,6 +103,10 @@ export function genererLabyrinthe(largeur: number, hauteur: number, seed: number
   choisis.slice(nbFragiles + nbFaux, nbFragiles + nbFaux + nbTresors).forEach((p) => {
     grille[p.y][p.x] = TRESOR;
   });
+  const debut = nbFragiles + nbFaux + nbTresors;
+  choisis.slice(debut, debut + CONFIG_JEU.indestructibles.nombre).forEach((p) => {
+    grille[p.y][p.x] = INDESTRUCTIBLE;
+  });
 
   // Salles : cellules espacées, jamais sur le départ ni la sortie.
   const cellules: Position[] = [];
@@ -162,10 +168,10 @@ export function genreMur(laby: Labyrinthe, x: number, y: number): GenreMur {
   return type === FRAGILE ? "fragile" : type === PIEGE ? "piege" : type === TRESOR ? "tresor" : "normal";
 }
 
-/** Tous les murs sont cassables. Retourne le genre si le mur cède, null sinon. */
+/** Tous les murs sont cassables, sauf les indestructibles. Retourne le genre si le mur cède, null sinon. */
 export function endommager(laby: Labyrinthe, x: number, y: number, force: number): GenreMur | null {
   const type = laby.grille[y]?.[x];
-  if (type === undefined || type === PASSAGE) return null;
+  if (type === undefined || type === PASSAGE || type === INDESTRUCTIBLE) return null;
   const genre = genreMur(laby, x, y);
   const index = y * laby.largeur + x;
   const total = (laby.degats[index] ?? 0) + force;

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { CircleHelp, Crosshair, Dices, Ghost, Hourglass, Lightbulb, Magnet, Rocket, Shield, Sun, Telescope, Users, Zap } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,7 @@ import { STYLES_SALLES } from "../donnees/styles-salles";
 import type { Theme } from "../donnees/types";
 
 function details({ porte, apparence, variante }: Proposition) {
-  if (apparence === "mystere") return { titre: "❓ ???", texte: textes.mystere, effets: null };
+  if (apparence === "mystere") return { titre: "???", texte: textes.mystere, effets: null };
   if (apparence === "trompeuse") {
     return { titre: porte.titre, texte: porte.descriptionTrompeuse ?? porte.description, effets: null };
   }
@@ -27,9 +28,13 @@ function details({ porte, apparence, variante }: Proposition) {
   return { titre: porte.titre, texte: porte.description, effets: [`${variante.points >= 0 ? "+" : ""}${variante.points} pts`, ...liste] };
 }
 
-const CARTE = "items-start gap-2 border-0 bg-slate-900/95 px-3 text-slate-100 ring-2 transition hover:-translate-y-1 motion-reduce:transform-none";
-const ICONES = { decouverte: "🔭", invention: "💡", hasard: "🎲", collectif: "🤝", aventure: "🚀", oubli: "🌫️" } as const;
-const COULEURS = ["ring-cyan-400/60 shadow-[0_0_30px_-8px_#22d3ee]", "ring-fuchsia-400/60 shadow-[0_0_30px_-8px_#e879f9]", "ring-amber-400/60 shadow-[0_0_30px_-8px_#fbbf24]"];
+const CARTE = "items-start gap-2 rounded-none border-0 bg-slate-900 px-3 text-slate-100 ring-1 transition hover:-translate-y-0.5 motion-reduce:transform-none";
+const ICONES = { decouverte: Telescope, invention: Lightbulb, hasard: Dices, collectif: Users, aventure: Rocket, oubli: Ghost } as const;
+const ICONES_AMELIORATIONS = { reacteurs: Zap, optique: Sun, sablier: Hourglass, egide: Shield, gachette: Crosshair, collecteur: Magnet } as const;
+function Icone({ de: De }: { de: typeof Zap }) {
+  return <De aria-hidden className="size-10 self-center" strokeWidth={1.25} />;
+}
+const COULEURS = ["ring-cyan-700", "ring-slate-500", "ring-amber-700"];
 
 export function PopupPortes({ theme, propositions, ameliorations, delai, choisir }: {
   theme: Theme | null;
@@ -52,30 +57,30 @@ export function PopupPortes({ theme, propositions, ameliorations, delai, choisir
 
   const titre = ameliorations ? textes.ameliorer : textes.choisir;
   return (
-    <div role="dialog" aria-label={titre} className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 overflow-auto bg-slate-950/85 p-3 backdrop-blur-sm">
+    <div role="group" aria-label={titre} className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 overflow-auto bg-slate-950/85 p-3 backdrop-blur-sm">
       {theme && !ameliorations && (
-        <p className="rounded-full border-2 px-5 py-1 text-xl font-black uppercase" style={{ borderColor: STYLES_SALLES[theme].couleur, color: STYLES_SALLES[theme].couleur, boxShadow: `0 0 30px -6px ${STYLES_SALLES[theme].couleur}` }}>
-          {STYLES_SALLES[theme].icone} {STYLES_SALLES[theme].nom}
+        <p className="rounded-full border-2 px-5 py-1 text-xl font-black uppercase" style={{ borderColor: STYLES_SALLES[theme].couleur, color: STYLES_SALLES[theme].couleur }}>
+          {STYLES_SALLES[theme].nom}
         </p>
       )}
       <p className="text-center text-lg font-black tracking-wide text-white uppercase">{titre}</p>
       <div className="h-1.5 w-full max-w-sm overflow-hidden rounded bg-white/10">
-        <div className="h-full bg-gradient-to-r from-cyan-400 to-fuchsia-500" style={{ width: `${delai * 10}%` }} />
+        <div className="h-full bg-amber-400" style={{ width: `${delai * 10}%` }} />
       </div>
       <div className="grid w-full max-w-2xl gap-3 sm:grid-cols-3">
         {ameliorations?.map((id, i) => (
           <Card key={id} size="sm" className={`${CARTE} ${COULEURS[i]} items-center text-center`}>
-            <span className="text-4xl">{AMELIORATIONS[id].icone}</span>
+            <Icone de={ICONES_AMELIORATIONS[id]} />
             <h3 className="text-base font-bold">{AMELIORATIONS[id].nom}</h3>
             <p className="text-slate-300">{AMELIORATIONS[id].description}</p>
-            <Button className="mt-auto w-full bg-white text-slate-900 hover:bg-cyan-200" onClick={() => choisir(i)}>Prendre ({i + 1})</Button>
+            <Button className="mt-auto w-full rounded-none bg-slate-100 text-slate-900 hover:bg-amber-300" onClick={() => choisir(i)}>Prendre ({i + 1})</Button>
           </Card>
         ))}
         {propositions?.map((p, i) => {
           const d = details(p);
           return (
-            <Card key={p.porte.id} size="sm" className={`${CARTE} ${COULEURS[i]} rounded-t-[5rem] motion-safe:animate-in motion-safe:slide-in-from-bottom-8`}>
-              <span aria-hidden className="self-center pt-2 text-5xl">{p.apparence === "mystere" ? "❔" : ICONES[p.porte.theme]}</span>
+            <Card key={p.porte.id} size="sm" className={`${CARTE} ${COULEURS[i]}`}>
+              <Icone de={p.apparence === "mystere" ? CircleHelp : ICONES[p.porte.theme]} />
               <Badge variant="outline" className="border-white/30 text-white">{i + 1} · {p.apparence === "mystere" ? "?" : p.porte.theme}</Badge>
               <h3 className="text-base font-bold">{d.titre}</h3>
               <p className="text-slate-300">{d.texte}</p>
@@ -85,7 +90,7 @@ export function PopupPortes({ theme, propositions, ameliorations, delai, choisir
               {d.effets && (
                 <div className="flex flex-wrap gap-1">{d.effets.map((e, k) => <Badge key={k} className="bg-white/10 text-white">{e}</Badge>)}</div>
               )}
-              <Button className="mt-auto w-full bg-white text-slate-900 hover:bg-cyan-200" onClick={() => choisir(i)}>Ouvrir ({i + 1})</Button>
+              <Button className="mt-auto w-full rounded-none bg-slate-100 text-slate-900 hover:bg-amber-300" onClick={() => choisir(i)}>Ouvrir ({i + 1})</Button>
             </Card>
           );
         })}

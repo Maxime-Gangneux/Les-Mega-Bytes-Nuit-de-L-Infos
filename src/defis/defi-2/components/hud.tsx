@@ -34,7 +34,7 @@ export const chrono = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(
 
 function Case({ titre, children, className = "" }: { titre: string; children: React.ReactNode; className?: string }) {
   return (
-    <div className={`rounded-lg border border-white/10 bg-white/5 px-3 py-1 ${className}`}>
+    <div className={`border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono ${className}`}>
       <p className="text-[10px] tracking-widest text-slate-400 uppercase">{titre}</p>
       <p className="text-xl font-black tabular-nums">{children}</p>
     </div>
@@ -57,7 +57,7 @@ export function Hud({ vue }: { vue: Vue }) {
           </span>
         </Case>
         <Case titre="Salles restantes">
-          <span className="text-fuchsia-300">🚪 {vue.salles.restantes} / {vue.salles.total}</span>
+          <span className="text-slate-100">{vue.salles.restantes} / {vue.salles.total}</span>
         </Case>
         <Case titre={`Série ${vue.serie}`} className="relative overflow-hidden">
           <span className="text-cyan-300">×{multiplicateur}</span>
@@ -66,17 +66,17 @@ export function Hud({ vue }: { vue: Vue }) {
       </div>
       <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
         <span className="rounded bg-orange-500/25 px-2 py-1 text-orange-200">
-          🧨 Démolition {vue.demolition} · ×{Math.min(CONFIG_JEU.demolition.multiplicateurMax, 1 + Math.floor(vue.demolition / CONFIG_JEU.demolition.parPalier))}
+          Démolition {vue.demolition} · ×{Math.min(CONFIG_JEU.demolition.multiplicateurMax, 1 + Math.floor(vue.demolition / CONFIG_JEU.demolition.parPalier))}
         </span>
         {[{ nom: "TOI", score: vue.score, couleur: "#38bdf8" }, ...vue.rivaux.map((r) => ({ ...PROFILS[r.id], score: r.score }))]
           .sort((a, b) => b.score - a.score)
           .map((r, i) => <span key={r.nom} style={{ color: r.couleur }}>{i + 1}. {r.nom} {r.score}</span>)}
       </div>
       <div className="flex min-h-6 flex-wrap items-center gap-1">
-        <Badge className="bg-white/10 text-white">🔫 {TIRS[vue.tir].nom}</Badge>
-        <Badge className="bg-white/10 text-white">🚪 {vue.portes}</Badge>
+        <Badge className="bg-white/10 text-white">{TIRS[vue.tir].nom}</Badge>
+        <Badge className="bg-white/10 text-white">Portes {vue.portes}</Badge>
         {vue.accessoires.map((a, i) => <Badge key={`${a}${i}`} className="bg-amber-400 text-slate-900">{ACCESSOIRES[a].icone} {ACCESSOIRES[a].nom}{ACCESSOIRES[a].passif ? "" : " (E)"}</Badge>)}
-        {vue.acquises.map((a, i) => <span key={`${a}${i}`} title={AMELIORATIONS[a].nom}>{AMELIORATIONS[a].icone}</span>)}
+        {vue.acquises.map((a, i) => <span key={`${a}${i}`} className="text-xs text-slate-400">{AMELIORATIONS[a].nom}</span>)}
         {vue.effets.map(({ effet, restant }) => (
           <Badge key={effet.type} className="bg-fuchsia-500/30 text-white">
             {EFFETS[effet.type]?.icone} {EFFETS[effet.type]?.nom} {Math.ceil(restant)} s
