@@ -75,20 +75,20 @@ Le musée (décor, salles, navigation), l'intégration dans le musée (faite par
 
 ### 3.1 En une phrase
 
-Une **roulette américaine 3D** dont les 38 cases sont des **œuvres du musée**, avec un tapis où l'on glisse ses jetons, une bille qui se comporte « pour de vrai », et un **croupier-statisticien** qui explique honnêtement les probabilités.
+Une **roulette américaine 3D** (38 cases classiques), avec un **tapis 3D** sur lequel on clique ou glisse ses jetons, une bille qui se comporte « pour de vrai », le **jeton jeté sur la roue** (il retombe au hasard et cache une alvéole) et un **croupier-statisticien** qui explique honnêtement les probabilités. Comme le trou noir : **fond transparent, seulement la roue, la bille, le tapis et les jetons, aucun décor**.
 
 ### 3.2 Ce que le visiteur y gagne (E2) et lien avec le musée (E1)
 
 - **Probabilités** : comprendre que chaque tour est indépendant, que 0 et 00 donnent l'avantage à la banque, et ce que valent vraiment ses mises sur 50 ou 100 tours.
-- **Musée** : à chaque tirage, la case gagnante affiche une **fiche d'œuvre** (titre, artiste, une phrase). On découvre 38 œuvres en jouant. Les œuvres viennent de `data/oeuvres.ts` (fournies par l'équipe musée ou, à défaut, des œuvres du domaine public).
+- **Musée** : décision du 04/12 : numéros classiques, pas d'œuvres sur les cases. **Risque** : le lien avec le contenu du musée (E1) est faible. Atténuation possible plus tard, sans changer les règles : l'équipe musée habille la roue dans sa scène.
 
 ### 3.3 Déroulement d'une manche
 
-1. Le joueur **glisse des jetons** sur le tapis : plusieurs mises sur plusieurs cases en même temps.
+1. Le joueur **clique ou glisse des jetons** sur le **tapis 3D** : plusieurs mises sur plusieurs emplacements en même temps.
 2. Il peut ouvrir le **simulateur d'avenir** (3.7) pour voir ce que donnerait sa grille de mises sur 50 tours.
 3. Il lance (« Tourner » ou Espace). Les jetons sont **jetés** sur le tapis, la mise totale est débitée, les mises sont figées.
 4. Le tirage est fait dans `lib/` (une case parmi 38). La bille est **lancée dans la cuvette** : la 3D joue une trajectoire précalculée qui finit sur la case tirée (≈ 8 s), avec caméra qui suit la bille puis **ralenti** sur les dernières cases.
-5. Résultat : la case s'illumine, la fiche d'œuvre apparaît, les mises gagnantes sont payées (jetons qui jaillissent), les mises perdantes sont ramassées par le croupier.
+5. Résultat : la case s'illumine, les mises gagnantes sont payées (jetons qui jaillissent), les mises perdantes sont ramassées.
 6. « Même mise » / « Doubler » / « Vider » pour la manche suivante.
 
 ### 3.4 Règles, cotes et mathématiques
@@ -118,16 +118,17 @@ Marquées **[Essentiel]** (indispensable pour valider le jeu) ou **[Bonus]** (si
 | Fonctionnalité | Détail | Priorité |
 |---|---|---|
 | **Bille physique 3D** | Cuvette, séparateurs, rebonds sur les cases, ralenti final, caméra qui suit. La trajectoire est **calculée après le tirage** pour atterrir sur la bonne case : c'est de l'illustration, pas de la physique qui décide. | Essentiel |
-| **Tapis à glisser-déposer** | Jetons déplacés sur la grille, mises multiples, annuler la dernière, « même mise », « doubler », « vider », survol qui montre les cases couvertes et la cote. Équivalent clavier complet. | Essentiel |
-| **Œuvres du musée** | Les 38 cases sont des œuvres ; fiche à l'arrivée. Le rouge/noir/vert reste visible **avec un symbole** (pas la couleur seule). | Essentiel |
+| **Tapis 3D cliquable** | Le tapis est dans la scène 3D. On **clique** un emplacement pour y poser le jeton sélectionné, ou on **glisse** un jeton depuis le plateau de jetons jusqu'à l'emplacement visé (sélection par lancer de rayon). Survol : l'emplacement et les cases couvertes s'allument, avec leur cote. | Essentiel |
+| **Gestion des mises** | Annuler la dernière, « même mise », « doubler », « vider », retirer un jeton en cliquant dessus. Boutons HTML équivalents. | Essentiel |
+| **Jeton jeté sur la roue** | Voir 3.8. Le jeton retombe au hasard sur une alvéole, la bille ne peut plus y tomber. | Essentiel (décidé) |
 | **Croupier-statisticien (IA)** | Voir 3.6. | Essentiel |
 | **Simulateur d'avenir (IA)** | Voir 3.7. | Essentiel |
-| **Mode Éclair** | Voir 3.8. Désactivable par un interrupteur avant de miser. | Bonus fort |
-| **Bille qui hésite** | Sur les deux dernières cases, la bille semble hésiter. C'est **purement visuel** (le tirage est déjà fait), annoncé dans les règles. | Bonus |
-| **Duel avec l'IA joueuse** | Une IA mise en même temps (stratégie affichée : « martingale », « tout sur un numéro », « prudente ») ; on compare les soldes sur la session. | Bonus |
-| **Pari culture** | Sous 10 jetons, au lieu de la recharge gratuite, une question sur une œuvre de la roue donne la recharge si on répond juste (recharge quand même après 2 erreurs). Touche la logique de recharge partagée : **à décider ensemble**. | Bonus |
+| **Taper la roulette** | Voir 3.8b. Pendant que la bille tourne vite, un bouton la relance en sens inverse et plus fort (3 tapes max). | Essentiel (décidé) |
 | **Sons** | Roue qui tourne, bille qui cliquette de plus en plus lentement, jetons (sons communs Kenney), annonce du numéro. Montée de tension avec le ralenti. | Essentiel |
-| **Série et records** | Série de gains, plus gros gain, numéro le plus sorti : purement décoratifs. | Bonus |
+| **Bille qui hésite** | Sur les deux dernières cases, la bille semble hésiter. **Purement visuel** (le tirage est déjà fait), annoncé dans les règles. | Bonus |
+| **Série et records** | Série de gains, plus gros gain, numéro le plus sorti : décoratifs. | Bonus |
+
+**Retirés (décisions du 04/12)** : œuvres du musée sur les cases et fiches d'œuvre, duel contre l'IA joueuse, pari culture.
 
 ### 3.6 Comportement intelligent n°1 : le croupier-statisticien
 
@@ -148,28 +149,45 @@ Avant de tourner, un bouton « Et sur 50 tours ? » lance une **simulation de Mo
 - Message clair : « probabilités estimées par simulation ».
 - Même règle que le jeu 3 : le simulateur utilise **exactement les mêmes cotes et le même tirage** que la vraie roulette.
 
-### 3.8 Mode Éclair (optionnel, interrupteur avant la manche)
+### 3.8 Jeton jeté sur la roue (idée du développeur, remplace le mode Éclair)
 
-Inspiré des roulettes « à numéros chanceux », avec un retour **maintenu à ≈ 0,95** :
+Le mode Éclair a été **retiré le 04/12** : ses numéros chanceux, annoncés avant les mises, donnaient une espérance d'environ 2,9 par jeton misé, soit un exploit.
 
-- À chaque tour, **3 numéros éclair** sont tirés **avant** les mises (et annoncés), avec un multiplicateur chacun.
-- La cote du **plein** passe de ×36 à **×30** ; sur un numéro éclair, elle devient le multiplicateur. Les autres mises ne changent pas.
-- Multiplicateurs (départ) : ×50 (50 %), ×100 (28 %), ×200 (14 %), ×300 (6 %), ×500 (2 %), soit une moyenne ≈ ×109.
-- Retour d'un plein dans ce mode : `((1 − 3/38) × 30 + (3/38) × 109) / 38 ≈ 0,954`. **À vérifier par simulation.**
-- Visuel : éclairs et lumière sur les numéros éclair. **Pas de clignotement** : lueur qui pulse lentement (< 3 par seconde), désactivée avec `prefers-reduced-motion`.
+**Principe.** Avant de tourner, le joueur peut **armer un jeton** (bouton « Jeter un jeton sur la roue », valeur du jeton choisi). Au clic sur « Tourner », les mises sont verrouillées, puis le jeton est **lancé sur la roue** : il vole en arc, rebondit et se pose sur une alvéole **tirée au hasard**, que le joueur **ne choisit pas**. La bille **ne peut plus y tomber**, puis elle part.
+
+**Règles et mathématiques**
+- **Un seul jeton par tour**, de n'importe quelle valeur (10, 50, 100, 500), **perdu après le tour** (débité avec les mises).
+- L'alvéole est tirée **après** le verrouillage des mises, uniformément parmi les 38. Le tirage de la bille se fait ensuite sur les **37 cases restantes**.
+- **Effet moyen nul** : en moyenne sur l'alvéole tirée, la probabilité de gagner de chaque mise est inchangée. Le retour reste **0,947**, moins le jeton. Le jeton ne sert donc pas à gagner de l'argent : il ajoute de la **variance** et du suspense (il peut bloquer l'un de vos numéros, ou en libérer d'autres).
+- **Aucun exploit possible** : le joueur ne peut ni choisir l'alvéole ni la connaître avant de verrouiller ses mises. (Une version où l'on choisissait l'alvéole a été écartée : elle donnait jusqu'à 0,973 de retour.)
+- Quand l'alvéole est bloquée, les probabilités affichées se mettent à jour (37 cases, un plein à 2,70 %).
+- **Vérifié** (simulation de 2 millions de tours, un jeton jeté à chaque tour) : retour moyen 0,947 pour chaque type de mise ; alvéole bloquée uniforme ; et, pour 5 000 grilles de mises aléatoires, l'espérance moyenne avec jeton aléatoire égale celle sans jeton (écart de l'ordre de 10⁻¹³).
+
+**Comportement intelligent lié** (croupier) : il explique honnêtement que le jeton ne change pas les chances en moyenne, ne coûte que sa valeur et ajoute de la variance.
+
+**Visuel et accessibilité.** Le jeton 3D vole en arc depuis l'avant de la scène, rebondit puis reste posé dans l'alvéole et tourne avec la roue, jusqu'à la fin du tour. Avec « réduire les animations » : vol court, sans rebond. Équivalent accessible : section « Jeter un jeton sur la roue » de la liste des mises ; l'alvéole tirée est annoncée au lecteur d'écran.
+
+### 3.8b Taper la roulette (idée du développeur)
+
+- Pendant le tour, le bouton principal devient **« Taper la roulette (3) »** (ou Espace). Un coup **relance la bille depuis sa position actuelle, dans l'autre sens et un peu plus fort** (plus de tours de piste à chaque tape), avec un son de coup sec et de souffle.
+- **Limites** : 3 tapes par tour, et **seulement pendant les 45 % du début du tour** (la bille tourne encore vite sur la piste). Ensuite le bouton affiche « La bille est trop lente » ; quand la bille est arrêtée, plus rien n'est possible.
+- **Équité** : chaque tape **tire à nouveau le résultat** (uniforme, jamais sur l'alvéole bloquée) et lance une nouvelle trajectoire qui finit sur la nouvelle case. Les mises sont verrouillées et, pendant la fenêtre de tape, la position de la bille ne laisse pas deviner où elle finira (le nombre de tours est aléatoire), donc **taper ne change pas les chances** : c'est de l'agency et de la tension, pas un avantage. Les règles le disent. *(Un programme qui mesurerait la vitesse de la bille pourrait la décoder : le jeu est entièrement côté client, donc trichable, ce que `DEFI1.md` §4.1 accepte pour des jetons fictifs.)*
+- **Vérifié** (12 000 reprises simulées) : la bille et la roue restent continues au moment de la tape (position, rayon, vitesse de la roue), le sens relatif s'inverse à chaque fois, la bille atterrit toujours exactement dans la nouvelle case.
 
 ### 3.9 3D et visuel
 
 - **Un seul canvas** (R3F), chargé à la demande (`next/dynamic`, `ssr: false`), boucle en pause hors écran, géométries et textures libérées au démontage.
-- Roue : bois et laiton générés par le code (matériaux, pas de gros modèle), cuvette, séparateurs, 38 cases lisibles de loin.
-- Tapis : grille en **HTML accessible** posée sur la scène (ou plan 3D avec équivalent HTML), pour que le glisser-déposer et le clavier restent fiables.
+- **Fond transparent, aucun décor** (comme le trou noir) : seuls la roue, la bille, le tapis, les jetons et la lueur du mode Éclair sont dessinés, pour s'intégrer dans la scène 3D de l'équipe musée.
+- Roue : bois et laiton générés par le code (matériaux, pas de gros modèle), cuvette, séparateurs, 38 cases numérotées lisibles de loin ; rouge/noir/vert **avec un symbole** en plus de la couleur.
+- **Tapis 3D** : un plan par emplacement de mise (38 pleins + chevaux, transversales, carrés, sixains, douzaines, colonnes, simples chances), sélectionnés par lancer de rayon ; clic **et** glisser-déposer des jetons. C'est la partie la plus délicate (précision au toucher, petits emplacements) : prévoir zones de clic agrandies et un zoom de la caméra sur le tapis pendant la mise.
+- **Équivalent accessible obligatoire** (`DEFI1.md` §8, §11) : un panneau HTML « Liste des mises » (choisir le type de mise et la valeur, ajouter, retirer), jouable au clavier et au lecteur d'écran, qui reste synchronisé avec le tapis 3D.
 - Caméra stable en vue de dessus inclinée, qui se rapproche pendant le ralenti.
 - Modèles ou textures éventuels : CC0 uniquement, dans `public/defi-1/jeu4-roulette/`, avec un `CREDITS.md`.
 - **Repli sans WebGL** : roue en 2D (SVG ou canvas) jouable, même logique.
 
 ### 3.10 Données nécessaires
 
-`data/oeuvres.ts` (38 entrées : titre, artiste, phrase, couleur/symbole) · `data/reglages.ts` (cotes, bornes de mise, mode Éclair) · sons copiés depuis le pack Kenney.
+`data/roue.ts` (ordre américain des 38 cases, couleurs, symboles) · `data/reglages.ts` (bornes de mise) · sons copiés depuis le pack Kenney.
 
 ### 3.11 Arborescence prévue
 
@@ -178,20 +196,32 @@ jeu4_roulette/
 ├── roulette.tsx                 # composant exporté (JeuProps)
 ├── types.ts
 ├── NOTES.md                     # fiche finale (remplace cette section une fois validée)
-├── data/            oeuvres.ts · reglages.ts
-├── lib/             aleatoire.ts · roue.ts · mises.ts · cotes.ts · eclair.ts
+├── data/            roue.ts · reglages.ts
+├── lib/             aleatoire.ts · emplacements.ts · mises.ts · roulette.ts · blocage.ts · simulation.ts
 │                    croupier.ts (IA n°1) · futur.ts + futur.worker.ts (IA n°2) · stockage.ts · sons.ts
 ├── hooks/           (état de la manche, worker, environnement)
-└── components/      scene/ (roue, bille, caméra) · tapis.tsx · croupier.tsx · futur.tsx · resultat.tsx
+└── components/      scene/ (roue, bille, tapis 3D, jetons, caméra) · liste-mises.tsx (équivalent accessible) · croupier.tsx · futur.tsx · resultat.tsx
 ```
 
-### 3.12 Questions ouvertes (jeu 4)
+### 3.12 Décisions prises (jeu 4)
 
-1. Roue **américaine** (38 cases, 0,947) ou **européenne** (37 cases, 0,973, plus loin de `RETOUR`) ?
-2. Mode Éclair : dans la première version, ou en bonus ?
-3. Œuvres : qui fournit la liste (équipe musée) et sous quel format ?
-4. Duel avec l'IA et pari culture : on les garde ?
-5. Clavier du tapis : navigation case par case (flèches) ou liste de mises ?
+| # | Question | Décision (04/12) |
+|---|---|---|
+| 1 | Roue | **Américaine**, 38 cases (retour 0,947) |
+| 2 | Mode Éclair | **Retiré** (exploit) et **remplacé par le jeton jeté sur la roue** (3.8) |
+| 3 | Types de mises | **Tous** (plein, cheval, transversale, carré, sixain, douzaine/colonne, simple chance) |
+| 4 | 0 et 00 | Perdent toutes les mises extérieures, sans « prison » |
+| 5 | Identité des cases | **Numéros classiques** (ni œuvres ni pigments) |
+| 6 | Périmètre visuel | **Seulement** le visuel 3D et la mécanique, fond transparent, aucun décor |
+| 7 | Duel contre l'IA joueuse | **Non** |
+| 8 | Pari culture | **Non** |
+| 9 | Tapis | **3D**, clic et glisser-déposer ; équivalent HTML accessible conservé |
+
+### 3.13 Points mineurs (validés le 04/12)
+
+1. « Bille qui hésite » et « série et records » : en bonus, à faire en dernier.
+2. Son de roue : silence jusqu'au lancement, la roue démarre avec la manche.
+3. Mise minimale 10 par emplacement, 60 jetons posés au maximum.
 
 ---
 
@@ -317,8 +347,8 @@ jeu5_machine_a_sous/
 | # | Sujet | Proposition |
 |---|---|---|
 | 1 | Sons non coupables aussi pour les jeux 4 et 5 | Oui, comme les jeux 1 et 3 |
-| 2 | Liste des œuvres partagée entre roulette et machine | Un fichier de données par jeu au début (aucun import croisé), même liste d'œuvres copiée |
-| 3 | Recharge « pari culture » | Seulement si les deux jeux l'utilisent ; sinon on ne touche pas à la recharge actuelle |
+| 2 | Liste des œuvres partagée entre roulette et machine | Sans objet pour la roulette (numéros classiques) ; la machine à sous gère les siennes |
+| 3 | Recharge « pari culture » | Retiré de la roulette : on ne touche pas à la recharge actuelle |
 | 4 | Ordre de développement | Logique et vérifications d'abord, puis 3D, puis IA, puis finitions (comme le jeu 1) |
 | 5 | Page de démonstration | Chacun ajoute son bloc à `page.tsx` ; ordre : trou noir, course, roulette, machine à sous |
 | 6 | Qui prévient l'équipe musée | Un seul message commun : 4 composants à placer, avec leurs chemins d'import |
@@ -331,12 +361,14 @@ jeu5_machine_a_sous/
 
 ### Avancement
 
-- [ ] Valider les fiches des jeux 4 et 5 (réponses aux questions ouvertes 3.12 et 4.10)
+- [x] Jeu 4 : fiche validée (décisions 3.12) ; reste 3.13, mineur
+- [ ] Jeu 5 : valider la fiche (questions ouvertes 4.10, géré par son développeur)
 - [ ] Trancher les points du tableau 5
-- [ ] Jeu 4 : logique (roue, mises, cotes, Éclair) + vérification par simulation
-- [ ] Jeu 4 : tapis, bille 3D, caméra, sons
-- [ ] Jeu 4 : croupier-statisticien et simulateur d'avenir
-- [ ] Jeu 4 : œuvres, finitions, accessibilité, repli sans WebGL
+- [x] Jeu 4 : logique (roue, mises, cotes, jeton jeté, simulation) + vérification par simulation (1 million de tours par mode)
+- [x] Jeu 4 : roue et bille 3D, caméra (validées par le développeur)
+- [~] Jeu 4 : tapis 3D cliquable, jetons glissés, mises, tour complet, sons, liste des mises accessible (écrits, à valider à l'écran)
+- [ ] Jeu 4 : croupier-statisticien et simulateur d'avenir (la simulation de sessions existe déjà dans `lib/simulation.ts`, reste le Web Worker et l'affichage)
+- [ ] Jeu 4 : liste de mises accessible, finitions, repli sans WebGL
 - [ ] Jeu 5 : logique (bandes, gains, profils) + énumération exacte du retour
 - [ ] Jeu 5 : machine 3D, levier, rouleaux, sons
 - [ ] Jeu 5 : conseiller de volatilité, machine bavarde, « NE PAS APPUYER »
@@ -348,3 +380,8 @@ jeu5_machine_a_sous/
 
 - 03/12 : jeu 4 = Roulette (développeur du jeu 1), jeu 5 = Machine à sous (développeur du jeu 3). Documentation d'abord, aucun code avant validation.
 - 03/12 : roulette américaine à 38 cases comme point de départ (retour 0,947) ; machine à sous à 3 rouleaux et 1 ligne comme point de départ (retour exact 0,948).
+- 04/12 : jeu 4 validé : roue américaine, mode Éclair dès la V1, toutes les mises, numéros classiques, tapis 3D cliquable et glissable, fond transparent sans décor, ni duel ni pari culture.
+- 04/12 : jeu 4, logique écrite dans `jeu4_roulette/lib/` et vérifiée par simulation d'un million de tours : retour 0,947 pour les 160 emplacements, mode Éclair ≈ 0,95 sur le plein.
+- 04/12 : jeu 4 : mode Éclair retiré (numéros annoncés avant les mises = espérance d'environ 2,9) ; remplacé par le blocage d'une alvéole avec un jeton (1 par tour, jeton perdu, retour max 0,973), idée du développeur, logique vérifiée par simulation.
+- 04/12 : jeu 4 : le jeton jeté sur la roue retombe au hasard (le joueur ne choisit pas l'alvéole) et il est lancé après le verrouillage des mises : effet moyen nul sur les chances, aucun exploit.
+- 04/12 : jeu 4 : bouton « Taper la roulette » (3 tapes par tour, pendant le début du tour seulement) qui relance la bille en sens inverse et plus fort, avec un nouveau tirage : effet neutre sur les chances.

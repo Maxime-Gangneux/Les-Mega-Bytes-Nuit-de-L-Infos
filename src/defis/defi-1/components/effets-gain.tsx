@@ -2,8 +2,13 @@
 
 import { useEffect, useState, type CSSProperties } from "react"
 
-import { formaterVariation } from "../lib/format"
-import { Jeton } from "../../components/jeton"
+import { Jeton } from "./jeton"
+
+/** Variation de jetons en français : « +1 250 » ou « −40 » (sans dépendre de l'ICU du navigateur). */
+export function formaterVariation(n: number): string {
+  const brut = String(Math.abs(Math.trunc(n))).replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f")
+  return `${n >= 0 ? "+" : "−"}${brut}`
+}
 
 type Eclat = { id: number; dx: number; dy: number; rot: number; delai: number; valeur: number }
 

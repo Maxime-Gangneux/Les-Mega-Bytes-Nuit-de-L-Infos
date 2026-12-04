@@ -36,7 +36,7 @@ import { creerMoteurSon, type MoteurSon } from "../lib/sons"
 import type { EtatVisuel } from "../render/scene-trou-noir"
 import type { JeuProps, PhaseManche } from "../types"
 import { JetonsJetes, type LotJete } from "../../components/jetons-jetes"
-import { CompteurGain, PluieJetons } from "./effets-gain"
+import { CompteurGain, PluieJetons } from "../../components/effets-gain"
 import { Jeton, PileJetons } from "../../components/jeton"
 import { SceneTrouNoir } from "./scene-trou-noir"
 
