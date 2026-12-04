@@ -1,56 +1,56 @@
 [
   {
     "id": "developpeur-1",
-    "prenom": "",
-    "nom": "",
-    "parcours": "",
-    "git": "",
-    "mail": "",
-    "photo": "remerciements/developpeur-1.jpg"
+    "prenom": "Maxime",
+    "nom": "Gangneux",
+    "parcours": "Étudiant à l'UHA 4.0.3",
+    "git": "https://github.com/Maxime-Gangneux",
+    "mail": "gangneuxmaxime@gmail.com",
+    "photo": "remerciements/developpeur-1.jpg               "
   },
   {
     "id": "developpeur-2",
-    "prenom": "",
-    "nom": "",
-    "parcours": "",
-    "git": "",
-    "mail": "",
+    "prenom": "Alexis",
+    "nom": "Stieger",
+    "parcours": "Étudiant à l'UHA 4.0.1",
+    "git": "https://github.com/alexis-stieger",
+    "mail": "alexis.stieger09@icloud.com",
     "photo": "remerciements/developpeur-2.jpg"
   },
   {
     "id": "developpeur-3",
-    "prenom": "",
-    "nom": "",
-    "parcours": "",
-    "git": "",
-    "mail": "",
+    "prenom": "Robin",
+    "nom": "Vincent",
+    "parcours": "Étudiant à l'UHA 4.0.1",
+    "git": "https://github.com/robvinc2606-bit",
+    "mail": "robvinc2606@gmail.com",
     "photo": "remerciements/developpeur-3.jpg"
   },
   {
     "id": "developpeur-4",
-    "prenom": "",
-    "nom": "",
-    "parcours": "",
-    "git": "",
-    "mail": "",
+    "prenom": "Julien",
+    "nom": "Muller",
+    "parcours": "Étudiant à l'UHA 4.0.3",
+    "git": "https://github.com/julien-muller",
+    "mail": "mullerjulien995@gmail.com",
     "photo": "remerciements/developpeur-4.jpg"
   },
   {
     "id": "developpeur-5",
-    "prenom": "",
-    "nom": "",
-    "parcours": "",
-    "git": "",
-    "mail": "",
+    "prenom": "Ethan",
+    "nom": "Guyon",
+    "parcours": "Étudiant à l'UHA 4.0.1",
+    "git": "https://github.com/Ethan-Guyon",
+    "mail": "ethan.guyon68@gmail.com",
     "photo": "remerciements/developpeur-5.jpg"
   },
   {
     "id": "developpeur-6",
-    "prenom": "",
-    "nom": "",
-    "parcours": "",
-    "git": "",
-    "mail": "",
+    "prenom": "Théo",
+    "nom": "Slyder",
+    "parcours": "Étudiant à l'UHA 4.0.3",
+    "git": "https://github.com/slydertheo",
+    "mail": "theofreyburger2006@gmail.com",
     "photo": "remerciements/developpeur-6.jpg"
   }
 ]
